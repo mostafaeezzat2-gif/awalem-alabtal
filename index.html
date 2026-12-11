@@ -34,7 +34,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v83</title>
+<title>عوالم الأبطال 3D — v84</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -211,7 +211,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v83 — مهن ومهام وميل في اللفة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v84 — مهن في الهيد ومهام</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -255,7 +255,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
     s.style.alignItems='center';
     s.style.justifyContent='center';
     s.style.zIndex='100';
-    var w=el('welcome'); if(w) w.textContent=user;
+    var w=el('welcome'); if(w) w.textContent=(user&&String(user)!=='null')?user:'البطل';
     // لو الفصائل فاضية (السكربت الكبير لسه ماشتغلش) عبّي قائمة بسيطة
     ensureClassButtons();
     showMsg('تمام — اختار فصيلة أو اضغط ابدأ','1');
@@ -457,7 +457,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
 <input type="file" id="avatar" accept="image/*">
 <input type="color" id="bodyColor" value="#4dabf7" title="لون الملابس">
 <input id="pname" placeholder="اسم البطل (اختياري)"><input id="gname" placeholder="اسم النقابة (اختياري)">
-<button type="button" id="startBtn" onclick="window.__tryStart&&window.__tryStart()">ابدأ المغامرة</button><div id="charMsg" style="color:#ffd166;font-size:12px;margin-top:6px">v83: اختار مهنتك — لكل مهنة 6 مهام، والجسم بيميل في اللفة.</div></div></div>
+<button type="button" id="startBtn" onclick="window.__tryStart&&window.__tryStart()">ابدأ المغامرة</button><div id="charMsg" style="color:#ffd166;font-size:12px;margin-top:6px">v84: اختار مهنتك — لكل مهنة 6 مهام، والجسم بيميل في اللفة.</div></div></div>
 
 <div id="hud"><b id="nm"></b> ⚔️<br>المستوى <span id="lv"></span> | خبرة <span id="xpt"></span> | نقاط: <span id="sp"></span>
 <div class="bar hp"><i id="hpb"></i></div><div class="bar mp"><i id="mpb"></i></div><div class="bar xp"><i id="xpb"></i></div>
@@ -745,6 +745,7 @@ const TECHS=[
 {n:'تنفس عميق',desc:'+5% أكسجين تحت الماء لكل مستوى',cost:1}];
 const DB='animeWorld3Dv30';let accounts=(()=>{try{return JSON.parse(localStorage.getItem(DB)||'{}')||{}}catch(e){return {}}})();
 let currentUser=null,selectedClass='ninja',selectedProf='warrior',avatarData=null,P=null;
+function __safeName(n){n=(n==null)?'':String(n).trim();return (n===''||n==='null'||n==='undefined')?'البطل':n}window.__safeName=__safeName;
 let scene,camera3,renderer,player,weapon,armL,armR,legL,legR,torso,head,blacksmith;
 let HOUSE_COLLIDERS = [];
 let monsters=[],projectiles=[],particles=[],rings=[],pickups=[],guards=[],clock,keys={},joyVec={x:0,y:0};
@@ -1558,7 +1559,7 @@ try{init3D()}catch(e){started=false;$('err').style.display='block';$('err').text
 if(P.equipped.weapon)equipWeapon(P.equipped.weapon.wtype);
 $('hud').style.display='block';$('log').style.display='block';$('controls').style.display='block';$('uiBtns').style.display='flex'; if($('topLeftBtn')) $('topLeftBtn').style.display='block';$('cross').style.display='block';camPitch=0;
 buildSkillButtons();updateSkillUI();updateTopStats();
-$('nm').textContent=P.name+' — '+(RACES[P.race]||{n:''}).n+' '+P.cn;
+$('nm').textContent=(window.__safeName?window.__safeName(P.name):P.name)+' — '+(RACES[P.race]||{n:''}).n+' '+P.cn+(()=>{try{var pk=window.profOf?window.profOf(P):'warrior';var pf=window.PROFESSIONS&&window.PROFESSIONS[pk];return pf?' — '+pf.n:''}catch(e){return ''}})();
 $('shopSign').onclick=()=>{if(nearM)openMerchant(nearM);else log('لا يوجد تاجر قريب')};
 $('menuBtn').onclick=()=>{const t=$('topBtns');t.style.display=t.style.display=='flex'?'none':'flex';log(t.style.display=='flex'?'فتحت القائمة':'قفلت القائمة')};
 let hudOn=true;$('hudBtn').onclick=()=>{hudOn=!hudOn;['hud','log'].forEach(i=>$(i).style.display=hudOn?'block':'none');if(!hudOn)$('topBtns').style.display='none';$('hudBtn').classList.toggle('on',!hudOn)};
@@ -1607,7 +1608,7 @@ if($('dunNext'))$('dunNext').onclick=()=>nextDungeonFloor();
 if($('dunExit'))$('dunExit').onclick=()=>exitDungeon();
 if($('caveSign'))$('caveSign').onclick=()=>{const d=nearDungeon();if(d)enterDungeon(d)};
 $('cityBtn').onclick=()=>{const t=$('topBtns');t.style.display=t.style.display=='flex'?'none':'flex';log('قائمة المدينة')};
-log('مرحبًا يا '+P.name+'! (v83) مغارات 100 دور + تجهيزات مهارات. اضغط ⚙️ للجودة و☰ للقائمة. تقدمك يُحفظ تلقائيًا.');
+log('مرحبًا يا '+P.name+'! (v84) مغارات 100 دور + تجهيزات مهارات. اضغط ⚙️ للجودة و☰ للقائمة. تقدمك يُحفظ تلقائيًا.');
 requestAnimationFrame(animate);setInterval(save,5000);addEventListener('beforeunload',save)}
 function sellPrice(it){return it.type=='material'?(it.value||5):Math.max(1,Math.floor((it.cost||2)*.5))}
 function addInv(it){try{window.__bumpQuest&&window.__bumpQuest('collect')}catch(_){}const ex=it.type=='material'?P.inventory.find(i=>i.n==it.n&&i.type=='material'):null;if(ex)ex.qty=(ex.qty||1)+(it.qty||1);else P.inventory.push(it)}
@@ -2032,12 +2033,12 @@ function openChar(){
     const ui=$('ui');if(ui)ui.style.display='none';
     const s=$('charScreen');
     if(s){s.style.display='flex';s.style.alignItems='center';s.style.justifyContent='center'}
-    const w=$('welcome');if(w)w.textContent=currentUser||'';
+    const w=$('welcome');if(w)w.textContent=currentUser||'البطل';
   }catch(e){console.error(e);alert('تعذر فتح شاشة البطل: '+(e.message||e))}
 }
-$('startBtn').onclick=()=>{const c=CLASSES[selectedClass];const name=$('pname').value.trim()||currentUser;const g=$('gname').value.trim();
+$('startBtn').onclick=()=>{const c=CLASSES[selectedClass];const name=$('pname').value.trim()||currentUser||'البطل';const g=$('gname').value.trim();
 const bodyColor=parseInt($('bodyColor').value.slice(1),16);
-P={name,cls:selectedClass,cn:c.n,color:bodyColor||c.color,weapon:c.weapon,avatar:avatarData,x:0,y:0,z:0,hp:c.hp,maxhp:c.hp,mp:c.mp,maxmp:c.mp,atk:c.atk,lv:1,xp:0,xpNeed:50,gold:150,skills:c.skills,skillLv:[1,1,1,1],skillPoints:1,skillCd:[0,0,0,0],guild:{name:'',members:[name]},techLv:TECHS.map(()=>0),inventory:[],storageLv:0,equipped:{weapon:null,armor:null,pieces:{chest:null,legs:null,boots:null,gloves:null,helmet:null}},potions:0,learned:[],skillBar:[]};
+P={name:__safeName(name),cls:selectedClass,cn:c.n,color:bodyColor||c.color,weapon:c.weapon,avatar:avatarData,x:0,y:0,z:0,hp:c.hp,maxhp:c.hp,mp:c.mp,maxmp:c.mp,atk:c.atk,lv:1,xp:0,xpNeed:50,gold:150,skills:c.skills,skillLv:[1,1,1,1],skillPoints:1,skillCd:[0,0,0,0],guild:{name:'',members:[name]},techLv:TECHS.map(()=>0),inventory:[],storageLv:0,equipped:{weapon:null,armor:null,pieces:{chest:null,legs:null,boots:null,gloves:null,helmet:null}},potions:0,learned:[],skillBar:[]};
 try{var __pf=PROFESSIONS[selectedProf]||PROFESSIONS.warrior;P.prof=selectedProf;P.weapon=__pf.weapon;
 P.maxhp=Math.round(P.maxhp*__pf.hp);P.hp=P.maxhp;P.maxmp=Math.round(P.maxmp*__pf.mp);P.mp=P.maxmp;P.atk=Math.round(P.atk*__pf.atk*10)/10;P.gold=__pf.gold||150;
 P.q={i:0,k:0,t:0,c:0,r:0}}catch(e){console.warn('prof start',e)}
