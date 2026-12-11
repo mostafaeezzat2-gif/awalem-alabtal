@@ -8236,7 +8236,7 @@ setInterval(function(){
     var b=document.getElementById('farmBtn');
     if(d<26&&!b){b=document.createElement('button');b.id='farmBtn';b.textContent='المزرعة';
       b.style.cssText='position:fixed;left:6px;top:232px;z-index:13;width:auto;padding:6px 9px;border-radius:10px;border:1px solid #3a4a7a;background:rgba(20,28,51,.92);color:#a9e34b;font:11px Tahoma;display:inline-block';
-      b.onclick=function(){panel()};document.body.appendChild(b)}
+      b.onclick=function(){try{window.__notice.panel()}catch(e){}};document.body.appendChild(b)}
     else if(d>=26&&b){b.remove()}
   }catch(e){}
 },900);
@@ -9487,8 +9487,9 @@ try{
       }catch(e){window.__v121err5=String(e&&e.message||e)}
     };
     window.__notice.panel=panelNew;
-    var ob=document.getElementById('noticeBtn');
-    if(ob)ob.onclick=function(){panelNew()};
+    setInterval(function(){
+      try{var ob=document.getElementById('noticeBtn');if(ob&&!ob.__bound){ob.__bound=1;ob.onclick=function(){panelNew()}}}catch(e){}
+    },700);
   }
 }catch(e){}
 /* 6) الخوذة على الراس */
@@ -9555,6 +9556,7 @@ setInterval(function(){
       if(animWho&&animWho.limbs){['aL','aR'].forEach(function(k){if(animWho.limbs[k])animWho.limbs[k].rotation.x=0});animWho.position.y=0}
       animWho=null;return;
     }
+    window.__animWho=animWho;
     var t=Date.now()/90;
     if(animWho.limbs){
       if(animWho.limbs.aR)animWho.limbs.aR.rotation.x=-1.1+Math.sin(t)*0.9;
