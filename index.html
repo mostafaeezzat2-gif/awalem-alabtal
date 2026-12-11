@@ -6915,27 +6915,27 @@ var MAIN=[
 {n:'حديد وسن',d:'اقتل 10 وحوش',t:'kill',c:10,g:120,xp:70},
 {n:'أهل النقابة',d:'كلّم مسؤول النقابة',t:'talk',c:1,g:110,xp:60},
 {n:'أرض بلا أسياد',d:'اقتل 15 وحشًا خارج المدينة',t:'kill',c:15,g:150,xp:90},
-{n:'طريق الواحة',d:'اوصل مدينة الواحة',t:'reach',ci:1,g:160,xp:100},
+{n:'طريق الواحة',d:'اوصل مدينة الواحة',t:'reach',c:1,ci:1,g:160,xp:100},
 {n:'رمال ساخنة',d:'اقتل 20 وحشًا',t:'kill',c:20,g:180,xp:110},
 {n:'سر الحارس',d:'كلّم حارس المدينة',t:'talk',c:1,g:150,xp:90},
 {n:'تطهير الطريق',d:'اقتل 25 وحشًا',t:'kill',c:25,g:210,xp:130},
-{n:'مدينة الغروب',d:'اوصل مدينة الغروب',t:'reach',ci:2,g:220,xp:140},
+{n:'مدينة الغروب',d:'اوصل مدينة الغروب',t:'reach',c:1,ci:2,g:220,xp:140},
 {n:'ظلال المساء',d:'اقتل 30 وحشًا',t:'kill',c:30,g:250,xp:160},
 {n:'تاجر الأسرار',d:'كلّم تاجرًا في المدينة',t:'talk',c:1,g:200,xp:120},
 {n:'ليلة طويلة',d:'اقتل 35 وحشًا',t:'kill',c:35,g:280,xp:180},
-{n:'مدينة الغيوم',d:'اوصل مدينة الغيوم',t:'reach',ci:4,g:300,xp:190},
+{n:'مدينة الغيوم',d:'اوصل مدينة الغيوم',t:'reach',c:1,ci:4,g:300,xp:190},
 {n:'همس الجبال',d:'اقتل 40 وحشًا',t:'kill',c:40,g:330,xp:210},
-{n:'أطلال الملك',d:'اوصل مدينة الأنقاض',t:'reach',ci:6,g:340,xp:220},
+{n:'أطلال الملك',d:'اوصل مدينة الأنقاض',t:'reach',c:1,ci:6,g:340,xp:220},
 {n:'ملك الأطلال',d:'اقتل 45 وحشًا',t:'kill',c:45,g:370,xp:240},
-{n:'مدينة الضباب',d:'اوصل مدينة الضباب',t:'reach',ci:13,g:380,xp:250},
+{n:'مدينة الضباب',d:'اوصل مدينة الضباب',t:'reach',c:1,ci:13,g:380,xp:250},
 {n:'صقيع قاتل',d:'اقتل 50 وحشًا',t:'kill',c:50,g:410,xp:270},
-{n:'مدينة النحاس',d:'اوصل مدينة النحاس',t:'reach',ci:12,g:420,xp:280},
+{n:'مدينة النحاس',d:'اوصل مدينة النحاس',t:'reach',c:1,ci:12,g:420,xp:280},
 {n:'نار لا تنطفئ',d:'اقتل 60 وحشًا',t:'kill',c:60,g:460,xp:310},
-{n:'مدينة البحر',d:'اوصل مدينة البحر',t:'reach',ci:11,g:470,xp:320},
+{n:'مدينة البحر',d:'اوصل مدينة البحر',t:'reach',c:1,ci:11,g:470,xp:320},
 {n:'سم في الهواء',d:'اقتل 65 وحشًا',t:'kill',c:65,g:500,xp:340},
-{n:'مدينة العاج',d:'اوصل مدينة العاج',t:'reach',ci:10,g:520,xp:350},
+{n:'مدينة العاج',d:'اوصل مدينة العاج',t:'reach',c:1,ci:10,g:520,xp:350},
 {n:'قلب العاصفة',d:'اقتل 75 وحشًا',t:'kill',c:75,g:560,xp:380},
-{n:'مدينة القمر',d:'اوصل مدينة القمر',t:'reach',ci:7,g:580,xp:400},
+{n:'مدينة القمر',d:'اوصل مدينة القمر',t:'reach',c:1,ci:7,g:580,xp:400},
 {n:'الجيش القادم',d:'اقتل 90 وحشًا',t:'kill',c:90,g:640,xp:450},
 {n:'سيد الظلام',d:'اقتل 120 وحشًا',t:'kill',c:120,g:760,xp:540},
 {n:'نهاية القصة — بداية التحدي',d:'اقتل 150 وحشًا وافتح محتوى النهاية',t:'kill',c:150,g:900,xp:650}
@@ -6999,11 +6999,66 @@ function prog(tab){
   return Math.max(0,Math.min(c.c,(q.cnt[c.t]||0)-baseOf(tab,c.t)));
 }
 function ready(tab){var c=curFor(tab);if(!c||c.lock)return false;return prog(tab)>=c.c}
+var RARE_NAMES=['جوهرة الظل','حجر النار','ريشة العاصفة','قنديل الأرواح','خاتم الأبطال'];
+function rollReward(c){
+  var r=Math.random();
+  if(r<0.60)return {kind:'gold',mul:1+Math.random()*0.6};
+  if(r<0.88)return {kind:'skill'};
+  return {kind:'rare',mul:2.4+Math.random()*1.2,name:RARE_NAMES[Math.floor(Math.random()*RARE_NAMES.length)]};
+}
+function nextLockedSkill(){
+  try{
+    var done=(P.q&&P.q.done)||0,list=P.skills||[],best=-1,bestLock=1e9;
+    for(var i=0;i<list.length;i++){var lk=list[i].lock||0;if(lk>done&&lk<bestLock){bestLock=lk;best=i}}
+    return best;
+  }catch(e){return -1}
+}
+function applyReward(c){
+  var rw=rollReward(c),out={};
+  if(rw.kind==='gold'){
+    var g=Math.round((c.g||60)*rw.mul),x=Math.round((c.xp||40)*rw.mul);
+    P.gold+=g;P.xp+=x;out={t:'ذهب وخبرة',l:g+' ذهب و '+x+' خبرة'};
+  } else if(rw.kind==='skill'){
+    var i=nextLockedSkill();
+    if(i>=0){
+      var need=(P.skills[i].lock||0);
+      P.q=P.q||{};P.q.done=Math.max((P.q.done||0),need);
+      out={t:'مهارة جديدة',l:'اتفتحت: '+P.skills[i].n};
+    } else {
+      var g2=Math.round((c.g||60)*2);
+      P.gold+=g2;out={t:'ذهب مضاعف',l:g2+' ذهب'};
+    }
+  } else {
+    var g3=Math.round((c.g||60)*rw.mul),x3=Math.round((c.xp||40)*rw.mul);
+    P.gold+=g3;P.xp+=x3;
+    try{P.potions=(P.potions||0)+2}catch(e){}
+    out={t:'مكافأة نادرة!',l:g3+' ذهب + '+rw.name+' + جرعتين'};
+  }
+  lv();
+  return out;
+}
+function revealCard(t,l){
+  try{
+    var d=document.getElementById('qvReveal');
+    if(!d){
+      var css=document.createElement('style');
+      css.textContent='#qvReveal{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);z-index:40;min-width:220px;max-width:80vw;padding:16px 18px;border-radius:18px;background:linear-gradient(160deg,#1b2748,#0d1428);border:2px solid #ffd166;color:#fff;text-align:center;opacity:0;pointer-events:none;box-shadow:0 12px 40px rgba(0,0,0,.6);transition:opacity .25s,transform .35s cubic-bezier(.2,1.6,.4,1)}'+
+        '#qvReveal.on{opacity:1;transform:translate(-50%,-50%) scale(1)}'+
+        '#qvReveal b{display:block;color:#ffd166;font-size:16px;margin-bottom:6px}'+
+        '#qvReveal span{font-size:14px;color:#e8f0ff}';
+      document.head.appendChild(css);
+      d=document.createElement('div');d.id='qvReveal';document.body.appendChild(d);
+    }
+    d.innerHTML='<b>'+t+'</b><span>'+l+'</span>';
+    d.classList.add('on');
+    setTimeout(function(){d.classList.remove('on')},2600);
+  }catch(e){}
+}
 function claim(tab){
   var q=st(),c=curFor(tab);if(!q||!c)return;
   if(c.lock)return log('🔒 '+c.lock);
   if(prog(tab)<c.c)return log('لسه ما خلصتش: '+c.n);
-  P.gold+=c.g||0;P.xp+=c.xp||0;lv();
+  var __rw=applyReward(c);revealCard(__rw.t,__rw.l);
   P.q=P.q||{};P.q.done=(P.q.done||0)+1;
   q.base[tab]={kill:q.cnt.kill||0,collect:q.cnt.collect||0,talk:q.cnt.talk||0,boss:q.cnt.boss||0};
   if(tab==='main'){q.main++;if(q.main>=MAIN.length)log('🏁 خلصت القصة الرئيسية — اتفتح محتوى النهاية')}
@@ -7012,12 +7067,27 @@ function claim(tab){
   else if(tab==='guild')q.guild=(q.guild||0)+1;
   else if(tab==='rep')q.repN=(q.repN||0)+1;
   else if(tab==='end')q.end=(q.end||0)+1;
-  try{sfx(880,.15,'sine');sfx(1180,.22,'sine');toast('🎉 '+c.n+' — +'+(c.g||0)+' ذهب');ach('quest')}catch(e){}
-  log('🎁 '+c.n+': +'+(c.g||0)+' ذهب و +'+(c.xp||0)+' خبرة');
+  try{sfx(880,.15,'sine');sfx(1180,.22,'sine');toast('🎉 '+c.n+' مكتملة');ach('quest')}catch(e){}
+  log('🎁 '+c.n+' — '+__rw.t+' — '+__rw.l);
   render();hud();
 }
-var TABS=[['main','📖 القصة'],['side','🗺️ جانبية'],['prof','🎯 مهنتي'],['guild','🏰 النقابة'],['rep','🔁 متكررة'],['end','🔥 النهاية']];
+var TABS=[['main','القصة'],['side','جانبية'],['prof','مهنتي'],['guild','النقابة'],['rep','متكررة'],['end','النهاية']];
 var curTab='main';
+function whereOf(tab,c){
+  try{
+    if(!c)return '';
+    if(c.ci!=null&&typeof CITIES!=='undefined'&&CITIES[c.ci]){
+      var cc=CITIES[c.ci];
+      var d=Math.round(Math.hypot(player.position.x-cc.x,player.position.z-cc.z));
+      return cc.n+' — '+d+' م (اتجاه البوصلة تحت)';
+    }
+    var nm=c.n||'';
+    for(var i=0;i<REG.length;i++){ if(nm.indexOf(REG[i])>=0&&CITIES[i]){ var cc2=CITIES[i]; var d2=Math.round(Math.hypot(player.position.x-cc2.x,player.position.z-cc2.z)); return 'منطقة '+REG[i]+' — '+cc2.n+' ('+d2+' م)' } }
+    if(tab==='guild')return 'مقر النقابة — من شاشة النقابة';
+    if(c.t==='talk')return 'أقرب تاجر أو حارس داخل المدينة';
+    return 'خارج أسوار المدينة — أي اتجاه';
+  }catch(e){return ''}
+}
 function render(){
   var box=$('qvList');if(!box)return;
   var q=st();if(!q){box.innerHTML='<p style="color:#aab4d4">ابدأ اللعبة الأول</p>';return}
@@ -7025,9 +7095,10 @@ function render(){
   var c=curFor(curTab);
   if(!c){box.innerHTML='<div class="row"><b>خلصت كل حاجة هنا 🏆</b></div>';var bt0=$('qvClaim');if(bt0){bt0.disabled=true;bt0.textContent='خلصت'}return}
   var p=prog(curTab),pct=Math.round(p/c.c*100);
-  var h='<div class="row"><div><b>'+c.n+'</b><br><span>'+c.d+'</span></div><span>'+p+' / '+c.c+'</span></div>';
+  var h='<div class="row"><div><b>'+c.n+'</b><br><span>'+c.d+'</span></div><span dir="ltr" style="unicode-bidi:isolate">'+p+' / '+c.c+'</span></div>';
   h+='<div class="qbar" style="margin:6px 0"><i style="width:'+pct+'%"></i></div>';
-  h+='<div class="row"><b>المكافأة</b><span>🪙 '+(c.g||0)+' | ⭐ '+(c.xp||0)+' خبرة</span></div>';
+  h+='<div class="row"><b>وين أروح؟</b><span>'+whereOf(curTab,c)+'</span></div>';
+  h+='<div class="row"><b>المكافأة</b><span>🎁 مكافأة مجهولة — تظهر لما تخلّص</span></div>';
   if(c.lock)h+='<div class="row"><span style="color:#ff9f43">🔒 '+c.lock+'</span></div>';
   if(curTab==='main')h+='<div class="row"><b>التقدم في القصة</b><span dir="ltr">'+q.main+' / '+MAIN.length+'</span></div>';
   if(curTab==='rep')h+='<div class="row"><b>عدد المرات</b><span>'+(q.repN||0)+'</span></div>';
@@ -7040,8 +7111,8 @@ function hud(){
     var q=st();if(!q)return;
     var d=$('qvHud');if(!d)return;
     var c=curFor('main');
-    if(!c){d.textContent='📖 القصة خلصت — افتح دفتر المهام لمحتوى النهاية';d.style.display='block';return}
-    d.innerHTML='📖 '+c.n+' — <span dir="ltr">'+prog('main')+'/'+c.c+'</span>'+(ready('main')?' ✅ استلم':'');
+    if(!c){d.textContent='القصة خلصت — افتح دفتر المهام لمحتوى النهاية';d.style.display='block';return}
+    d.innerHTML=c.n+' — <span dir="ltr" style="unicode-bidi:isolate">'+prog('main')+'/'+c.c+'</span>'+(ready('main')?' ✅ استلم':'');
     d.style.display='block';
   }catch(e){}
 }
@@ -7078,7 +7149,7 @@ function buildUI(){
       '#qvClose{width:100%;margin-top:6px;padding:9px;border-radius:10px;border:0;background:#ffd166;color:#111;font:bold 13px Tahoma}';
     document.head.appendChild(css);
     var p=document.createElement('div');p.id='qvPanel';p.className='panel';
-    p.innerHTML='<div class="card"><h1>📜 دفتر المهام</h1><div id="qvTabs"></div><div id="qvList"></div><button id="qvClaim">استلم المكافأة</button><button id="qvClose">إغلاق</button></div>';
+    p.innerHTML='<div class="card"><h1>دفتر المهام</h1><div id="qvTabs"></div><div id="qvList"></div><button id="qvClaim">استلم المكافأة</button><button id="qvClose">إغلاق</button></div>';
     document.body.appendChild(p);
     var tabs=$('qvTabs');
     TABS.forEach(function(t){var b=document.createElement('button');b.className='qvTab';b.dataset.tab=t[0];b.textContent=t[1];b.onclick=function(){curTab=t[0];render()};tabs.appendChild(b)});
