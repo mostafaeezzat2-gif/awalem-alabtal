@@ -10190,6 +10190,157 @@ setInterval(function(){try{if(window.__sanitized)return;if(typeof P!=='undefined
 window.__sanitize=sanitize;
 })();
 
+
+/* ===== v128: حفظ المزرعة ونقابة المزارعين ودولة النقابات ===== */
+(function(){
+if(window.__v128)return;window.__v128=1;
+var KEYF='_farm',KEYG='_fguild',KEYC='_gcountry';
+function num(v,d,lo,hi){var n=(typeof v==='number')?v:parseFloat(v);if(!isFinite(n))n=d;if(lo!=null&&n<lo)n=lo;if(hi!=null&&n>hi)n=hi;return n}
+function bool(v){return v===true||v===1||v==='1'}
+function snapshot(){
+  try{
+    if(typeof P==='undefined'||!P)return;
+    var F=window.FARM;
+    if(F){
+      P[KEYF]={
+        bag:{rice:Math.floor(num(F.bag&&F.bag.rice,0,0,1e6)),tomato:Math.floor(num(F.bag&&F.bag.tomato,0,0,1e6)),wheat:Math.floor(num(F.bag&&F.bag.wheat,0,0,1e6))},
+        crop:(['rice','tomato','wheat'].indexOf(F.crop)>=0)?F.crop:'rice',
+        plantedAt:num(F.plantedAt,0,0,Date.now()+86400000),
+        tools:{sickle:bool(F.tools&&F.tools.sickle),sack:bool(F.tools&&F.tools.sack)},
+        rented:bool(F.rented),
+        guardUntil:num(F.guardUntil,0,0,Date.now()+86400000),
+        harvests:Math.floor(num(F.harvests,0,0,1e6)),
+        guards:Math.floor(num(F.guards,0,0,1e6))
+      };
+    }
+    var G=window.FGUILD;
+    if(G)P[KEYG]={rank:Math.floor(num(G.rank,5,0,5)),idx:Math.floor(num(G.idx,0,0,999)),claimed:Math.floor(num(G.claimed,0,0,999))};
+    var C=window.GUILDC;
+    if(C)P[KEYC]={owned:Math.floor(num(C.owned,0,0,4)),trains:Math.floor(num(C.trains,0,0,9999)),quests:Math.floor(num(C.quests,0,0,9999)),qStart:(C.qStart==null?null:Math.floor(num(C.qStart,0,0,1e9)))};
+  }catch(e){window.__v128err1=String(e&&e.message||e)}
+}
+function restore(){
+  try{
+    if(typeof P==='undefined'||!P)return false;
+    var F=window.FARM;
+    if(F){
+      var s=P[KEYF];
+      F.bag={rice:0,tomato:0,wheat:0};F.crop='rice';F.plantedAt=0;F.tools={sickle:false,sack:false};F.rented=false;F.guardUntil=0;F.harvests=0;F.guards=0;
+      if(s&&typeof s==='object'){
+        F.bag={rice:Math.floor(num(s.bag&&s.bag.rice,0,0,1e6)),tomato:Math.floor(num(s.bag&&s.bag.tomato,0,0,1e6)),wheat:Math.floor(num(s.bag&&s.bag.wheat,0,0,1e6))};
+        F.crop=(['rice','tomato','wheat'].indexOf(s.crop)>=0)?s.crop:'rice';
+        F.plantedAt=num(s.plantedAt,0,0,Date.now()+86400000);
+        F.tools={sickle:bool(s.tools&&s.tools.sickle),sack:bool(s.tools&&s.tools.sack)};
+        F.rented=bool(s.rented);
+        F.guardUntil=num(s.guardUntil,0,0,Date.now()+86400000);
+        F.harvests=Math.floor(num(s.harvests,0,0,1e6));
+        F.guards=Math.floor(num(s.guards,0,0,1e6));
+      }
+    }
+    var G=window.FGUILD;
+    if(G){var g=P[KEYG];G.rank=g?Math.floor(num(g.rank,5,0,5)):5;G.idx=g?Math.floor(num(g.idx,0,0,999)):0;G.claimed=g?Math.floor(num(g.claimed,0,0,999)):0}
+    var C=window.GUILDC;
+    if(C){var c=P[KEYC];C.owned=c?Math.floor(num(c.owned,0,0,4)):0;C.trains=c?Math.floor(num(c.trains,0,0,9999)):0;C.quests=c?Math.floor(num(c.quests,0,0,9999)):0;C.qStart=(c&&c.qStart!=null)?Math.floor(num(c.qStart,0,0,1e9)):null}
+    try{if(P.qv&&typeof P.qv.rank!=='number')P.qv.rank=5}catch(e){}
+    window.__v128restored=1;
+    return true;
+  }catch(e){window.__v128err2=String(e&&e.message||e);return false}
+}
+try{
+  var __persist=persistAccounts;
+  persistAccounts=function(){
+    try{snapshot()}catch(e){}
+    return __persist.apply(this,arguments);
+  };
+  window.persistAccounts=persistAccounts;
+}catch(e){window.__v128err3=String(e&&e.message||e)}
+try{
+  var __save=save;
+  save=function(){
+    try{snapshot()}catch(e){}
+    return __save.apply(this,arguments);
+  };
+  window.save=save;
+}catch(e){window.__v128err4=String(e&&e.message||e)}
+var tries=0;
+var t=setInterval(function(){
+  tries++;
+  try{
+    if(typeof P!=='undefined'&&P&&!window.__v128restored){if(restore()){clearInterval(t)}}
+    if(tries>40)clearInterval(t);
+  }catch(e){}
+},500);
+setInterval(function(){try{snapshot()}catch(e){}},4000);
+window.__saveFarm={snapshot:snapshot,restore:restore,state:function(){var F=window.FARM,G=window.FGUILD,C=window.GUILDC;return {bag:F&&F.bag,crop:F&&F.crop,planted:!!(F&&F.plantedAt),tools:F&&F.tools,rented:F&&F.rented,guard:F&&F.guardUntil,fg:G&&G.rank,gc:C&&C.owned,trains:C&&C.trains}}};
+})();
+
+
+/* ===== v129: إصلاح تحميل الحساب المحفوظ (كان بيبدأ من الصفر بعد إعادة التحميل) ===== */
+(function(){
+if(window.__v129)return;window.__v129=1;
+function mergeSaved(){
+  try{
+    if(typeof accounts!=='object'||!accounts)return 0;
+    var raw=null;
+    try{raw=localStorage.getItem('animeWorld3Dv30')}catch(e){}
+    if(!raw)return 0;
+    var o=JSON.parse(raw);
+    if(!o||typeof o!=='object')return 0;
+    var n=0;
+    Object.keys(o).forEach(function(k){
+      var s=o[k];
+      if(!s||typeof s!=='object')return;
+      if(!s.player||typeof s.player!=='object')return;
+      var cur=accounts[k];
+      if(!cur||!cur.player){accounts[k]=s;n++}
+    });
+    if(n)window.__v129merged=n;
+    return n;
+  }catch(e){window.__v129err=String(e&&e.message||e);return 0}
+}
+mergeSaved();
+setInterval(mergeSaved,2500);
+window.__mergeSaved=mergeSaved;
+})();
+
+
+/* ===== v130: زرار «تسجيل» ما يمسحش الحساب المحفوظ ===== */
+(function(){
+if(window.__v130)return;window.__v130=1;
+var KEY='animeWorld3Dv30';
+function readAcc(){try{var r=localStorage.getItem(KEY);if(r)return JSON.parse(r)||{}}catch(e){}try{var r2=sessionStorage.getItem(KEY);if(r2)return JSON.parse(r2)||{}}catch(e){}return {}}
+function msg(t,ok){
+  try{var m=document.getElementById('msg');if(!m)return;m.textContent=t||'';m.style.color=ok?'#74c0fc':'#ff8787'}catch(e){}
+}
+var lastOrig=null;
+function wrap(){
+  try{
+    var b=document.getElementById('regBtn');
+    if(!b)return;
+    if(b.__v130wrapped&&b.onclick===b.__v130fn)return;
+    var orig=b.onclick;
+    if(!orig)return;
+    var fn=function(e){
+      try{
+        var u=((document.getElementById('user')&&document.getElementById('user').value)||'').trim();
+        var p=((document.getElementById('pass')&&document.getElementById('pass').value)||'');
+        var acc=readAcc();
+        if(u&&acc[u]&&acc[u].player){
+          if(acc[u].pass&&String(acc[u].pass)!==String(p)){msg('الاسم موجود بكلمة مرور مختلفة — اكتب كلمة السر الصح','0');return}
+          var l=document.getElementById('loginBtn');
+          if(l){l.click();return}
+        }
+      }catch(err){}
+      return orig.call(this,e);
+    };
+    b.__v130wrapped=1;b.__v130fn=fn;b.onclick=fn;
+    window.__v130ready=1;
+  }catch(e){window.__v130err=String(e&&e.message||e)}
+}
+setInterval(wrap,600);
+window.__regSafe=wrap;
+})();
+
 </script>
 </body>
 </html>
