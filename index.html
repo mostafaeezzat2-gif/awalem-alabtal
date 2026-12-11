@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v93</title>
+<title>عوالم الأبطال 3D — v94</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -61,7 +61,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
 #knob{position:absolute;left:50%;top:50%;margin:-25px 0 0 -25px;width:50px;height:50px;border-radius:50%;background:#ffd166;opacity:.9}
 #atk{position:fixed;bottom:40px;right:40px;width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,#e5484d,#c92a2a);border:3px solid #fff;color:#fff;font-weight:bold;display:flex;align-items:center;justify-content:center;pointer-events:auto;user-select:none;touch-action:none;font-size:16px;box-shadow:0 4px 15px rgba(0,0,0,.4)}
 #meteorBtn{grid-column:1 / -1}
-#btns{position:fixed;bottom:146px;right:14px;display:grid;grid-template-columns:repeat(2,88px);gap:7px;pointer-events:auto;max-height:46vh;overflow:auto}
+#btns{position:fixed;bottom:146px;right:62px;display:grid;grid-template-columns:repeat(2,88px);gap:7px;pointer-events:auto;max-height:46vh;overflow:auto}
 .cbtn{width:88px;height:auto;min-height:56px;padding:5px 4px;border-radius:14px;background:rgba(20,28,51,.92);border:2px solid #3a4a7a;color:#fff;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;user-select:none;touch-action:none;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 .cbtn:active{background:#ffd166;color:#202020}
 .cbtn small{color:#8fa3d0;font-size:8px}
@@ -86,7 +86,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
 #topBtns{position:fixed;top:58px;right:8px;z-index:14;display:none;gap:6px;flex-direction:column}
 #topBtns button{width:auto;padding:10px 14px;font-size:13px;border-radius:10px;margin:0}
 #loadMsg{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:#ffd166;font-size:14px;z-index:40;display:none}
-#uiBtns{position:fixed;top:8px;right:8px;z-index:15;display:none;gap:6px;flex-direction:column}#uiBtns button{width:42px;height:42px;padding:0;margin:0;font-size:18px;border-radius:12px;background:rgba(20,28,51,.9);color:#fff;border:2px solid #3a4a7a}#uiBtns button.on{background:#ffd166;color:#111}
+#uiBtns{position:fixed;top:8px;right:8px;z-index:15;display:none;gap:6px;flex-direction:column;max-height:calc(100vh - 320px);overflow-y:auto;overflow-x:hidden}#uiBtns button{width:42px;height:42px;padding:0;margin:0;font-size:18px;border-radius:12px;background:rgba(20,28,51,.9);color:#fff;border:2px solid #3a4a7a}#uiBtns button.on{background:#ffd166;color:#111}
 #mapBtn,#fullBtn{width:42px!important;height:42px!important;font-size:16px!important}
 #minimap{position:fixed;top:58px;left:8px;width:90px;height:90px;background:rgba(0,0,0,.65);border:2px solid #ffd166;border-radius:10px;z-index:12;display:none;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.5)}
 #minimap canvas{width:100%;height:100%}
@@ -147,7 +147,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   #qClaim{padding:5px 10px;font-size:11px;margin-top:4px}
   #compass{top:auto;bottom:6px;left:50%;transform:translateX(-50%);font-size:10px;padding:2px 8px}
   #log{bottom:188px;left:6px;width:min(150px,40vw);height:46px;font-size:9.5px;padding:5px;border-radius:9px}
-  #btns{bottom:130px;right:8px;grid-template-columns:repeat(2,76px);gap:5px;max-height:40vh}
+  #btns{bottom:130px;right:54px;grid-template-columns:repeat(2,76px);gap:5px;max-height:40vh}
   .cbtn{width:76px;min-height:46px;font-size:9px;padding:4px 3px;border-radius:11px}
   .cbtn b{font-size:9px;line-height:1.25}
   .cbtn small{font-size:7.5px}
@@ -240,8 +240,8 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
 .ghSiteD{font-size:11px;color:#9fb0c0}
 .ghSiteP{font-size:12px;color:#ffd166;margin:3px 0}
 .ghSiteB{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
-.ghPalRow{display:flex;gap:5px;flex-wrap:wrap;padding:4px 0}
-.ghPal{flex:0 0 auto;width:58px;padding:5px 2px;border-radius:8px;border:1px solid #445;background:#101826;color:#dde;font-size:10px;line-height:1.2;text-align:center}
+.ghPalRow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px 0}
+.ghPal{padding:6px 2px;border-radius:8px;border:1px solid #445;background:#101826;color:#dde;font-size:10.5px;line-height:1.25;text-align:center}
 .ghPal.sel{border-color:#ffd166;background:#2a2416}
 .ghGrid{display:grid;gap:3px;margin:8px auto;width:100%;max-width:360px}
 .ghCell{aspect-ratio:1;min-height:26px;border-radius:6px;border:1px dashed #3d4b5c;background:#0d1622;color:#fff;font-size:15px;line-height:1;padding:0}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v93 — مقر النقابة: اشترِ موقع، صمّمه، وابنيه</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v94 — سلاح ووقفة لكل مهنة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -503,7 +503,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
 <input type="file" id="avatar" accept="image/*">
 <input type="color" id="bodyColor" value="#4dabf7" title="لون الملابس">
 <input id="pname" placeholder="اسم البطل (اختياري)"><input id="gname" placeholder="اسم النقابة (اختياري)">
-<button type="button" id="startBtn" onclick="window.__tryStart&&window.__tryStart()">ابدأ المغامرة</button><div id="charMsg" style="color:#ffd166;font-size:12px;margin-top:6px">v92: كل مهنة ليها 4 مهارات — المهارات القوية بتفتح بمهام المهنة.</div></div></div>
+<button type="button" id="startBtn" onclick="window.__tryStart&&window.__tryStart()">ابدأ المغامرة</button><div id="charMsg" style="color:#ffd166;font-size:12px;margin-top:6px">v94: كل مهنة ليها سلاحها ووقفتها — والمهارات القوية بتفتح بمهام المهنة.</div></div></div>
 
 <div id="hud"><b id="nm"></b> ⚔️<br>المستوى <span id="lv"></span> | خبرة <span id="xpt"></span> | نقاط: <span id="sp"></span>
 <div class="bar hp"><i id="hpb"></i></div><div class="bar mp"><i id="mpb"></i></div><div class="bar xp"><i id="xpb"></i></div>
@@ -1784,7 +1784,7 @@ if($('dunNext'))$('dunNext').onclick=()=>nextDungeonFloor();
 if($('dunExit'))$('dunExit').onclick=()=>exitDungeon();
 if($('caveSign'))$('caveSign').onclick=()=>{const d=nearDungeon();if(d)enterDungeon(d)};
 $('cityBtn').onclick=()=>{const t=$('topBtns');t.style.display=t.style.display=='flex'?'none':'flex';log('قائمة المدينة')};
-log('مرحبًا يا '+P.name+'! (v93) مقر النقابة + شخصيات جديدة. اضغط 🎚️ للجودة و☰ للقائمة. تقدمك يُحفظ تلقائيًا.');
+log('مرحبًا يا '+P.name+'! (v94) سلاح ووقفة لكل مهنة + مقر النقابة. اضغط 🎚️ للجودة و☰ للقائمة. تقدمك يُحفظ تلقائيًا.');
 requestAnimationFrame(animate);setInterval(save,5000);addEventListener('beforeunload',save)}
 function sellPrice(it){return it.type=='material'?(it.value||5):Math.max(1,Math.floor((it.cost||2)*.5))}
 function addInv(it){try{window.__bumpQuest&&window.__bumpQuest('collect')}catch(_){}const ex=it.type=='material'?P.inventory.find(i=>i.n==it.n&&i.type=='material'):null;if(ex)ex.qty=(ex.qty||1)+(it.qty||1);else P.inventory.push(it)}
@@ -6245,7 +6245,7 @@ try{
 if(window.__v93)return; window.__v93=1;
 var E=function(id){return document.getElementById(id)};
 var FEE=1200;
-var FOOT=[{w:8,d:8,p:0,n:'8×8'},{w:10,d:8,p:300,n:'10×8'},{w:12,d:10,p:800,n:'12×10'}];
+var FOOT=[{w:8,d:8,p:0,n:'8 في 8'},{w:10,d:8,p:300,n:'10 في 8'},{w:12,d:10,p:800,n:'12 في 10'}];
 var FAC=[
  {t:'hall',n:'قاعة الاجتماعات',c:0,ico:'🏛️'},
  {t:'store',n:'مخزن',c:250,ico:'📦'},
@@ -6706,6 +6706,191 @@ window.__hqRemote=function(hq,gn){
     scene.add(remoteHQ);
   }catch(e){}
 };
+})();
+
+
+/* ===== v94: سلاح ووقفة لكل مهنة/فصيلة ===== */
+(function(){
+if(window.__v94)return; window.__v94=1;
+function mk(type,color){
+  var g=new THREE.Group();
+  var wood=new THREE.MeshStandardMaterial({color:0x6b4423,roughness:.85,flatShading:true});
+  var leather=new THREE.MeshStandardMaterial({color:0x5a3a22,roughness:.9});
+  var steel=new THREE.MeshStandardMaterial({color:0xd0d8e0,roughness:.3,metalness:.85,flatShading:true});
+  var gold=new THREE.MeshStandardMaterial({color:0xd4af37,roughness:.35,metalness:.7});
+  var gc=(color||0x74c0fc);
+  var glow=new THREE.MeshStandardMaterial({color:gc,emissive:gc,emissiveIntensity:.85,roughness:.2});
+  if(type==='bow'){
+    var b=new THREE.Mesh(new THREE.TorusGeometry(.6,.045,8,18,Math.PI*1.3),wood);
+    b.rotation.z=-Math.PI*.65; g.add(b);
+    var str=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,1.1,6),new THREE.MeshStandardMaterial({color:0xf2f2f2}));
+    str.position.set(-.2,0,0); g.add(str);
+    var grip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.26,8),leather); grip.position.set(.44,0,0); g.add(grip);
+    g.rotation.z=Math.PI/2;
+    return g;
+  }
+  if(type==='quiver'){
+    var q=new THREE.Mesh(new THREE.CylinderGeometry(.13,.11,.62,10),leather); g.add(q);
+    for(var i=0;i<4;i++){
+      var a=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.5,5),wood);
+      a.position.set(-.06+i*.04,.42,0); g.add(a);
+      var f=new THREE.Mesh(new THREE.BoxGeometry(.05,.1,.01),new THREE.MeshStandardMaterial({color:0xcc3333}));
+      f.position.set(-.06+i*.04,.66,0); g.add(f);
+    }
+    return g;
+  }
+  if(type.indexOf('staff')===0){
+    var pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,2.2,10),wood); pole.position.y=1.1; g.add(pole);
+    var knot=new THREE.Mesh(new THREE.TorusGeometry(.14,.03,6,12),gold); knot.position.y=2.2; g.add(knot);
+    var cr=new THREE.Mesh(new THREE.OctahedronGeometry(.19,0),glow); cr.position.y=2.36; g.add(cr);
+    var halo=new THREE.Mesh(new THREE.TorusGeometry(.24,.02,6,14),glow); halo.position.y=2.36; halo.rotation.x=Math.PI/2; g.add(halo);
+    return g;
+  }
+  if(type==='wand'){
+    var wp=new THREE.Mesh(new THREE.CylinderGeometry(.028,.032,.9,8),wood); wp.position.y=.45; g.add(wp);
+    var tip=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),glow); tip.position.y=.95; g.add(tip);
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(.14,.015,6,12),gold); ring.position.y=.95; ring.rotation.x=Math.PI/2; g.add(ring);
+    return g;
+  }
+  if(type==='cudgel'){
+    var cp=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,1.15,8),wood); cp.position.y=.58; g.add(cp);
+    var hd=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.42,8),steel); hd.position.y=1.24; g.add(hd);
+    var bd=new THREE.Mesh(new THREE.TorusGeometry(.15,.02,6,10),gold); bd.position.y=1.1; bd.rotation.x=Math.PI/2; g.add(bd);
+    return g;
+  }
+  if(type==='mace_holy'){
+    var hp=new THREE.Mesh(new THREE.CylinderGeometry(.05,.055,1.0,8),wood); hp.position.y=.5; g.add(hp);
+    var hh=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),gold); hh.position.y=1.12; g.add(hh);
+    for(var k=0;k<4;k++){
+      var sp=new THREE.Mesh(new THREE.ConeGeometry(.06,.22,5),steel);
+      sp.position.set(Math.cos(k*Math.PI/2)*.2,1.12,Math.sin(k*Math.PI/2)*.2);
+      sp.rotation.z=Math.cos(k*Math.PI/2)*Math.PI/2; sp.rotation.x=-Math.sin(k*Math.PI/2)*Math.PI/2;
+      g.add(sp);
+    }
+    var ray=new THREE.Mesh(new THREE.OctahedronGeometry(.09,0),glow); ray.position.y=1.42; g.add(ray);
+    return g;
+  }
+  if(type==='lute'){
+    var body=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),wood); body.scale.set(1,1.25,.42); body.position.y=.34; g.add(body);
+    var neck=new THREE.Mesh(new THREE.BoxGeometry(.09,.7,.06),leather); neck.position.y=.95; g.add(neck);
+    var hb=new THREE.Mesh(new THREE.BoxGeometry(.13,.16,.07),gold); hb.position.y=1.32; g.add(hb);
+    for(var s2=0;s2<3;s2++){var st=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.9,4),new THREE.MeshStandardMaterial({color:0xf0e0c0}));st.position.set(-.03+s2*.03,.85,.03);g.add(st)}
+    return g;
+  }
+  if(type==='satchel'){
+    var bag=new THREE.Mesh(new THREE.BoxGeometry(.3,.26,.14),leather); bag.position.set(0,.1,0); g.add(bag);
+    var flap=new THREE.Mesh(new THREE.BoxGeometry(.32,.1,.15),new THREE.MeshStandardMaterial({color:0x7a5230,roughness:.9})); flap.position.set(0,.2,0); g.add(flap);
+    var bk=new THREE.Mesh(new THREE.BoxGeometry(.22,.3,.05),new THREE.MeshStandardMaterial({color:0xf0e6c8,roughness:.9})); bk.position.set(.26,.05,.02); bk.rotation.z=.2; g.add(bk);
+    var bnd=new THREE.Mesh(new THREE.BoxGeometry(.24,.04,.055),gold); bnd.position.set(.26,.05,.02); bnd.rotation.z=.2; g.add(bnd);
+    return g;
+  }
+  return null;
+}
+var NEWT={bow:1,quiver:1,staff:1,staff_fire:1,staff_water:1,staff_wind:1,staff_earth:1,staff_light:1,staff_dark:1,wand:1,cudgel:1,mace_holy:1,lute:1,satchel:1};
+var _mw=makeWeapon;
+function mw2(type,color,scale,glow,item,side){
+  if(NEWT[type]){
+    var g=mk(type,color);
+    if(g){ if(scale&&scale!==1)g.scale.setScalar(scale); if(side<0)g.scale.x*=-1; return g; }
+  }
+  return _mw.apply(this,arguments);
+}
+try{ makeWeapon=mw2; window.makeWeapon=mw2; }catch(e){ window.makeWeapon=mw2; }
+var CLS_W={archer:'bow',bard:'lute',healer:'mace_holy',paladin:'mace_holy',monk:'cudgel',blacksmith:'hammer',
+  assassin:'daggers',bandit:'daggers',ninja:'daggers',swordsman:'greatsword',berserker:'axe',dragonknight:'spear',
+  mage_fire:'staff_fire',mage_water:'staff_water',mage_wind:'staff_wind',mage_earth:'staff_earth',mage_light:'staff_light',necromancer:'staff_dark',summoner:'staff_dark'};
+var PROF_W={warrior:'greatsword',archer:'bow',mage:'staff_fire',healer:'mace_holy',rogue:'daggers',merchant:'satchel'};
+var CLS_COL={mage_fire:0xff6b35,mage_water:0x4c8dff,mage_wind:0x7ee787,mage_earth:0xc98a4b,mage_light:0xffe066,necromancer:0x845ef7,summoner:0x63e6be,healer:0xffe8a0,paladin:0xffd43b,monk:0xffa8a8,archer:0x8ce99a,bard:0xe599f7};
+function weaponFor(){
+  try{
+    if(typeof P==='undefined'||!P)return null;
+    if(P.cls&&CLS_W[P.cls])return CLS_W[P.cls];
+    if(P.prof&&PROF_W[P.prof])return PROF_W[P.prof];
+  }catch(e){}
+  return null;
+}
+var extra=null;
+function clearExtra(){ try{ if(extra&&extra.parent)extra.parent.remove(extra) }catch(e){} extra=null; }
+function addExtra(type){
+  clearExtra();
+  try{
+    if(typeof player==='undefined'||!player||!player.limbs)return;
+    if(type==='bow'){
+      var q=mk('quiver'); q.position.set(-.06,1.35,-.26); q.rotation.set(.12,0,.35);
+      player.add(q); extra=q;
+    } else if(type==='greatsword'||type==='mace_holy'||type==='hammer'){
+      var sh=new THREE.Group();
+      var disc=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.06,14),new THREE.MeshStandardMaterial({color:0x8a94a4,roughness:.45,metalness:.6,flatShading:true}));
+      disc.rotation.x=Math.PI/2; sh.add(disc);
+      var boss=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshStandardMaterial({color:0xd4af37,roughness:.35,metalness:.7})); boss.position.z=.06; sh.add(boss);
+      sh.position.set(-.34,1.18,.16); sh.rotation.y=.2;
+      player.add(sh); extra=sh;
+    }
+  }catch(e){}
+}
+var STANCE={bow:{aL:-1.25,aLz:.35,aR:-.75},staff_fire:{aR:-.55},staff_water:{aR:-.55},staff_wind:{aR:-.55},staff_earth:{aR:-.55},staff_light:{aR:-.55},staff_dark:{aR:-.55},
+  mace_holy:{aR:-.35},cudgel:{aR:-.3},wand:{aR:-.5},lute:{aR:-.6},satchel:{aR:-.1},greatsword:{aR:-.15},axe:{aR:-.2},spear:{aR:-.25},daggers:{aR:.1}};
+function applyStance(){
+  try{
+    if(typeof player==='undefined'||!player||!player.limbs)return;
+    var w=weaponFor()||(typeof P!=='undefined'&&P&&P.weapon)||'greatsword';
+    var st=STANCE[w]||STANCE.greatsword;
+    var L=player.limbs;
+    if(L.aL){L.aL.userData.idleX=(st.aL!=null?st.aL:-.08);L.aL.userData.idleZ=(st.aLz||0)}
+    if(L.aR){L.aR.userData.idleX=(st.aR!=null?st.aR:-.12)}
+  }catch(e){}
+}
+var applied='';
+function applyClassWeapon(force){
+  try{
+    if(typeof P==='undefined'||!P||typeof player==='undefined'||!player)return;
+    var w=weaponFor(); if(!w)return;
+    var sig=(P.cls||'')+'|'+(P.prof||'')+'|'+(P.equipped&&P.equipped.weapon?P.equipped.weapon.n:'');
+    if(!force&&sig===applied)return;
+    applied=sig;
+    if(!(P.equipped&&P.equipped.weapon)){
+      P.weapon=w;
+      if(typeof equipWeapon==='function')equipWeapon(w);
+      try{ if(weapon&&weapon.userData)weapon.userData.wt=w }catch(e){}
+    }
+    addExtra(w); setTpsWeapon(w); applyStance();
+  }catch(e){}
+}
+var tpsW=null;
+function setTpsWeapon(w){
+  try{
+    if(tpsW&&tpsW.parent)tpsW.parent.remove(tpsW);
+    tpsW=null;
+    if(typeof player==='undefined'||!player||!player.limbs||!player.limbs.aR)return;
+    var col=(typeof P!=='undefined'&&P&&P.color)||0x8ce99a;
+    var obj=makeWeapon(w,col,1,0,null,1);
+    if(!obj)return;
+    obj.scale.multiplyScalar(.5);
+    var hand=(w==='bow'&&player.limbs.aL)?player.limbs.aL.hand:player.limbs.aR.hand;
+    if(w==='bow'){obj.rotation.set(0,0,0);obj.position.set(0,-.05,0)}
+    else if(w.indexOf('staff')===0){obj.rotation.set(0,0,0);obj.position.set(0,-.5,.05)}
+    else if(w==='mace_holy'||w==='cudgel'){obj.rotation.set(.2,0,0);obj.position.set(0,-.1,0)}
+    else if(w==='satchel'||w==='lute'){obj.rotation.set(0,0,0);obj.position.set(0,-.05,.05)}
+    else {obj.rotation.set(.85,.15,.25);obj.position.set(0,-.28,.16)}
+    hand.add(obj); tpsW=obj;
+  }catch(e){}
+}
+window.__applyClassWeapon=applyClassWeapon;
+(function loop(){
+  try{
+    if(typeof P!=='undefined'&&P&&typeof player!=='undefined'&&player&&player.limbs){
+      var busy=(typeof attackAnim!=='undefined'&&attackAnim>0);
+      if(!busy){
+        var L=player.limbs;
+        if(L.aL&&L.aL.userData.idleX!=null){L.aL.rotation.x+=(L.aL.userData.idleX-L.aL.rotation.x)*.08;L.aL.rotation.z+=(L.aL.userData.idleZ-L.aL.rotation.z)*.08}
+        if(L.aR&&L.aR.userData.idleX!=null){L.aR.rotation.x+=(L.aR.userData.idleX-L.aR.rotation.x)*.08}
+      }
+    }
+  }catch(e){}
+  requestAnimationFrame(loop);
+})();
+setInterval(function(){try{applyClassWeapon(false)}catch(e){}},1500);
+window.__v94state=function(){try{return {cls:P&&P.cls,prof:P&&P.prof,weapon:P&&P.weapon,wt:(weapon&&weapon.userData&&weapon.userData.wt)||null,extra:!!extra}}catch(e){return 'ERR '+e.message}};
 })();
 
 </script>
