@@ -192,6 +192,12 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
 .ctrledit #joy,.ctrledit #atk,.ctrledit #btns,.ctrledit .cbtn{outline:2px dashed #ffd166;outline-offset:2px}
 .ctrledit .cbtn{pointer-events:none}
 #ctrlEditBtn.on{background:#ffd166!important;color:#111!important}
+
+/* ===== v79: أزرار القفز والتفادي ===== */
+#jumpBtn,#dodgeBtn{border-color:#5a6a9a}
+#jumpBtn b,#dodgeBtn b{color:#cfe0ff}
+#dodgeBtn.cd{opacity:.45}
+#dodgeBtn.ready{border-color:#51cf66}
 </style>
 </head>
 <body>
@@ -1227,7 +1233,7 @@ mt(new THREE.BoxGeometry(8,.25,3.4),m.roof,0,3.7,.9);mt(new THREE.BoxGeometry(6.
 g.position.set(m.x,0,m.z);scene.add(g);
 // كوليشن لمحل البائع عشان ميتخترقش
 HOUSE_COLLIDERS.push({x:m.x, z:m.z-1, hw:4.5, hd:3.5});
-if(!m.noNpc){const n=makeNPC(m.race,m.cloth,m.wp);n.position.set(m.x,0,m.z);scene.add(n);npcs.push(n)}
+if(!m.noNpc){const n=makeNPC(m.race,m.cloth,m.wp);n.position.set(m.x,0,m.z);scene.add(n);npcs.push(n);try{if(m.id==='armor'||/درع/.test(m.n||'')){n.add(createChestArmor({quality:'جيد',n:m.n}));n.add(createHelmetArmor({quality:'ممتاز',n:m.n}))}}catch(_){}}
 const l=labelSprite(m.icon+' '+m.n,'#ffd166');l.position.set(m.x,8.5,m.z);scene.add(l)})}
 function lookDir(){return new THREE.Vector3(-Math.sin(camYaw)*Math.cos(camPitch),Math.sin(camPitch),-Math.cos(camYaw)*Math.cos(camPitch))}
 function aimTarget(){const f=lookDir(),eye=player.position.clone().setY(1.7);let best=null,bd=1e9;
@@ -2294,7 +2300,7 @@ const d=document.createElement('div');d.className='cbtn';d.dataset.s=i;
 const tag=i<4?'':'📜';
 d.innerHTML=`<b>${labels[i]||(i+1)}. ${tag}${s.n}</b><small>مستوى <span id="slv${i}">1</span> | ${s.cost} مانا</small>`;
 d.addEventListener('touchstart',e=>{useSkill(i);e.preventDefault()},{passive:false});d.addEventListener('click',()=>useSkill(i));b.appendChild(d)});
-if(P.cls==='ninja')addMeteorBtn(b)}
+if(P.cls==='ninja')addMeteorBtn(b);try{if(window.addMoveButtons)window.addMoveButtons(b)}catch(_){}}
 function updateSkillUI(){$('sp').textContent=P.skillPoints;P.skills.forEach((s,i)=>{const el=$('slv'+i);if(el)el.textContent=P.skillLv[i]})}
 function updateTopStats(){$('lv').textContent=P.lv+' / '+MAXLV;$('xpt').textContent=Math.floor(P.xp)+'/'+P.xpNeed;$('sp').textContent=P.skillPoints}
 function equipWeapon(type){
@@ -2381,38 +2387,38 @@ function getArmorMaterial(item) {
   else if (theme === 'crystal' || /كريستال|بلور/.test(item.n||'')) color = 0xa0a8ff;
   else if (theme === 'wind' || /رياح|عاصفة|نسيم/.test(item.n||'')) color = 0x9ac9e0;
 
+  // بدون خريطة بيئة المعدن العالي يطلع أسود — بنقلله وبنرفع الإضاءة الذاتية
+  metalness = Math.min(metalness, 0.35);
+  const _c = new THREE.Color(color); _c.offsetHSL(0, 0, 0.10);
   return new THREE.MeshStandardMaterial({
-    color, metalness, roughness,
-    emissive: (q === 'أسطوري' || theme === 'lava' || theme === 'light') ? color : 0,
-    emissiveIntensity: q === 'أسطوري' ? 0.3 : (theme === 'lava' ? 0.2 : 0)
+    color: _c.getHex(), metalness, roughness: Math.max(0.32, roughness),
+    emissive: color, emissiveIntensity: 0.14
   });
 }
 
 function createChestArmor(item) {
   const mat = getArmorMaterial(item);
   const g = new THREE.Group();
-  // صدرية
-  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.48, 0.32), mat);
-  chest.position.set(0, 1.38, 0.04);
-  chest.castShadow = true;
-  g.add(chest);
-  // ألواح جانبية
-  [-1,1].forEach(s => {
-    const side = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 0.28), mat);
-    side.position.set(s * 0.38, 1.36, 0.02);
-    side.castShadow = true;
-    g.add(side);
+  // صدرية منحنية من جسم أسطواني بدل صندوق مسطح
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.37, 0.56, 18, 1, true), mat);
+  plate.position.set(0, 1.38, 0.015); plate.rotation.y = Math.PI; plate.castShadow = true; g.add(plate);
+  // حافة سفلية
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.355, 0.026, 8, 18, Math.PI*1.24), mat);
+  rim.rotation.x = Math.PI/2; rim.rotation.z = -Math.PI*0.62; rim.position.set(0, 1.11, 0); g.add(rim);
+  // كتفين
+  [-1,1].forEach(s2 => {
+    const pa = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8, 0, Math.PI*2, 0, Math.PI*0.62), mat);
+    pa.position.set(s2*0.34, 1.62, 0); pa.rotation.z = s2*0.35; pa.castShadow = true; g.add(pa);
+    const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.135, 0.045, 10), mat);
+    lip.position.set(s2*0.355, 1.52, 0); g.add(lip);
   });
-  // منصات أكتاف
-  [-1,1].forEach(s => {
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.26), mat);
-    pad.position.set(s * 0.48, 1.68, 0);
-    pad.castShadow = true;
-    g.add(pad);
-  });
+  // حزام وإبزيم
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.075, 14), mat);
+  belt.position.set(0, 1.10, 0); g.add(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.075, 0.035), new THREE.MeshStandardMaterial({color:0xd9b45a, metalness:.85, roughness:.3}));
+  buckle.position.set(0, 1.10, 0.30); g.add(buckle);
   return g;
 }
-
 function createLegsArmor(item) {
   const mat = getArmorMaterial(item);
   const g = new THREE.Group();
@@ -2452,17 +2458,16 @@ function createBootsArmor(item) {
 function createHelmetArmor(item) {
   const mat = getArmorMaterial(item);
   const g = new THREE.Group();
-  const helm = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 8, 0, Math.PI*2, 0, Math.PI*0.55), mat);
-  helm.position.set(0, 2.08, 0);
-  helm.castShadow = true;
-  g.add(helm);
-  // واقي أنف بسيط
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.08), mat);
-  nose.position.set(0, 1.95, 0.22);
-  g.add(nose);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.30, 16, 10, 0, Math.PI*2, 0, Math.PI*0.58), mat);
+  dome.position.set(0, 2.08, 0); dome.castShadow = true; g.add(dome);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.028, 8, 20), mat);
+  rim.rotation.x = Math.PI/2; rim.position.set(0, 1.985, 0); g.add(rim);
+  const nasal = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.19, 0.05), mat);
+  nasal.position.set(0, 1.94, 0.27); g.add(nasal);
+  const crest = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.09, 0.32), new THREE.MeshStandardMaterial({color:0xb03030, roughness:.6}));
+  crest.position.set(0, 2.30, 0); g.add(crest);
   return g;
 }
-
 function createGlove(item, side) {
   const mat = getArmorMaterial(item);
   const g = new THREE.Group();
@@ -4830,6 +4835,144 @@ renderer.render(scene,camera3)}catch(e){console.error("Animate error:",e);if($("
     if(tries>200) clearInterval(iv);
   },300);
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+
+<script>
+/* ===== v79: قفز + تفادي + تحسين الجيروسكوب ===== */
+(function(){
+  if(window.__moves)return; window.__moves=1;
+  var $=function(i){return document.getElementById(i)};
+  window.__jy=0; window.__vy=0; window.__dashT=0; window.__dashCd=0; window.__dashDir=null;
+  var DASH_CD=2.5, DASH_TIME=0.18, DASH_SPEED=30, GRAV=24, JUMP_V=8.4;
+
+  window.addMoveButtons=function(b){
+    if(!b||b.querySelector('#jumpBtn'))return;
+    var j=document.createElement('div'); j.className='cbtn'; j.id='jumpBtn';
+    j.innerHTML='<b>⤒ قفز</b><small>مسافة</small>';
+    j.addEventListener('touchstart',function(e){e.preventDefault();window.__jump()},{passive:false});
+    j.addEventListener('click',function(){window.__jump()});
+    b.appendChild(j);
+    var d=document.createElement('div'); d.className='cbtn'; d.id='dodgeBtn';
+    d.innerHTML='<b>» تفادي</b><small id="dodgeSub">جاهز</small>';
+    d.addEventListener('touchstart',function(e){e.preventDefault();window.__dodge()},{passive:false});
+    d.addEventListener('click',function(){window.__dodge()});
+    b.appendChild(d);
+    if(window.__applyCtrlLayout) setTimeout(window.__applyCtrlLayout, 50);
+  };
+
+  function airborne(){ return window.__jy>0.02 || window.__vy>0.02 }
+
+  window.__jump=function(){
+    try{
+      if(typeof player==='undefined'||!player)return;
+      if(window.underWater)return;
+      if(airborne())return;
+      window.__vy=JUMP_V; window.__jy=0.02;
+      if(typeof sfx==='function')sfx(520,.12,'square',.18);
+    }catch(e){}
+  };
+
+  window.__dodge=function(){
+    try{
+      if(typeof player==='undefined'||!player)return;
+      if(window.__dashCd>0)return;
+      var mx=0,my=0;
+      try{ mx=(typeof joyVec!=='undefined'&&joyVec.x)||0; my=(typeof joyVec!=='undefined'&&joyVec.y)||0 }catch(e){}
+      try{
+        if(typeof keys!=='undefined'&&keys){
+          if(keys['w']||keys['arrowup'])my=-1;
+          if(keys['s']||keys['arrowdown'])my=1;
+          if(keys['a']||keys['arrowleft'])mx=-1;
+          if(keys['d']||keys['arrowright'])mx=1;
+        }
+      }catch(e){}
+      var yaw=(typeof camYaw==='number')?camYaw:0;
+      var fx=-Math.sin(yaw), fz=-Math.cos(yaw);
+      var rx=Math.cos(yaw), rz=-Math.sin(yaw);
+      var dx=rx*mx+fx*(-my), dz=rz*mx+fz*(-my);
+      var len=Math.hypot(dx,dz);
+      if(len<0.15){ dx=fx; dz=fz; len=1 }
+      window.__dashDir={x:dx/len, z:dz/len};
+      window.__dashT=DASH_TIME; window.__dashCd=DASH_CD;
+      if(typeof sfx==='function'){ sfx(760,.1,'triangle',.16); sfx(420,.16,'sine',.12) }
+      try{ var f=$('flash'); if(f){ f.style.opacity=.28; setTimeout(function(){ f.style.opacity=0 },90) } }catch(e){}
+      paintDodge();
+    }catch(e){}
+  };
+
+  function paintDodge(){
+    var b=$('dodgeBtn'); if(!b)return;
+    var s=$('dodgeSub');
+    if(window.__dashCd>0){
+      b.classList.add('cd'); b.classList.remove('ready');
+      if(s)s.textContent=window.__dashCd.toFixed(1)+' ث';
+    }else{
+      b.classList.remove('cd'); b.classList.add('ready');
+      if(s)s.textContent='جاهز';
+    }
+  }
+
+  var last=performance.now(), acc=0;
+  function loop(t){
+    try{
+    window.__mvFrames=(window.__mvFrames||0)+1;
+    var dt=Math.min(.05,(t-last)/1000); last=t;
+    if(window.__vy!==0||window.__jy>0){ window.__physRuns=(window.__physRuns||0)+1;
+      window.__vy-=GRAV*dt;
+      window.__jy+=window.__vy*dt;
+      if(window.__jy<=0){ window.__jy=0; window.__vy=0 }
+      try{ if(typeof player!=='undefined'&&player&&!window.underWater) player.position.y=window.__jy }catch(e){}
+    }
+    if(window.__dashT>0){
+      window.__dashT-=dt;
+      try{
+        if(typeof player!=='undefined'&&player&&window.__dashDir){
+          player.position.x+=window.__dashDir.x*DASH_SPEED*dt;
+          player.position.z+=window.__dashDir.z*DASH_SPEED*dt;
+        }
+      }catch(e){}
+    }
+    if(window.__dashCd>0){ window.__dashCd=Math.max(0,window.__dashCd-dt); acc+=dt; if(acc>0.1){ acc=0; paintDodge() } }
+    }catch(err){ window.__mvErr=String((err&&err.message)||err) }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  /* ---- جيروسكوب: منع التكرار + تذكّر الاختيار + إعادة تمركز ---- */
+  function gyroListenersOff(){
+    try{ if(typeof gyroMotionHandler==='function')removeEventListener('devicemotion',gyroMotionHandler) }catch(e){}
+    try{ if(typeof gyroOrientHandler==='function')removeEventListener('deviceorientation',gyroOrientHandler) }catch(e){}
+  }
+  var _tg=null;
+  function wrapToggle(){
+    if(typeof toggleGyro!=='function'||window.__gyroWrapped)return;
+    _tg=toggleGyro;
+    toggleGyro=async function(){
+      gyroListenersOff();
+      var r=await _tg.apply(this,arguments);
+      try{
+        var on=(typeof gyroOn!=='undefined')&&gyroOn;
+        localStorage.setItem('aw3d_gyro',on?'1':'0');
+        var b=$('gyroBtn'); if(b)b.classList.toggle('on',!!on);
+        if(on){ if(typeof gyroBase==='object'){gyroBase.alpha=null;gyroBase.beta=null;gyroBase.gamma=null} }
+      }catch(e){}
+      return r;
+    };
+    window.__gyroWrapped=1;
+  }
+  var iv=setInterval(function(){ wrapToggle(); if(window.__gyroWrapped)clearInterval(iv) },400);
+
+  // إعادة التمركز عند الضغط المطوّل على زر الجيروسكوب
+  setTimeout(function(){
+    var b=$('gyroBtn'); if(!b||b.__rc)return; b.__rc=1;
+    var timer=null;
+    b.addEventListener('touchstart',function(){ timer=setTimeout(function(){
+      try{ if(typeof gyroBase==='object'){gyroBase.alpha=null;gyroBase.beta=null;gyroBase.gamma=null} }catch(e){}
+      try{ toast('تم إعادة تمركز الجيروسكوب') }catch(e){}
+    },700) },{passive:true});
+    ['touchend','touchmove','touchcancel'].forEach(function(ev){ b.addEventListener(ev,function(){ if(timer)clearTimeout(timer) },{passive:true}) });
+  },4000);
 })();
 </script>
 </body>
