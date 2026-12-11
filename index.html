@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=3,user-scalable=yes,viewport-fit=cover">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0b1020">
 <meta name="mobile-web-app-capable" content="yes">
@@ -181,6 +181,17 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   #dlg{bottom:120px;right:6px;width:min(190px,30vw);font-size:10px}
   #compass{font-size:9px;top:auto;bottom:6px;left:50%;transform:translateX(-50%)}
 }
+
+/* ===== v78: محرر ترتيب الأزرار ===== */
+#editBar{position:fixed;top:0;left:0;right:0;z-index:80;display:none;align-items:center;gap:6px;justify-content:center;padding:8px;background:rgba(8,12,24,.94);border-bottom:2px solid #ffd166;flex-wrap:wrap}
+#editBar span{color:#ffd166;font-size:12px;font-weight:bold}
+#editBar button{width:auto;margin:0;padding:8px 12px;font-size:12px;border-radius:9px;background:#2b3a63;color:#fff}
+#editBar button#editSave{background:#51cf66;color:#10240f}
+#editBar button#editReset{background:#e5484d;color:#fff}
+#editLayer{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.06);touch-action:none}
+.ctrledit #joy,.ctrledit #atk,.ctrledit #btns,.ctrledit .cbtn{outline:2px dashed #ffd166;outline-offset:2px}
+.ctrledit .cbtn{pointer-events:none}
+#ctrlEditBtn.on{background:#ffd166!important;color:#111!important}
 </style>
 </head>
 <body>
@@ -476,6 +487,8 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
 <div id="invPanel" class="panel"><div class="card"><h1>🎒 المخزن</h1><div id="invInfo"></div><div id="invList"></div><button id="closeInv">إغلاق</button></div></div>
 <div id="shop" class="panel"><div class="card"><h1 id="shopTitle">🛒 السوق</h1><div id="shopList"></div><button id="closeShop">إغلاق</button></div></div>
 <div id="craftPanel" class="panel"><div class="card"><h1>🔨 صناعة عند الحداد</h1><div id="craftList"></div><button id="closeCraft">إغلاق</button></div></div>
+
+<div id="editBar"><span>✥ حرّك الأزرار لمكانك</span><button id="editSave">حفظ</button><button id="editCancel">إلغاء</button><button id="editReset">استرجاع الافتراضي</button></div>
 <div id="controls"><div id="joy"><div id="knob"></div></div><div id="atk">هجوم</div><div id="btns"></div></div>
 <div id="ldTop"><i></i></div>
 <div id="ldr"><b>⚔️ عوالم الأبطال</b><div class="tr"><i></i></div><span>جارٍ التحميل…</span></div>
@@ -4649,6 +4662,174 @@ renderer.render(scene,camera3)}catch(e){console.error("Animate error:",e);if($("
     }
   },400);
   setTimeout(function(){ try{hook()}catch(e){} },3000);
+})();
+</script>
+
+<script>
+/* ===== v78: ترتيب الأزرار بالسحب — يُحفظ لكل اتجاه على حدة ===== */
+(function(){
+  if(window.__ctrlEdit)return; window.__ctrlEdit=1;
+  var KEY='aw3d_ctrl_layout';
+  var $=function(i){return document.getElementById(i)};
+  var editing=false, drag=null, overlay=null;
+  var store={};
+  try{ store=JSON.parse(localStorage.getItem(KEY)||'{}')||{} }catch(e){ store={} }
+  function orient(){ return (window.innerHeight>window.innerWidth)?'portrait':'landscape' }
+  function persist(){ try{ localStorage.setItem(KEY,JSON.stringify(store)) }catch(e){} }
+  function blocks(){ return {joy:$('joy'), atk:$('atk'), btns:$('btns')} }
+
+  function clearPos(el){
+    if(!el)return;
+    el.style.position=''; el.style.left=''; el.style.top=''; el.style.right=''; el.style.bottom='';
+    el.style.width=''; el.style.height=''; el.style.transform='';
+  }
+  function applyPos(el,p){
+    if(!el)return;
+    if(!p){ clearPos(el); return }
+    el.style.position='fixed';
+    el.style.left=Math.round(p.x*innerWidth)+'px';
+    el.style.top=Math.round(p.y*innerHeight)+'px';
+    el.style.right='auto'; el.style.bottom='auto'; el.style.transform='none';
+    if(p.w) el.style.width=Math.round(p.w*innerWidth)+'px';
+    if(p.h) el.style.height=Math.round(p.h*innerHeight)+'px';
+  }
+  function rectPos(el){
+    var r=el.getBoundingClientRect();
+    var p={x:r.left/innerWidth, y:r.top/innerHeight};
+    if(el.classList && el.classList.contains('cbtn')){ p.w=r.width/innerWidth; p.h=r.height/innerHeight }
+    return p;
+  }
+  function skillButtons(){ var b=$('btns'); return b? [].slice.call(b.querySelectorAll('.cbtn')) : [] }
+
+  function applyLayout(){
+    var L=store[orient()]||{}, b=blocks();
+    applyPos(b.joy,L.joy); applyPos(b.atk,L.atk); applyPos(b.btns,L.btns);
+    var bs=skillButtons();
+    for(var i=0;i<bs.length;i++) applyPos(bs[i], L['s'+i]);
+  }
+  window.__applyCtrlLayout=applyLayout;
+
+  function capture(){
+    var L={}, b=blocks(), o=orient();
+    if(b.joy && b.joy.style.position==='fixed') L.joy=rectPos(b.joy);
+    if(b.atk && b.atk.style.position==='fixed') L.atk=rectPos(b.atk);
+    if(b.btns && b.btns.style.position==='fixed') L.btns=rectPos(b.btns);
+    var bs=skillButtons();
+    for(var i=0;i<bs.length;i++) if(bs[i].style.position==='fixed') L['s'+i]=rectPos(bs[i]);
+    store[o]=L; persist();
+  }
+
+  function hit(x,y){
+    var bs=skillButtons();
+    for(var i=bs.length-1;i>=0;i--){
+      var r=bs[i].getBoundingClientRect();
+      if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom) return bs[i];
+    }
+    var b=blocks();
+    ['btns','atk','joy'].forEach(function(){});
+    var order=[b.btns,b.atk,b.joy];
+    for(var k=0;k<order.length;k++){
+      var el=order[k]; if(!el)continue;
+      var r2=el.getBoundingClientRect();
+      if(x>=r2.left&&x<=r2.right&&y>=r2.top&&y<=r2.bottom) return el;
+    }
+    return null;
+  }
+
+  function onDown(e){
+    if(!editing)return;
+    var el=hit(e.clientX,e.clientY);
+    if(!el)return;
+    e.preventDefault(); e.stopPropagation();
+    var r=el.getBoundingClientRect();
+    drag={el:el, dx:e.clientX-r.left, dy:e.clientY-r.top};
+    el.style.position='fixed';
+    el.style.left=r.left+'px'; el.style.top=r.top+'px';
+    el.style.right='auto'; el.style.bottom='auto'; el.style.transform='none';
+    if(el.classList && el.classList.contains('cbtn')){ el.style.width=r.width+'px'; el.style.height=r.height+'px' }
+    try{ overlay.setPointerCapture(e.pointerId) }catch(_){}
+  }
+  function onMove(e){
+    if(!drag)return;
+    e.preventDefault(); e.stopPropagation();
+    var w=drag.el.offsetWidth||60, h=drag.el.offsetHeight||60;
+    var x=Math.max(0,Math.min(innerWidth-w, e.clientX-drag.dx));
+    var y=Math.max(0,Math.min(innerHeight-h, e.clientY-drag.dy));
+    drag.el.style.left=x+'px'; drag.el.style.top=y+'px';
+  }
+  function onUp(e){
+    if(!drag)return;
+    drag=null;
+  }
+
+  function startEdit(){
+    if(editing)return;
+    editing=true;
+    document.body.classList.add('ctrledit');
+    overlay=document.createElement('div'); overlay.id='editLayer';
+    overlay.addEventListener('pointerdown',onDown,true);
+    overlay.addEventListener('pointermove',onMove,true);
+    overlay.addEventListener('pointerup',onUp,true);
+    overlay.addEventListener('pointercancel',onUp,true);
+    document.body.appendChild(overlay);
+    $('editBar').style.display='flex';
+    var b=$('ctrlEditBtn'); if(b)b.classList.add('on');
+    try{ toast('وضع الترتيب: اسحب أي زر لمكانه') }catch(e){}
+  }
+  function endEdit(keep){
+    editing=false;
+    document.body.classList.remove('ctrledit');
+    if(overlay){ overlay.remove(); overlay=null }
+    $('editBar').style.display='none';
+    var b=$('ctrlEditBtn'); if(b)b.classList.remove('on');
+    if(keep){ capture(); applyLayout(); try{ toast('تم حفظ الترتيب') }catch(e){} }
+    else { applyLayout(); }
+  }
+
+  window.__ctrlEditToggle=function(){
+    if(editing) endEdit(true); else startEdit();
+  };
+
+  function boot(){
+    var bar=$('uiBtns');
+    if(bar && !$('ctrlEditBtn')){
+      var btn=document.createElement('button');
+      btn.id='ctrlEditBtn'; btn.title='ترتيب الأزرار'; btn.textContent='✥';
+      btn.onclick=function(e){ e.preventDefault(); window.__ctrlEditToggle() };
+      bar.insertBefore(btn, bar.firstChild);
+    }
+    var eb=$('editBar');
+    if(eb){
+      $('editSave').onclick=function(){ endEdit(true) };
+      $('editCancel').onclick=function(){ endEdit(false) };
+      $('editReset').onclick=function(){
+        store={}; persist();
+        var b=blocks(); clearPos(b.joy); clearPos(b.atk); clearPos(b.btns);
+        skillButtons().forEach(clearPos);
+        endEdit(false);
+        try{ toast('رجع الترتيب الافتراضي') }catch(e){}
+      };
+    }
+    applyLayout();
+  }
+
+  // إعادة التطبيق بعد أي تغيير في الحجم أو الاتجاه
+  addEventListener('resize', function(){ setTimeout(applyLayout, 260) });
+  addEventListener('orientationchange', function(){ setTimeout(applyLayout, 320) });
+
+  // إعادة التطبيق بعد إعادة بناء أزرار المهارات
+  var tries=0;
+  var iv=setInterval(function(){
+    tries++;
+    if(typeof buildSkillButtons==='function' && !window.__bsWrapped){
+      var _b=buildSkillButtons;
+      buildSkillButtons=function(){ var r=_b.apply(this,arguments); try{ applyLayout() }catch(e){} return r };
+      window.__bsWrapped=1;
+    }
+    if($('btns') && $('btns').children.length>0){ boot(); clearInterval(iv) }
+    if(tries>200) clearInterval(iv);
+  },300);
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 </script>
 </body>
