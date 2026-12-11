@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v99</title>
+<title>عوالم الأبطال 3D — v100</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v99 — مهارات حسب السلاح + تصحيح مدن مهام الوصول</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v100 — مهام مهن من غير قتل + مسار هجوم منفصل</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -6898,13 +6898,13 @@ window.__v94state=function(){try{return {cls:P&&P.cls,prof:P&&P.prof,weapon:P&&P
 if(window.__v95q)return;window.__v95q=1;
 var $=function(i){return document.getElementById(i)};
 function st(){ if(typeof P==='undefined'||!P)return null;
-  if(!P.qv||typeof P.qv!=='object')P.qv={main:0,side:0,prof:0,guild:0,repN:0,end:0,cnt:{kill:0,collect:0,talk:0,reach:0,boss:0},base:{},reach:{}};
+  if(!P.qv||typeof P.qv!=='object')P.qv={main:0,side:0,prof:0,guild:0,repN:0,end:0,cnt:{kill:0,collect:0,talk:0,reach:0,boss:0,craft:0,sell:0,potion:0},base:{},reach:{}};
   var q=P.qv;
   if(!q.cnt)q.cnt={};
-  ['kill','collect','talk','reach','boss'].forEach(function(k){if(typeof q.cnt[k]!=='number')q.cnt[k]=0});
+  ['kill','collect','talk','reach','boss','craft','sell','potion'].forEach(function(k){if(typeof q.cnt[k]!=='number')q.cnt[k]=0});
   if(!q.base||typeof q.base!=='object')q.base={};
   if(!q.reach||typeof q.reach!=='object')q.reach={};
-  ['main','side','prof','guild','repN','end'].forEach(function(k){if(typeof q[k]!=='number')q[k]=0});
+  ['main','atk','side','prof','guild','repN','end'].forEach(function(k){if(typeof q[k]!=='number')q[k]=0});
   return q;
 }
 function lv(){ if(!P)return; while(P.xp>=P.xpNeed&&P.lv<MAXLV){P.xp-=P.xpNeed;P.lv++;P.xpNeed=Math.floor(50*Math.pow(P.lv,1.15)+P.lv*8);P.maxhp+=18+Math.floor(P.lv/4);P.maxmp+=12+Math.floor(P.lv/6);P.atk+=3+Math.floor(P.lv/12);P.hp=maxHP();P.mp=maxMP();if(P.lv%3===0)P.skillPoints++;try{log('⬆️ وصلت مستوى '+P.lv)}catch(e){}} }
@@ -6953,13 +6953,22 @@ function genSide(i){
 function genProf(i){
   var pf=(typeof window.profOf==='function'&&P)?window.profOf(P):'warrior';
   var nm={warrior:'المحارب',archer:'الرامي',mage:'الساحر',healer:'المعالج',rogue:'اللص',merchant:'التاجر'}[pf]||'المحارب';
-  var tier=1+Math.floor(i/3),c=10+tier*8;
+  var tier=1+Math.floor(i/4),n=1+Math.floor(i/4);
   var tpl=[
-    {n:'تدريب '+nm,d:'اقتل '+c+' وحشًا بمهارات '+nm,t:'kill',c:c,g:70*tier,xp:50*tier},
-    {n:'مهمة '+nm+' خاصة',d:'اجمع '+(6+tier*3)+' مواد لمهنتك',t:'collect',c:6+tier*3,g:65*tier,xp:45*tier},
-    {n:'سمعة '+nm,d:'كلّم 2 من الناس في المدينة',t:'talk',c:2,g:60*tier,xp:40*tier},
-    {n:'اختبار '+nm,d:'اقتل '+(c+10)+' وحشًا وأثبت نفسك',t:'kill',c:c+10,g:90*tier,xp:60*tier}];
-  return tpl[i%4];
+    {n:'شغل الورشة — '+nm,d:'اصنع '+n+' قطعة في ورشة الحداد',t:'craft',c:n,g:90*tier,xp:70*tier},
+    {n:'بضاعة — '+nm,d:'بِع '+n+' مادة للتاجر',t:'sell',c:n,g:80*tier,xp:60*tier},
+    {n:'دواء — '+nm,d:'استخدم '+n+' جرعة',t:'potion',c:n,g:70*tier,xp:55*tier},
+    {n:'مواد خام — '+nm,d:'اجمع '+(4+tier*2)+' مواد لمهنتك',t:'collect',c:4+tier*2,g:85*tier,xp:65*tier},
+    {n:'جولة تدريب — '+nm,d:'اقتل '+(8+tier*4)+' وحشًا في التدريب',t:'kill',c:8+tier*4,g:75*tier,xp:55*tier}];
+  return tpl[i%5];
+}
+function genAtk(i){
+  var tier=1+Math.floor(i/3),c=12+tier*10;
+  var tpl=[
+    {n:'مهام الهجوم #'+(i+1),d:'اقتل '+c+' وحشًا في الميدان',t:'kill',c:c,g:80*tier,xp:60*tier},
+    {n:'مطاردة #'+(i+1),d:'اقتل بوسًا واحدًا',t:'boss',c:1,g:200*tier,xp:150*tier},
+    {n:'صيد كبير #'+(i+1),d:'اقتل '+Math.round(c*1.6)+' وحشًا',t:'kill',c:Math.round(c*1.6),g:110*tier,xp:80*tier}];
+  return tpl[i%3];
 }
 var RANKS={5:'مبتدئ',4:'حامل السلاح',3:'فارس النقابة',2:'قائد',1:'نقيب',0:'أسطورة النقابة'};
 function gRank(){try{var r=(P&&P.qv&&P.qv.rank!=null)?P.qv.rank:5;return Math.max(0,Math.min(5,r))}catch(e){return 5}}
@@ -6988,6 +6997,7 @@ function genEnd(i){
 function curFor(tab){
   var q=st();if(!q)return null;
   if(tab==='main')return q.main<MAIN.length?MAIN[q.main]:null;
+  if(tab==='atk')return genAtk(q.atk||0);
   if(tab==='side')return genSide(q.side||0);
   if(tab==='prof')return genProf(q.prof||0);
   if(tab==='guild')return genGuild(q.guild||0);
@@ -7072,6 +7082,7 @@ function claim(tab){
   P.q=P.q||{};P.q.done=(P.q.done||0)+1;
   q.base[tab]={kill:q.cnt.kill||0,collect:q.cnt.collect||0,talk:q.cnt.talk||0,boss:q.cnt.boss||0};
   if(tab==='main'){q.main++;if(q.main>=MAIN.length)log('🏁 خلصت القصة الرئيسية — اتفتح محتوى النهاية')}
+  else if(tab==='atk')q.atk=(q.atk||0)+1;
   else if(tab==='side')q.side=(q.side||0)+1;
   else if(tab==='prof')q.prof=(q.prof||0)+1;
   else if(tab==='guild'){q.guild=(q.guild||0)+1;var __r0=gRank();if(__r0>0){q.rank=__r0-1;log('🏰 رتبتك الجديدة: '+RANKS[q.rank]+' (مستوى '+q.rank+')')}}
@@ -7081,7 +7092,7 @@ function claim(tab){
   log('🎁 '+c.n+' — '+__rw.t+' — '+__rw.l);
   render();hud();
 }
-var TABS=[['main','القصة'],['side','جانبية'],['prof','مهنتي'],['guild','النقابة'],['rep','متكررة'],['end','النهاية']];
+var TABS=[['main','القصة'],['atk','الهجوم'],['prof','مهنتي'],['guild','النقابة'],['side','جانبية'],['rep','متكررة'],['end','النهاية']];
 var curTab='main';
 function whereOf(tab,c){
   try{
@@ -7095,6 +7106,9 @@ function whereOf(tab,c){
     var nm=c.n||'';
     for(var i=0;i<REG.length;i++){ if(nm.indexOf(REG[i])>=0&&CITIES[i]){ var cc2=CITIES[i]; var d2=Math.round(Math.hypot(player.position.x-cc2.x,player.position.z-cc2.z)); return 'منطقة '+REG[i]+' — '+cc2.n+' ('+d2+' م)' } }
     if(tab==='guild')return 'مقر النقابة — من شاشة النقابة';
+    if(c.t==='craft')return 'ورشة الحداد داخل المدينة';
+    if(c.t==='sell')return 'تاجر المواد داخل المدينة';
+    if(c.t==='potion')return 'أي تاجر جرعات داخل المدينة';
     if(c.t==='talk')return 'أقرب تاجر أو حارس داخل المدينة';
     return 'خارج أسوار المدينة — أي اتجاه';
   }catch(e){return ''}
@@ -7196,6 +7210,23 @@ try{
     return r;
   };
   window.spawnMonster=spawnMonster;
+}catch(e){}
+
+/* v100: عدادات أفعال حقيقية للمهن */
+try{
+  var _rpi=rzPushItem;
+  rzPushItem=function(it){var r=_rpi.apply(this,arguments);try{bumpRaw('craft',1)}catch(e){}return r};
+  window.rzPushItem=rzPushItem;
+}catch(e){}
+try{
+  var _si=sellItem;
+  sellItem=function(it){var r=_si.apply(this,arguments);try{bumpRaw('sell',1)}catch(e){}return r};
+  window.sellItem=sellItem;
+}catch(e){}
+try{
+  var _up=usePotionItem;
+  usePotionItem=function(it){var r=_up.apply(this,arguments);try{bumpRaw('potion',1)}catch(e){}return r};
+  window.usePotionItem=usePotionItem;
 }catch(e){}
 window.__qv={claim:claim,cur:curFor,prog:prog,state:st,open:function(){togglePanel('qvPanel');render()},tab:function(t){curTab=t;render()}};
 })();
