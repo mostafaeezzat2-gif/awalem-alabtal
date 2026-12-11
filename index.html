@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v101</title>
+<title>عوالم الأبطال 3D — v102</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v101 — مهنة ومهام لكل صنف (الحداد بمطرقته)</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v102 — إصلاح مهام المهن وعدّاداتها</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -2332,7 +2332,7 @@ if(!list.querySelector('.buyBtn'))list.innerHTML+='<p style="text-align:center;c
 function renderMatShop(){const l=$('shopList');const mats=P.inventory.filter(i=>i.type=='material'),tot=mats.reduce((a,m)=>a+(m.value||5)*(m.qty||1),0);
 l.innerHTML='<div class="row"><b>ذهبك</b><span>'+P.gold+'</span></div>'+(mats.length?'':'<p>لا تملك مواد. اجمعها من الوحوش.</p>');
 mats.forEach(m=>{const r=document.createElement('div');r.className='row';r.innerHTML=`<div><b>${esc(m.n)} ×${m.qty||1}</b><br><span>سعر الوحدة: ${m.value||5}</span></div>`;
-const b=document.createElement('button');b.className='buyBtn';b.textContent='بيع';b.onclick=()=>{P.gold+=m.value||5;if((m.qty||1)>1)m.qty--;else P.inventory.splice(P.inventory.indexOf(m),1);renderMatShop()};r.appendChild(b);l.appendChild(r)});
+const b=document.createElement('button');b.className='buyBtn';b.textContent='بيع';b.onclick=()=>{P.gold+=m.value||5;if((m.qty||1)>1)m.qty--;else P.inventory.splice(P.inventory.indexOf(m),1);try{window.__bumpQuest&&window.__bumpQuest('sell')}catch(_){}renderMatShop()};r.appendChild(b);l.appendChild(r)});
 if(mats.length){const b=document.createElement('button');b.className='actBtn';b.textContent='بيع الكل ('+tot+' ذهب)';b.onclick=()=>{P.inventory=P.inventory.filter(i=>i.type!='material');P.gold+=tot;log('بعت المواد بـ '+tot+' ذهب');renderMatShop()};l.appendChild(b)}}
 $('craftBtn').onclick=()=>{if(!nearM||nearM.id!='smith'){$('topBtns').style.display='none';return log('اذهب إلى الحداد للصناعة')}openMerchant(nearM)};
 $('closeStatus').onclick=()=>togglePanel(null,true);
@@ -6952,7 +6952,7 @@ function genSide(i){
 }
 function genProf(i){
   var pf=(typeof window.profOf==='function'&&P)?window.profOf(P):'warrior';
-  var nm={warrior:'المحارب',archer:'الرامي',mage:'الساحر',healer:'المعالج',rogue:'اللص',merchant:'التاجر'}[pf]||'المحارب';
+  var nm={warrior:'المحارب',archer:'الرامي',mage:'الساحر',healer:'المعالج',rogue:'اللص',merchant:'التاجر',blacksmith:'الحداد'}[pf]||'المحارب';
   var tier=1+Math.floor(i/4),n=1+Math.floor(i/4);
   var tpl=[
     {n:'شغل الورشة — '+nm,d:'اصنع '+n+' قطعة في ورشة الحداد',t:'craft',c:n,g:90*tier,xp:70*tier},
@@ -7109,6 +7109,7 @@ function whereOf(tab,c){
     if(c.t==='craft')return 'ورشة الحداد داخل المدينة';
     if(c.t==='sell')return 'تاجر المواد داخل المدينة';
     if(c.t==='potion')return 'أي تاجر جرعات داخل المدينة';
+    if(c.t==='collect')return 'البرّية خارج أسوار المدينة — المواد بتسقط من الوحوش';
     if(c.t==='talk')return 'أقرب تاجر أو حارس داخل المدينة';
     return 'خارج أسوار المدينة — أي اتجاه';
   }catch(e){return ''}
@@ -7118,7 +7119,14 @@ function render(){
   var q=st();if(!q){box.innerHTML='<p style="color:#aab4d4">ابدأ اللعبة الأول</p>';return}
   document.querySelectorAll('#qvTabs button').forEach(function(b){b.className=(b.dataset.tab===curTab)?'qvTab on':'qvTab'});
   var c=curFor(curTab);
-  if(!c){box.innerHTML='<div class="row"><b>خلصت كل حاجة هنا 🏆</b></div>';var bt0=$('qvClaim');if(bt0){bt0.disabled=true;bt0.textContent='خلصت'}return}
+  if(!c){
+    if(curTab==='end'&&q.main<MAIN.length){
+      box.innerHTML='<div class="row"><b>محتوى النهاية مقفول</b></div><div class="row"><span>يفتح بعد ما تخلّص القصة الرئيسية — انت في الخطوة '+(q.main+1)+' من '+MAIN.length+'</span></div>';
+      var btl=$('qvClaim');if(btl){btl.disabled=true;btl.textContent='مقفول'}
+      return;
+    }
+    box.innerHTML='<div class="row"><b>خلصت كل حاجة هنا</b></div>';var bt0=$('qvClaim');if(bt0){bt0.disabled=true;bt0.textContent='خلصت'}return
+  }
   var p=prog(curTab),pct=Math.round(p/c.c*100);
   var h='<div class="row"><div><b>'+c.n+'</b><br><span>'+c.d+'</span></div><span dir="ltr" style="unicode-bidi:isolate">'+p+' / '+c.c+'</span></div>';
   h+='<div class="qbar" style="margin:6px 0"><i style="width:'+pct+'%"></i></div>';
@@ -7145,7 +7153,14 @@ function hud(){
 function bumpRaw(type,n){var q=st();if(!q)return;q.cnt[type]=(q.cnt[type]||0)+(n||1);hud()}
 try{
   var _bump=window.__bumpQuest;
-  window.__bumpQuest=function(t){try{if(t==='kill'||t==='collect'||t==='talk'||t==='reach')bumpRaw(t,1)}catch(e){};if(_bump)return _bump.apply(this,arguments)};
+  var __lastKill=0;
+  window.__bumpQuest=function(t){
+    try{
+      if(t==='kill'){var __n=Date.now();if(__n-__lastKill<80)return;__lastKill=__n}
+    }catch(e){}
+    try{if(t==='kill'||t==='collect'||t==='talk'||t==='reach'||t==='sell'||t==='craft'||t==='potion')bumpRaw(t,1)}catch(e){}
+    if(_bump)return _bump.apply(this,arguments)
+  };
 }catch(e){}
 try{
   var _km=killMonster;
@@ -7482,7 +7497,7 @@ if(window.__v101)return;window.__v101=1;
 var MAP={archer:'archer',bard:'archer',mage_fire:'mage',mage_water:'mage',mage_wind:'mage',mage_earth:'mage',mage_light:'mage',necromancer:'mage',summoner:'mage',healer:'healer',monk:'healer',paladin:'healer',assassin:'rogue',bandit:'rogue',ninja:'rogue',swordsman:'warrior',berserker:'warrior',dragonknight:'warrior',blacksmith:'blacksmith'};
 try{
   if(window.PROFESSIONS&&!PROFESSIONS.blacksmith){PROFESSIONS.blacksmith=Object.assign({},PROFESSIONS.warrior,{n:'الحداد'})}
-  try{ if(typeof PROF_LINE!=='undefined'&&!PROF_LINE.blacksmith){PROF_LINE.blacksmith=['اقتل 6 وحوش بمطرقتك','اجمع 3 قطع غنائم','اصنع قطعة واحدة في الورشة','نظّف 15 وحشًا من طريق المدينة','اوصل لمدينتين مختلفتين','اصطد 35 وحشًا بمطرقتك']} }catch(_){}
+  try{ if(typeof PROF_LINE!=='undefined'&&!PROF_LINE.blacksmith){PROF_LINE.blacksmith=['اقتل 6 وحوش بمطرقتك','كلّم 2 من أهل المدينة عن الورشة','اجمع 3 قطع غنائم','نظّف 15 وحشًا من طريق المدينة','اوصل لمدينتين مختلفتين','اصطد 35 وحشًا بمطرقتك']} }catch(_){}
   if(window.PROF_SKILLS&&!PROF_SKILLS.blacksmith&&typeof CLASSES!=='undefined'&&CLASSES.blacksmith){PROF_SKILLS.blacksmith=CLASSES.blacksmith.skills}
 }catch(e){console.warn('v101 data',e)}
 try{
