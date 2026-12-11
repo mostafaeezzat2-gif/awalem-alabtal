@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v110</title>
+<title>عوالم الأبطال 3D — v111</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v109 — لوحة إعلانات الدولة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v111 — حراسة المزارع وإعلانات الدولة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -8098,9 +8098,11 @@ function boardTexture(cityName,best){
   x.fillStyle='#e8e0c8';x.font='bold 54px Tahoma';
   x.fillText('مغارة وحوش — 100 دور',W/2,260);
   x.fillStyle='#9be7ff';x.font='bold 48px Tahoma';
-  x.fillText('أفضل دور وصلت له: '+best,W/2,350);
-  x.fillStyle='#a9e34b';x.font='bold 60px Tahoma';
-  x.fillText('الدخول من هنا',W/2,470);
+  x.fillText('أفضل دور وصلت له: '+best,W/2,330);
+  x.fillStyle='#ff9f43';x.font='bold 42px Tahoma';
+  x.fillText('تحدي الأسطورة: 20000 وحش — 100000 ذهب',W/2,410);
+  x.fillStyle='#a9e34b';x.font='bold 58px Tahoma';
+  x.fillText('الدخول من هنا',W/2,505);
   var t=new THREE.CanvasTexture(cv);
   t.anisotropy=4;
   return t;
@@ -8125,10 +8127,10 @@ function buildBoards(){
       var face=new THREE.Mesh(new THREE.PlaneGeometry(4.5,2.45),new THREE.MeshBasicMaterial({map:boardTexture(c.n,best)}));
       face.position.z=0.13;grp.add(face);
       [-1,1].forEach(function(sd){
-        var p=new THREE.Mesh(new THREE.BoxGeometry(0.18,3.2,0.18),post);
-        p.position.set(sd*2.1,-2.6,-0.05);grp.add(p);
+        var p=new THREE.Mesh(new THREE.BoxGeometry(0.18,5.0,0.18),post);
+        p.position.set(sd*2.1,-3.6,-0.05);grp.add(p);
       });
-      grp.position.set(bx,3.9,bz);
+      grp.position.set(bx,5.9,bz);
       grp.rotation.y=Math.atan2(gx,gz);
       scene.add(grp);made++;
     });
@@ -8600,7 +8602,7 @@ setInterval(function(){
     window.__v112list.forEach(function(x){if(Math.hypot(pp.x-x.x,pp.z-z0(x))<14)near=x});
     function z0(x){return x.z}
     if(near&&!b){
-      b=document.createElement('button');b.id='guildBtn';b.textContent='ادخل '+near.n;b.dataset.k=near.k;
+      b=document.createElement('button');b.id='guildDoorBtn';b.textContent='ادخل '+near.n;b.dataset.k=near.k;
       b.style.cssText='position:fixed;left:6px;top:370px;z-index:13;width:auto;padding:6px 9px;border-radius:10px;border:1px solid #6b5a2a;background:rgba(40,32,14,.94);color:#ffd166;font:11px Tahoma;display:inline-block';
       b.onclick=function(){openGuild(b.dataset.k)};document.body.appendChild(b);
     } else if(near&&b&&b.dataset.k!==near.k){b.textContent='ادخل '+near.n;b.dataset.k=near.k}
@@ -8700,6 +8702,612 @@ setInterval(function(){
   }catch(e){}
 },800);
 window.__hotel={panel:panel,state:function(){return {nights:H.nights,paid:H.paid,deposit:H.deposit,x:H.x,z:H.z}}};
+})();
+
+
+/* ===== v114: رقم الدفاع يزيد فعلاً + دروع متركبة على الجسم ===== */
+(function(){
+if(window.__v114)return;window.__v114=1;
+var COUNTED=['chest','legs','boots','helmet'];
+try{
+  var __ab=armorBonus;
+  armorBonus=function(){
+    var r=__ab.apply(this,arguments);
+    try{
+      var pc=(P&&P.equipped&&P.equipped.pieces)||{},extra=0;
+      for(var k in pc){if(COUNTED.indexOf(k)>=0)continue;var a=pc[k];if(a&&typeof a.def==='number')extra+=a.def}
+      if(extra>0)r.def=(r.def||0)+extra;
+    }catch(e){}
+    return r;
+  };
+}catch(e){window.__v114err1=String(e&&e.message||e)}
+function M(c,rough,metal){return new THREE.MeshStandardMaterial({color:c,roughness:rough==null?.55:rough,metalness:metal==null?.45:metal})}
+function colOf(it){
+  try{
+    var q=it&&it.quality;if(q==='أسطوري')return 0xc9a227;if(q==='ممتاز')return 0xb8c0cc;if(q==='جيد')return 0x8f9aa8;
+  }catch(e){}
+  return 0x7d8896;
+}
+function rebuild(){
+  try{
+    if(typeof player==='undefined'||!player)return;
+    ['chest','legs','boots','helmet','glovesL','glovesR','pauldrons','belt'].forEach(function(s){try{clearArmorVisual(s)}catch(e){}});
+    try{if(window.__v114extra){window.__v114extra.forEach(function(m){if(m&&m.parent)m.parent.remove(m)});window.__v114extra=[]}}catch(e){}
+    var f=(typeof bodyFit==='function')?bodyFit():1;
+    var pc=(P&&P.equipped&&P.equipped.pieces)||{};
+    var ex=window.__v114extra=[];
+    function add(m){player.add(m);ex.push(m);return m}
+    if(pc.chest){
+      var m1=M(colOf(pc.chest));
+      var plate=new THREE.Mesh(new THREE.CylinderGeometry(.40*f,.34*f,.56*f,20,1,true),m1);
+      plate.position.set(0,1.36*f,0);plate.scale.z=.78;plate.castShadow=true;add(plate);
+      var rim=new THREE.Mesh(new THREE.TorusGeometry(.34*f,.022*f,8,20,Math.PI*1.3),m1);
+      rim.rotation.x=Math.PI/2;rim.rotation.z=-Math.PI*.65;rim.position.set(0,1.09*f,0);rim.scale.z=.8;add(rim);
+      var belt=new THREE.Mesh(new THREE.CylinderGeometry(.33*f,.33*f,.06*f,16),M(0x6b4a2f,.85,.05));
+      belt.position.set(0,1.06*f,0);belt.scale.z=.8;add(belt);
+      var buck=new THREE.Mesh(new THREE.BoxGeometry(.09*f,.06*f,.03*f),M(0xd9b45a,.3,.85));
+      buck.position.set(0,1.06*f,.27*f);add(buck);
+    }
+    if(pc.pauldrons){
+      [-1,1].forEach(function(sd){
+        var p=new THREE.Mesh(new THREE.SphereGeometry(.17*f,12,8,0,Math.PI*2,0,Math.PI*.62),M(colOf(pc.pauldrons)));
+        p.position.set(sd*.33*f,1.60*f,0);p.rotation.z=sd*.32;p.castShadow=true;add(p);
+      });
+    }
+    if(pc.belt){
+      var b2=new THREE.Mesh(new THREE.CylinderGeometry(.33*f,.33*f,.07*f,16),M(colOf(pc.belt),.7,.3));
+      b2.position.set(0,1.02*f,0);b2.scale.z=.8;add(b2);
+    }
+    if(pc.helmet){
+      var hm=new THREE.Mesh(new THREE.SphereGeometry(.185*f,14,10,0,Math.PI*2,0,Math.PI*.58),M(colOf(pc.helmet)));
+      hm.position.set(0,1.72*f,0);hm.castShadow=true;add(hm);
+      var nose=new THREE.Mesh(new THREE.BoxGeometry(.04*f,.10*f,.03*f),M(colOf(pc.helmet)));
+      nose.position.set(0,1.64*f,.18*f);add(nose);
+    }
+    if(pc.legs){
+      [-1,1].forEach(function(sd){
+        var th=new THREE.Mesh(new THREE.CylinderGeometry(.155*f,.13*f,.46*f,12),M(colOf(pc.legs)));
+        th.position.set(sd*.235*f,.86*f,0);add(th);
+        var sh=new THREE.Mesh(new THREE.CylinderGeometry(.12*f,.10*f,.40*f,12),M(colOf(pc.legs)));
+        sh.position.set(sd*.235*f,.38*f,0);add(sh);
+      });
+    }
+    if(pc.boots){
+      [-1,1].forEach(function(sd){
+        var bt=new THREE.Mesh(new THREE.BoxGeometry(.19*f,.16*f,.34*f),M(colOf(pc.boots),.8,.15));
+        bt.position.set(sd*.235*f,.09*f,.05*f);add(bt);
+      });
+    }
+    if(pc.gloves&&player.limbs){
+      [['aL',-1],['aR',1]].forEach(function(p){
+        var l=player.limbs[p[0]];if(!l)return;
+        var gl=new THREE.Mesh(new THREE.SphereGeometry(.075*f,10,8),M(colOf(pc.gloves),.7,.2));
+        gl.position.set(0,-.42*f,0);l.add(gl);ex.push(gl);
+      });
+    }
+  }catch(e){window.__v114err=String(e&&e.message||e)}
+}
+try{updateArmorVisuals=rebuild;window.updateArmorVisuals=rebuild}catch(e){window.__v114err2=String(e&&e.message||e)}
+try{
+  var __buy=buy;
+  buy=function(it){
+    var r=__buy.apply(this,arguments);
+    try{rebuild();if(typeof hud==='function')hud()}catch(e){}
+    setTimeout(function(){try{rebuild();if(typeof hud==='function')hud()}catch(e){}},80);
+    return r;
+  };
+}catch(e){}
+window.__armourFix={rebuild:rebuild,def:function(){try{return totalDef()}catch(e){return -1}},bonus:function(){try{return armorBonus()}catch(e){return null}}};
+})();
+
+/* ===== v115: المزرعة — وحوش حقيقية + حارس بأجر كل 10 دقايق ===== */
+(function(){
+if(window.__v115)return;window.__v115=1;
+var F=window.FARM;if(!F)return;
+var GUARD_MS=10*60*1000,GUARD_FEE=100,MAXMON=3;
+F.guardUntil=F.guardUntil||0;
+var mon=[];
+function guarded(){return Date.now()<(F.guardUntil||0)}
+function minsLeft(){return Math.max(0,Math.ceil(((F.guardUntil||0)-Date.now())/60000))}
+/* الوحوش بتطلع في أرض المزرعة (أقل من العادي) */
+setInterval(function(){
+  try{
+    if(!F.x||typeof player==='undefined'||!player)return;
+    var d=Math.hypot(player.position.x-F.x,player.position.z-F.z);
+    if(d>70)return;
+    mon=mon.filter(function(m){return m&&m.parent});
+    if(mon.length>=MAXMON)return;
+    var before=monsters.length;
+    spawnMonster();
+    if(monsters.length>before){
+      var m=monsters[monsters.length-1];
+      var a=Math.random()*6.283,r=6+Math.random()*12;
+      m.position.set(F.x+Math.cos(a)*r,0,F.z+Math.sin(a)*r);
+      mon.push(m);
+    }
+  }catch(e){window.__v115err=String(e&&e.message||e)}
+},9000);
+/* من غير حارس: الفلاح بيوقف شغل والزرع ما بينموش */
+var lastTick=Date.now();
+setInterval(function(){
+  try{
+    var now=Date.now(),dt=now-lastTick;lastTick=now;
+    if(!F.plantedAt)return;
+    if(!guarded()){
+      F.plantedAt+=dt;
+      if(!window.__v115warned){window.__v115warned=1;try{log('مفيش حارس مدفوع — الفلاح وقف شغل والزرع ما بينموش')}catch(e){}}
+    } else {window.__v115warned=0}
+  }catch(e){}
+},2000);
+/* نضيف أزرار الحارس للمزرعة بدل الأجر الواحد */
+try{
+  var __fp=panel;
+  panel=function(){
+    var r=__fp.apply(this,arguments);
+    try{
+      var l=document.getElementById('shopList');if(!l)return r;
+      var st=document.createElement('div');st.className='row';
+      st.innerHTML='<b>حارس المزرعة</b><span>'+(guarded()?('مدفوع — فاضل '+minsLeft()+' دقيقة'):'مش مدفوع — الفلاح واقف')+'</span>';
+      l.appendChild(st);
+      var b=document.createElement('button');b.className='actBtn';b.style.margin='4px 0';
+      b.textContent='ادفع للحارس 10 دقايق — '+GUARD_FEE+' ذهب';
+      b.onclick=function(){
+        if(P.gold<GUARD_FEE)return log('أجر الحارس '+GUARD_FEE+' ذهب — معك '+P.gold);
+        P.gold-=GUARD_FEE;
+        F.guardUntil=Math.max(Date.now(),F.guardUntil||0)+GUARD_MS;
+        F.guards=(F.guards||0)+1;
+        try{hud()}catch(e){}
+        log('دفعت للحارس '+GUARD_FEE+' ذهب — مأمّن لحد '+minsLeft()+' دقيقة');
+        panel();
+      };
+      l.appendChild(b);
+      var mb=document.createElement('div');mb.className='row';
+      mb.innerHTML='<b>وحوش الأرض</b><span>'+mon.filter(function(m){return m&&m.parent}).length+' وحش شغال في الأرض (أقصى '+MAXMON+')</span>';
+      l.appendChild(mb);
+    }catch(e){}
+    return r;
+  };
+}catch(e){}
+var guardMesh=null;
+setInterval(function(){
+  try{
+    if(!F.x||typeof scene==='undefined'||!scene.add)return;
+    if(guarded()&&!guardMesh){
+      guardMesh=makeNPC('human',0x3a4a6b,'sword');
+      guardMesh.position.set(F.x-3,0,F.z+6);guardMesh.rotation.y=Math.PI*.8;
+      scene.add(guardMesh);npcs.push(guardMesh);
+      try{var gl=labelSprite('حارس المزرعة','#9be7ff');gl.scale.set(6,1,1);gl.position.y=2.9;guardMesh.add(gl)}catch(e){}
+    } else if(!guarded()&&guardMesh){
+      try{scene.remove(guardMesh)}catch(e){}
+      try{var ix=npcs.indexOf(guardMesh);if(ix>=0)npcs.splice(ix,1)}catch(e){}
+      guardMesh=null;
+    }
+  }catch(e){}
+},1500);
+window.__farmGuard={guarded:guarded,minsLeft:minsLeft,monsters:function(){return mon.filter(function(m){return m&&m.parent}).length},pay:function(){if(P.gold<GUARD_FEE)return false;P.gold-=GUARD_FEE;F.guardUntil=Math.max(Date.now(),F.guardUntil||0)+GUARD_MS;return true}};
+})();
+
+/* ===== v116: بياع مستلزمات المزرعة ===== */
+(function(){
+if(window.__v116)return;window.__v116=1;
+var F=window.FARM;if(!F)return;
+var STOCK={},RESTOCK=8*60*1000;
+var ITEMS=[
+  {k:'seed',n:'كيس بذور',p:50,stock:5,d:'بذور للزرع — تزرع بيها الأرض على طول'},
+  {k:'fert',n:'سماد',p:120,stock:3,d:'يخلي الزرع يستوي في 30 ثانية بدل 60'},
+  {k:'sack',n:'أكياس محصول',p:40,stock:6,d:'تزيد محصول الحصاد +50 ذهب'},
+  {k:'sickle',n:'منجل حديد',p:180,stock:2,d:'أداة — تزيد المحصول +30 ذهب كل حصاد'}
+];
+function left(k){var s=STOCK[k],now=Date.now();if(!s||now>=s.t){STOCK[k]={n:ITEMS.filter(function(i){return i.k===k})[0].stock,t:now+RESTOCK};return STOCK[k].n}return s.n}
+function take(k){var s=STOCK[k],now=Date.now();if(!s||now>=s.t){STOCK[k]={n:ITEMS.filter(function(i){return i.k===k})[0].stock,t:now+RESTOCK};s=STOCK[k]}if(s.n<=0)return false;s.n--;return true}
+var B=window.FARMBOOST={fert:false,sack:0,sickle:false};
+function panel(){
+  try{
+    var t=document.getElementById('shopTitle');if(t)t.textContent='بياع مستلزمات المزرعة';
+    var l=document.getElementById('shopList');if(!l)return;
+    l.innerHTML='';
+    var h=document.createElement('div');h.className='row';
+    h.innerHTML='<b>ذهبك</b><span>'+P.gold+'</span>';
+    l.appendChild(h);
+    ITEMS.forEach(function(it){
+      var r=document.createElement('div');r.className='row';
+      r.innerHTML='<div><b>'+it.n+'</b><br><span>'+it.d+' | '+it.p+' ذهب | متوفر: '+left(it.k)+'</span></div>';
+      var b=document.createElement('button');b.className='buyBtn';b.textContent=left(it.k)>0?'اشتري':'خلص';
+      b.onclick=function(){
+        if(left(it.k)<=0)return log('المخزون خلص');
+        if(P.gold<it.p)return log('محتاج '+it.p+' ذهب — معك '+P.gold);
+        if(!take(it.k))return;
+        P.gold-=it.p;
+        if(it.k==='seed'){F.plantedAt=Date.now();F.fertFast=false;log('اشتريت بذور وزرعت الأرض')}
+        else if(it.k==='fert'){B.fert=true;log('اشتريت سماد — المحصول الجاي يستوي في 30 ثانية')}
+        else if(it.k==='sack'){B.sack=(B.sack||0)+1;log('اشتريت أكياس — الحصاد الجاي +50 ذهب')}
+        else if(it.k==='sickle'){B.sickle=true;log('اشتريت منجل — كل حصاد +30 ذهب')}
+        try{hud()}catch(e){}
+        panel();
+      };
+      r.appendChild(b);l.appendChild(r);
+    });
+    var c=document.createElement('button');c.className='actBtn';c.style.marginTop='6px';c.textContent='اقفل';
+    c.onclick=function(){togglePanel(null,true)};l.appendChild(c);
+    togglePanel('shop');
+  }catch(e){window.__v116err=String(e&&e.message||e)}
+}
+/* الفلاح بيبيع في المزرعة */
+setInterval(function(){
+  try{
+    if(!F.x||typeof scene==='undefined'||!scene.add||window.__v116npc)return;
+    var n=makeNPC('human',0x2f5d3a,'satchel');
+    n.position.set(F.x-4,0,F.z+8);n.rotation.y=Math.PI;
+    scene.add(n);npcs.push(n);
+    try{var lb=labelSprite('بياع المستلزمات','#ffd166');lb.scale.set(7,1.2,1);lb.position.y=2.9;n.add(lb)}catch(e){}
+    window.__v116npc=n;
+  }catch(e){}
+},1500);
+setInterval(function(){
+  try{
+    if(!F.x||typeof player==='undefined'||!player)return;
+    var d=Math.hypot(player.position.x-(F.x-4),player.position.z-(F.z+8));
+    var b=document.getElementById('farmShopBtn');
+    if(d<9&&!b){b=document.createElement('button');b.id='farmShopBtn';b.textContent='مستلزمات المزرعة';
+      b.style.cssText='position:fixed;left:6px;top:438px;z-index:13;width:auto;padding:6px 9px;border-radius:10px;border:1px solid #3a5a3a;background:rgba(18,36,20,.94);color:#a9e34b;font:11px Tahoma;display:inline-block';
+      b.onclick=function(){panel()};document.body.appendChild(b)}
+    else if(d>=9&&b){b.remove()}
+  }catch(e){}
+},800);
+window.__farmShop={panel:panel,left:left,boost:function(){return B}};
+})();
+
+/* ===== v117: نقابة المزارعين — مبنى ورتب ومهام ===== */
+(function(){
+if(window.__v117)return;window.__v117=1;
+var F=window.FARM;if(!F)return;
+var FG=window.FGUILD={rank:5,idx:0,claimed:0};
+var RN=['أسطورة الحقل','نقيب المزارعين','كبير المزارعين','مزارع معتمد','مزارع','مبتدئ'];
+function rankOf(){return Math.max(0,Math.min(5,FG.rank))}
+function quest(i){
+  var step=5-rankOf(),r=i%3;
+  if(r===0)return {n:'احصد '+Math.max(1,1+Math.floor(step/2))+' محصول',c:Math.max(1,1+Math.floor(step/2)),g:150+step*90,xp:110+step*70,type:'harvest'};
+  if(r===1)return {n:'ازرع '+Math.max(1,2+step)+' مرات',c:Math.max(1,2+step),g:120+step*80,xp:90+step*60,type:'plant'};
+  return {n:'اشترى '+Math.max(1,1+step)+' حاجة من بياع المستلزمات',c:Math.max(1,1+step),g:130+step*85,xp:95+step*65,type:'buy'};
+}
+FG.plant=0;FG.buy=0;
+try{
+  var __ref=refreshCrops;
+}catch(e){}
+setInterval(function(){
+  try{
+    if(F.plantedAt&&!FG.__lastPlant){FG.__lastPlant=1;FG.plant=(FG.plant||0)+1}
+    if(!F.plantedAt&&FG.__lastPlant)FG.__lastPlant=0;
+  }catch(e){}
+},1500);
+function prog(q){
+  if(q.type==='harvest')return F.harvests||0;
+  if(q.type==='plant')return FG.plant||0;
+  return FG.buy||0;
+}
+function panel(){
+  try{
+    var t=document.getElementById('shopTitle');if(t)t.textContent='نقابة المزارعين';
+    var l=document.getElementById('shopList');if(!l)return;
+    l.innerHTML='';
+    var q=quest(FG.idx);
+    function row(a,b){var d=document.createElement('div');d.className='row';d.innerHTML='<b>'+a+'</b><span>'+b+'</span>';l.appendChild(d)}
+    row('رتبتك',RN[rankOf()]+' — مستوى '+rankOf()+' (0 هو الأعلى)');
+    row('رسم الدخول','5 ذهب — بيتخصم لما تستلم');
+    row('مهمتك الحالية',q.n+' ('+Math.min(q.c,prog(q))+'/'+q.c+')');
+    row('المكافأة',q.g+' ذهب و '+q.xp+' خبرة');
+    var b=document.createElement('button');b.className='actBtn';b.style.margin='6px 0';
+    b.textContent='استلم المهمة';
+    b.onclick=function(){
+      if(prog(q)<q.c)return log('لسه ما خلصتش: '+q.n);
+      if(P.gold<5)return log('رسم الدخول 5 ذهب — معك '+P.gold);
+      P.gold-=5+q.g*0;P.gold+=q.g;P.xp=(P.xp||0)+q.xp;
+      FG.idx++;FG.claimed++;FG.rank=Math.max(0,FG.rank-1);
+      try{hud()}catch(e){}
+      log('مهمة النقابة خلصت — +'+q.g+' ذهب ورتبتك بقت '+RN[rankOf()]);
+      panel();
+    };
+    l.appendChild(b);
+    var c=document.createElement('button');c.className='actBtn';c.textContent='اقفل';
+    c.onclick=function(){togglePanel(null,true)};l.appendChild(c);
+    togglePanel('shop');
+  }catch(e){window.__v117err=String(e&&e.message||e)}
+}
+var built=false;
+function build(){
+  try{
+    if(typeof CITIES==='undefined'||typeof scene==='undefined'||!scene.add)return false;
+    if(built)return true;
+    var c=CITIES[0],ang=(7/8)*Math.PI*2;
+    var bx=c.x+Math.cos(ang)*70,bz=c.z+Math.sin(ang)*70;
+    var g=new THREE.Group();
+    var wall=new THREE.Mesh(new THREE.BoxGeometry(12,9,10),new THREE.MeshStandardMaterial({color:0xdcd0b0,roughness:.9}));
+    wall.position.y=4.5;g.add(wall);
+    var roof=new THREE.Mesh(new THREE.ConeGeometry(10,4.5,4),new THREE.MeshStandardMaterial({color:0x8fbf5a,roughness:.7}));
+    roof.position.y=11.2;roof.rotation.y=Math.PI/4;g.add(roof);
+    var door=new THREE.Mesh(new THREE.BoxGeometry(3.2,5,.4),new THREE.MeshStandardMaterial({color:0x4a3520}));
+    door.position.set(0,2.5,5.1);g.add(door);
+    var lb=labelSprite('نقابة المزارعين','#ffffff');lb.position.y=16;g.add(lb);
+    g.position.set(bx,0,bz);g.rotation.y=Math.atan2(c.x-bx,c.z-bz);
+    scene.add(g);
+    window.__v117pos={x:bx,z:bz};built=true;
+    try{log('نقابة المزارعين اتبنت جنب المدينة')}catch(e){}
+    return true;
+  }catch(e){window.__v117err=String(e&&e.message||e);return false}
+}
+(function(){var n=0;var t=setInterval(function(){n++;if(build()||n>70)clearInterval(t)},700)})();
+setInterval(function(){
+  try{
+    if(typeof player==='undefined'||!player||!window.__v117pos)return;
+    var d=Math.hypot(player.position.x-window.__v117pos.x,player.position.z-window.__v117pos.z);
+    var b=document.getElementById('fgBtn');
+    if(d<14&&!b){b=document.createElement('button');b.id='fgBtn';b.textContent='ادخل نقابة المزارعين';
+      b.style.cssText='position:fixed;left:6px;top:472px;z-index:13;width:auto;padding:6px 9px;border-radius:10px;border:1px solid #3a5a3a;background:rgba(18,36,20,.94);color:#a9e34b;font:11px Tahoma;display:inline-block';
+      b.onclick=function(){panel()};document.body.appendChild(b)}
+    else if(d>=14&&b){b.remove()}
+  }catch(e){}
+},800);
+window.__fguild={panel:panel,state:function(){return {rank:rankOf(),idx:FG.idx,claimed:FG.claimed}},quest:function(){return quest(FG.idx)}};
+})();
+
+/* ===== v118: تحدي الأسطورة — 20,000 وحش على البوابة ===== */
+(function(){
+if(window.__v118)return;window.__v118=1;
+var GOAL=20000,REWARD=100000;
+var L=window.LEGEND={goal:GOAL,reward:REWARD,paid:false};
+function caveKills(){try{return (P&&P.qv&&P.qv.cnt&&P.qv.cnt.cave)||0}catch(e){return 0}}
+function check(){
+  try{
+    var k=caveKills();
+    L.kills=k;
+    if(!L.paid&&k>=GOAL){
+      L.paid=true;P.gold+=REWARD;
+      try{P.title='أسطورة الكهوف'}catch(e){}
+      try{hud()}catch(e){}
+      log('تحقق تحدي الأسطورة — '+GOAL+' وحش — جائزة '+REWARD+' ذهب ولقب أسطورة الكهوف');
+      try{revealCard&&revealCard('أسطورة الكهوف','قبضت '+REWARD+' ذهب')}catch(e){}
+    }
+  }catch(e){}
+}
+setInterval(check,4000);
+/* نضيف التحدي للوحة إعلانات الدولة كإعلان أسطوري */
+try{
+  var N=window.NOTICE;
+  if(N&&N.posts){
+    if(!N.posts.some(function(p){return p.k==='legend'})){
+      N.posts.unshift({k:'legend',t:'تحدي الأسطورة: 20000 وحش في الكهوف — جائزة '+REWARD+' ذهب ولقب أسطورة الكهوف',by:'مكتب الدولة'});
+    }
+  }
+}catch(e){}
+try{
+  var __np=window.__notice&&window.__notice.panel;
+}catch(e){}
+window.__legend={state:function(){return {kills:caveKills(),goal:GOAL,reward:REWARD,paid:L.paid}},check:check};
+})();
+
+
+/* ===== v119: إصلاحات — مهام النقابة، أبواب النقابات، رقم الدفاع، لوحة الإعلانات ===== */
+(function(){
+if(window.__v119)return;window.__v119=1;
+/* 1) مهام النقابة في الدفتر = مرافقة مسافرين */
+function escQuest(i){
+  var step=(typeof gStep==='function')?gStep():0;
+  var a=(i*2)%CITIES.length, b=(a+1+((i*3)%(CITIES.length-1)))%CITIES.length;
+  if(b===a)b=(a+1)%CITIES.length;
+  return {n:'حراسة مسافر #'+(i+1),
+    d:'مسافر رايح من '+CITIES[a].n+' لـ '+CITIES[b].n+' — رافقه على الطريق واستلم الأجر لما يوصل',
+    t:'escort',c:1,g:160+step*90,xp:120+step*70,a:a,b:b};
+}
+try{
+  var __curFor=curFor;
+  curFor=function(tab){
+    try{
+      if(tab==='guild'){var q=st();return escQuest((q&&q.guild)||0)}
+    }catch(e){}
+    return __curFor.apply(this,arguments);
+  };
+}catch(e){window.__v119err1=String(e&&e.message||e)}
+try{
+  var __prog=prog;
+  prog=function(tab){
+    try{
+      if(tab==='guild'){var q=st();var c=curFor('guild');return Math.max(0,Math.min(c.c,((q&&q.cnt&&q.cnt.escort)||0)))}
+    }catch(e){}
+    return __prog.apply(this,arguments);
+  };
+}catch(e){window.__v119err2=String(e&&e.message||e)}
+/* عدّاد الحراسة + قاعدة المقارنة */
+try{
+  var __fin=window.__escort&&window.__escort.finish;
+}catch(e){}
+setInterval(function(){
+  try{
+    var q=st&&st();if(!q||!q.cnt)return;
+    if(!q.base)q.base={};
+    if(!q.base.guild||typeof q.base.guild.escort!=='number')q.base.guild=Object.assign({},q.base.guild||{},{escort:0});
+    if(typeof q.cnt.escort!=='number')q.cnt.escort=0;
+  }catch(e){}
+},1500);
+/* 2) اسم تاب النقابة في الدفتر */
+setInterval(function(){
+  try{
+    var b=document.querySelector('#qvTabs button[data-tab="guild"]');
+    if(b&&b.textContent.indexOf('الحراسة')<0){b.innerHTML='نقابة الحراسة'}
+  }catch(e){}
+},1200);
+/* 3) أبواب مباني النقابات تفتح صفحة النقابة */
+try{
+  var __og=openGuild;
+  openGuild=function(k){
+    try{
+      var q=st&&st();if(q)q.pgKey=k;
+      if(window.__qv&&window.__qv.tab)window.__qv.tab('pg');
+      if(window.__qv&&window.__qv.open)window.__qv.open();
+      var nm=k;(window.__v112list||[]).forEach(function(x){if(x.k===k)nm=x.n});
+      log('دخلت '+nm);
+    }catch(e){window.__v119err3=String(e&&e.message||e)}
+  };
+  window.openGuild=openGuild;
+}catch(e){}
+/* 4) رقم الدفاع في الشريط العلوي يتحدث */
+setInterval(function(){
+  try{
+    var el=document.getElementById('st');if(!el)return;
+    var t=el.innerHTML,d=totalDef(),m=t.match(/دفاع: (\d+)/);
+    if(m&&(+m[1])!==d)el.innerHTML=t.replace(/دفاع: \d+/,'دفاع: '+d);
+  }catch(e){}
+},900);
+/* 5) نشر الإعلان بحقل كتابة جوّه اللعبة بدل نافذة المتصفح */
+try{
+  var __np=window.__notice&&window.__notice.panel;
+  if(__np){
+    var panel2=function(){
+      var r=__np.apply(this,arguments);
+      try{
+        var l=document.getElementById('shopList');if(!l)return r;
+        var wrap=document.createElement('div');wrap.className='row';
+        wrap.innerHTML='<b>اكتب إعلانك</b>';
+        var inp=document.createElement('input');inp.type='text';inp.maxLength=60;
+        inp.placeholder='نص الإعلان — 20 ذهب';
+        inp.style.cssText='flex:1;min-width:120px;background:#0e1526;color:#e8f0ff;border:1px solid #3a4a7a;border-radius:8px;padding:5px;font:11px Tahoma';
+        wrap.appendChild(inp);l.appendChild(wrap);
+        function send(kind,fee,label){
+          var b=document.createElement('button');b.className='actBtn';b.style.margin='4px 0';
+          b.textContent=label+' — الرسوم '+fee+' ذهب';
+          b.onclick=function(){
+            var txt=(inp.value||'').trim();
+            if(!txt)return log('اكتب نص الإعلان الأول');
+            if(P.gold<fee)return log('الرسوم '+fee+' ذهب — معك '+P.gold);
+            P.gold-=fee;
+            window.NOTICE.posts.push({k:kind,t:txt.slice(0,60),by:P.name||'لاعب'});
+            try{window.__notice.refresh()}catch(e){}
+            try{hud()}catch(e){}
+            log('اتنشر إعلانك في لوحة الدولة — دفعت '+fee+' ذهب');
+            panel2();
+          };
+          l.appendChild(b);
+        }
+        send('ad',20,'انشر إعلان');
+        send('job',30,'اطلب عامل/حارس');
+      }catch(e){}
+      return r;
+    };
+    window.__notice.panel=panel2;
+  }
+}catch(e){}
+/* 6) وحوش المزرعة — عدد أقل لكن حقيقية */
+try{
+  var F=window.FARM;
+  if(F){
+    var mm=[];
+    setInterval(function(){
+      try{
+        if(!F.x||typeof player==='undefined'||!player)return;
+        if(Math.hypot(player.position.x-F.x,player.position.z-F.z)>70)return;
+        mm=mm.filter(function(m){return m&&m.parent&&!m.userData.dying});
+        if(mm.length>=2)return;
+        var g=makeMonster('goblin',0x4a8a3a,1.0,1);
+        try{addBar(g)}catch(e){}
+        var a=Math.random()*6.283,r=7+Math.random()*10;
+        g.position.set(fp.x+Math.cos(a)*r,0,fp.z+Math.sin(a)*r);
+        g.userData={hp:70,maxhp:70,atk:9,lv:4,name:'وحش المزرعة',color:0x4a8a3a,dying:0,atkCd:0,slow:0,speed:2.6,kind:'goblin',boss:false};
+        scene.add(g);monsters.push(g);mm.push(g);
+      }catch(e){window.__v119err4=String(e&&e.message||e)}
+    },7000);
+    window.__farmMonsters=function(){return mm.filter(function(m){return m&&m.parent}).length};
+  }
+}catch(e){}
+})();
+
+
+/* ===== v120: باب النقابة يفتح الدفتر + نص مهمة الحراسة في الدفتر + وحوش المزرعة ===== */
+(function(){
+if(window.__v120)return;window.__v120=1;
+/* 1) باب النقابة */
+function openGuild2(k){
+  try{
+    var q=(typeof st==='function')?st():null;if(q)q.pgKey=k;
+    try{if(window.P&&P.qv)P.qv.pgKey=k}catch(e){}
+    try{if(typeof render==='function')render()}catch(e){}
+    if(window.__qv&&window.__qv.tab)window.__qv.tab('pg');
+    if(window.__qv&&window.__qv.open)window.__qv.open();
+    setTimeout(function(){try{var b=document.querySelector('#qvPanel button[data-pg="'+k+'"]');if(b)b.click()}catch(e){}},180);
+    var nm=k;(window.__guilds&&window.__guilds.list?window.__guilds.list():[]).forEach(function(x){if(x.k===k)nm=x.n});
+    try{log('دخلت '+nm)}catch(e){}
+  }catch(e){window.__v120err1=String(e&&e.message||e)}
+}
+window.__openGuild2=openGuild2;
+setInterval(function(){
+  try{
+    var b=document.getElementById('guildDoorBtn');
+    if(b&&!b.__fixed){b.__fixed=1;b.onclick=function(){openGuild2(b.dataset.k)}}
+  }catch(e){}
+},600);
+/* 2) نص مهمة النقابة في الدفتر */
+var MAP=[['مقر النقابة','حراسة مسافر #1'],['حماية النقابة','حراسة مسافر #2'],['خزينة النقابة','حراسة مسافر #3'],['اسم النقابة','حراسة مسافر #4']];
+setInterval(function(){
+  try{
+    var p=document.getElementById('qvPanel');
+    if(!p||getComputedStyle(p).display==='none')return;
+    var tab=document.querySelector('#qvTabs button[data-tab="guild"]');
+    if(!tab||!tab.className||tab.className.indexOf('on')<0)return;
+    var nodes=p.querySelectorAll('b,span');
+    nodes.forEach(function(n){
+      var t=n.textContent||'';
+      MAP.forEach(function(m){
+        if(t.indexOf(m[0])===0&&t.indexOf(m[1])<0)n.textContent=m[1]+t.slice(m[0].length);
+      });
+      if(t.indexOf('اشترِ أرضًا وابنِ مقر النقابة')>=0)n.textContent='رافق مسافر من مدينة لمدينة — الأجر لما توصل';
+      if(t.indexOf('اقتل')>=0&&t.indexOf('الكهف')>=0)n.textContent='رافقه على الطريق واستلم الأجر لما يوصل';
+      if(t.indexOf('خزينة النقابة')>=0)n.textContent='حراسة مسافرين — كل مسافر بأجر';
+    });
+    var w=p.querySelectorAll('b');
+    w.forEach(function(n){if((n.textContent||'').indexOf('قوة الأعداء')>=0){var s=n.parentNode.querySelector('span');if(s)s.textContent='الطريق أخطر كل ما بعدت عن المدينة'}});
+  }catch(e){}
+},700);
+/* 3) الحراسة تحسب في الدفتر كمان */
+try{
+  var E=window.__escort;
+  if(E&&E.finish){
+    var __f=E.finish;
+    E.finish=function(){
+      var r=__f.apply(this,arguments);
+      try{var q=st&&st();if(q&&q.cnt){q.cnt.talk=(q.cnt.talk||0)+1}}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+/* 4) وحوش المزرعة */
+try{
+  var F=window.FARM;
+  if(F){
+    var mm=[];
+    function farmPos(){
+      try{
+        if(F.x)return {x:F.x,z:F.z};
+        var c=CITIES[0];var fx=c.x+c.gx*(c.r+48),fz=c.z+c.gz*(c.r+48);
+        F.x=fx;F.z=fz;return {x:fx,z:fz};
+      }catch(e){return null}
+    }
+    setInterval(function(){
+      try{
+        var fp=farmPos();if(!fp)return;
+        if(typeof player==='undefined'||!player)return;
+        if(Math.hypot(player.position.x-fp.x,player.position.z-fp.z)>70)return;
+        mm=mm.filter(function(m){return m&&m.parent});
+        if(mm.length>=2)return;
+        if(typeof makeMonster!=='function'){window.__v120err2='no makeMonster';return}
+        var g=makeMonster('goblin',0x4a8a3a,1.0,1);
+        try{addBar(g)}catch(e){}
+        var a=Math.random()*6.283,r=7+Math.random()*10;
+        g.position.set(F.x+Math.cos(a)*r,0,F.z+Math.sin(a)*r);
+        g.userData={hp:70,maxhp:70,atk:9,lv:4,name:'وحش المزرعة',color:0x4a8a3a,dying:0,atkCd:0,slow:0,speed:2.6,kind:'goblin',boss:false};
+        scene.add(g);monsters.push(g);mm.push(g);
+      }catch(e){window.__v120err3=String(e&&e.message||e)}
+    },6000);
+    window.__farmMonsters=function(){return mm.filter(function(m){return m&&m.parent}).length};
+  }
+}catch(e){window.__v120err4=String(e&&e.message||e)}
 })();
 
 </script>
