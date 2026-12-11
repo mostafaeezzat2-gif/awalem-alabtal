@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v102</title>
+<title>عوالم الأبطال 3D — v103</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v102 — إصلاح مهام المهن وعدّاداتها</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v103 — نقابات المهن السبع برتبها ومهامها</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -6904,7 +6904,9 @@ function st(){ if(typeof P==='undefined'||!P)return null;
   ['kill','collect','talk','reach','boss','craft','sell','potion'].forEach(function(k){if(typeof q.cnt[k]!=='number')q.cnt[k]=0});
   if(!q.base||typeof q.base!=='object')q.base={};
   if(!q.reach||typeof q.reach!=='object')q.reach={};
-  ['main','atk','side','prof','guild','repN','end'].forEach(function(k){if(typeof q[k]!=='number')q[k]=0});
+  ['main','atk','side','prof','guild','repN','end','pgIdx'].forEach(function(k){if(typeof q[k]!=='number')q[k]=0});
+  if(!q.pgKey)q.pgKey='warrior';
+  if(!q.pgRank||typeof q.pgRank!=='object')q.pgRank={};
   return q;
 }
 function lv(){ if(!P)return; while(P.xp>=P.xpNeed&&P.lv<MAXLV){P.xp-=P.xpNeed;P.lv++;P.xpNeed=Math.floor(50*Math.pow(P.lv,1.15)+P.lv*8);P.maxhp+=18+Math.floor(P.lv/4);P.maxmp+=12+Math.floor(P.lv/6);P.atk+=3+Math.floor(P.lv/12);P.hp=maxHP();P.mp=maxMP();if(P.lv%3===0)P.skillPoints++;try{log('⬆️ وصلت مستوى '+P.lv)}catch(e){}} }
@@ -6998,6 +7000,7 @@ function curFor(tab){
   var q=st();if(!q)return null;
   if(tab==='main')return q.main<MAIN.length?MAIN[q.main]:null;
   if(tab==='atk')return genAtk(q.atk||0);
+  if(tab==='pg')return genPG(q.pgIdx||0);
   if(tab==='side')return genSide(q.side||0);
   if(tab==='prof')return genProf(q.prof||0);
   if(tab==='guild')return genGuild(q.guild||0);
@@ -7077,11 +7080,12 @@ function claim(tab){
   var q=st(),c=curFor(tab);if(!q||!c)return;
   if(c.lock)return log('🔒 '+c.lock);
   if(prog(tab)<c.c)return log('لسه ما خلصتش: '+c.n);
-  if(tab==='guild'){ if(P.gold<5)return log('رسم الدخول 5 ذهب — معك '+P.gold); P.gold-=5; }
+  if(tab==='guild'||tab==='pg'){ if(P.gold<5)return log('رسم الدخول 5 ذهب — معك '+P.gold); P.gold-=5; }
   var __rw=applyReward(c);revealCard(__rw.t,__rw.l);
   P.q=P.q||{};P.q.done=(P.q.done||0)+1;
   q.base[tab]={kill:q.cnt.kill||0,collect:q.cnt.collect||0,talk:q.cnt.talk||0,boss:q.cnt.boss||0};
   if(tab==='main'){q.main++;if(q.main>=MAIN.length)log('🏁 خلصت القصة الرئيسية — اتفتح محتوى النهاية')}
+  else if(tab==='pg'){q.pgIdx=(q.pgIdx||0)+1;var __k=pgCur();q.pgRank[__k]=Math.max(0,pgRankOf(__k)-1);log('🏛️ رتبتك في '+PGUILDS[__k].n+': '+PGR[q.pgRank[__k]]+' (مستوى '+q.pgRank[__k]+')')}
   else if(tab==='atk')q.atk=(q.atk||0)+1;
   else if(tab==='side')q.side=(q.side||0)+1;
   else if(tab==='prof')q.prof=(q.prof||0)+1;
@@ -7092,8 +7096,53 @@ function claim(tab){
   log('🎁 '+c.n+' — '+__rw.t+' — '+__rw.l);
   render();hud();
 }
-var TABS=[['main','القصة'],['atk','الهجوم'],['prof','مهنتي'],['guild','النقابة'],['side','جانبية'],['rep','متكررة'],['end','النهاية']];
+var TABS=[['main','القصة'],['atk','الهجوم'],['prof','مهنتي'],['pg','نقابات المهن'],['guild','نقابة القتال'],['side','جانبية'],['rep','متكررة'],['end','النهاية']];
 var curTab='main';
+var PGUILDS={
+ warrior:{n:'نقابة المحاربين',w:['درّب مبتدئين في ساحة النقابة','اصلح قطعة في الورشة','اجمع قطع حديد','كلّم قائد النقابة'],t:['talk','craft','collect','talk']},
+ archer:{n:'نقابة الرماة',w:['اجمع ريش من الوحوش','تدرّب مع رماة النقابة','اصنع قطعة في الورشة','اجمع جلود الحيوانات'],t:['collect','talk','craft','collect']},
+ mage:{n:'نقابة السحرة',w:['اجمع جواهر مانا','ذاكر مع سحرة النقابة','استخدم جرعة مانا','اجمع شذرات سحرية'],t:['collect','talk','potion','collect']},
+ healer:{n:'نقابة المعالجين',w:['استخدم جرعات شفاء','كلّم معالجي النقابة','اجمع أعشاب طبية','استخدم جرعات تانية'],t:['potion','talk','collect','potion']},
+ rogue:{n:'نقابة اللصوص',w:['بِع مواد في السوق','كلّم لصوص النقابة','اجمع أدوات','بِع مواد تانية'],t:['sell','talk','collect','sell']},
+ merchant:{n:'نقابة التجار',w:['بِع مواد للتاجر','كلّم تجار النقابة','اجمع بضائع','بِع بضاعة كبيرة'],t:['sell','talk','collect','sell']},
+ blacksmith:{n:'نقابة الحدادين',w:['اصنع قطعة في الورشة','اجمع معادن','بِع مادة للتاجر','اصنع قطعتين'],t:['craft','collect','sell','craft']}
+};
+var PGR={5:'مبتدئ',4:'صانع',3:'معتمد',2:'كبير',1:'نقيب',0:'أسطورة'};
+function pgList(){return Object.keys(PGUILDS)}
+function pgCur(){try{var q=st();return q&&PGUILDS[q.pgKey]?q.pgKey:'warrior'}catch(e){return 'warrior'}}
+function pgRankOf(k){try{var q=st();var r=q.pgRank[k];return (typeof r==='number')?r:5}catch(e){return 5}}
+function genPG(i){
+  var k=pgCur(),G=PGUILDS[k],step=5-pgRankOf(k),idx=i%4,t=G.t[idx];
+  var base=t==='talk'?1+Math.floor(step/2):(t==='craft'?1+step:t==='potion'?1+step:(t==='sell'?1+step*2:3+step*2));
+  var g=Math.round((90+step*80)*(1+idx*.15)),xp=Math.round((70+step*60)*(1+idx*.1));
+  return {n:G.n+' — '+PGR[pgRankOf(k)],d:G.w[idx]+' ('+base+')',t:t,c:base,g:g,xp:xp};
+}
+function renderPG(box){
+  var q=st();if(!q)return;
+  try{document.querySelectorAll('#qvTabs button').forEach(function(b){b.className=(b.dataset.tab===curTab)?'qvTab on':'qvTab'})}catch(e){}
+  var h='<div class="row"><b>نقابات المهن</b><span>كل نقابة ليها رتبتها من 5 لـ 0</span></div>';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:5px;margin:6px 0">';
+  pgList().forEach(function(k){
+    var on=(k===pgCur());
+    h+='<button data-pg="'+k+'" class="qvTab'+(on?' on':'')+'" style="flex:1 1 44%;min-width:96px">'+PGUILDS[k].n+'<br><small>'+PGR[pgRankOf(k)]+' — '+(5-pgRankOf(k))+'</small></button>';
+  });
+  h+='</div>';
+  var c=curFor('pg');
+  if(c){
+    var p=prog('pg'),pct=Math.round(p/c.c*100);
+    h+='<div class="row"><div><b>'+c.n+'</b><br><span>'+c.d+'</span></div><span dir="ltr">'+p+' / '+c.c+'</span></div>';
+    h+='<div class="qbar" style="margin:6px 0"><i style="width:'+pct+'%"></i></div>';
+    h+='<div class="row"><b>وين أروح؟</b><span>'+whereOf('pg',c)+'</span></div>';
+    h+='<div class="row"><b>رسم الدخول</b><span>5 ذهب</span></div>';
+    h+='<div class="row"><b>المكافأة</b><span>مكافأة مجهولة — تظهر لما تخلّص</span></div>';
+  }
+  box.innerHTML=h;
+  box.querySelectorAll('button[data-pg]').forEach(function(b){
+    b.onclick=function(){q.pgKey=b.getAttribute('data-pg');q.pgIdx=0;q.base['pg']={kill:q.cnt.kill||0,collect:q.cnt.collect||0,talk:q.cnt.talk||0,sell:q.cnt.sell||0,craft:q.cnt.craft||0,potion:q.cnt.potion||0};render()};
+  });
+  var bt=$('qvClaim');
+  if(bt){bt.textContent=ready('pg')?'استلم المكافأة':'لسه مش جاهزة';bt.disabled=!ready('pg');bt.style.opacity=ready('pg')?1:.5}
+}
 function whereOf(tab,c){
   try{
     if(!c)return '';
@@ -7116,6 +7165,7 @@ function whereOf(tab,c){
 }
 function render(){
   var box=$('qvList');if(!box)return;
+  if(curTab==='pg'){try{renderPG(box)}catch(e){console.warn('pg',e)}return}
   var q=st();if(!q){box.innerHTML='<p style="color:#aab4d4">ابدأ اللعبة الأول</p>';return}
   document.querySelectorAll('#qvTabs button').forEach(function(b){b.className=(b.dataset.tab===curTab)?'qvTab on':'qvTab'});
   var c=curFor(curTab);
