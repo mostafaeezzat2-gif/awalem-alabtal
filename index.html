@@ -8895,8 +8895,8 @@ var STOCK={},RESTOCK=8*60*1000;
 var ITEMS=[
   {k:'seed',n:'كيس بذور',p:50,stock:5,d:'بذور للزرع — تزرع بيها الأرض على طول'},
   {k:'fert',n:'سماد',p:120,stock:3,d:'يخلي الزرع يستوي في 30 ثانية بدل 60'},
-  {k:'sack',n:'أكياس محصول',p:40,stock:6,d:'تزيد محصول الحصاد +50 ذهب'},
-  {k:'sickle',n:'منجل حديد',p:180,stock:2,d:'أداة — تزيد المحصول +30 ذهب كل حصاد'}
+  {k:'sack',n:'أكياس محصول',p:40,stock:6,d:'تزيد كل حصاد +2 وحدة'},
+  {k:'sickle',n:'منجل حديد',p:180,stock:2,d:'أداة — تزيد كل حصاد +2 وحدة'}
 ];
 function left(k){var s=STOCK[k],now=Date.now();if(!s||now>=s.t){STOCK[k]={n:ITEMS.filter(function(i){return i.k===k})[0].stock,t:now+RESTOCK};return STOCK[k].n}return s.n}
 function take(k){var s=STOCK[k],now=Date.now();if(!s||now>=s.t){STOCK[k]={n:ITEMS.filter(function(i){return i.k===k})[0].stock,t:now+RESTOCK};s=STOCK[k]}if(s.n<=0)return false;s.n--;return true}
@@ -9322,7 +9322,6 @@ function guarded(){return Date.now()<((F&&F.guardUntil)||0)}
 function minsLeft(){return Math.max(0,Math.ceil((((F&&F.guardUntil)||0)-Date.now())/60000))}
 function farmPos(){
   try{
-    if(F&&F.x!=null&&F.z!=null)return {x:F.x,z:F.z};
     var c=CITIES[0];var fx=c.x+c.gx*(c.r+48),fz=c.z+c.gz*(c.r+48);
     if(F){F.x=fx;F.z=fz}
     return {x:fx,z:fz};
@@ -9531,7 +9530,6 @@ F.tools=F.tools||{sickle:false,sack:false};
 var MILL={x:0,z:0,flour:0,shifts:0,wages:0};
 function farmPos(){
   try{
-    if(F.x!=null&&F.z!=null)return {x:F.x,z:F.z};
     var c=CITIES[0];var fx=c.x+c.gx*(c.r+48),fz=c.z+c.gz*(c.r+48);F.x=fx;F.z=fz;return {x:fx,z:fz};
   }catch(e){return null}
 }
@@ -9799,6 +9797,51 @@ try{
   }
 }catch(e){}
 window.__farmEcon={crops:CROPS,bag:function(){return F.bag},sell:sellPanel,mill:millPanel,millState:function(){return {flour:MILL.flour,shifts:MILL.shifts,wages:MILL.wages,x:MILL.x,z:MILL.z}},work:function(){farmerWork()},tools:function(){return F.tools}};
+})();
+
+
+/* ===== v123: توحيد مكان المزرعة + إرجاع الوحوش للأرض + تصحيح مكان الحارس والبياع ===== */
+(function(){
+if(window.__v123)return;window.__v123=1;
+var F=window.FARM;if(!F)return;
+function farmPos(){
+  try{
+    var c=CITIES[0];var fx=c.x+c.gx*(c.r+48),fz=c.z+c.gz*(c.r+48);
+    F.x=fx;F.z=fz;return {x:fx,z:fz};
+  }catch(e){return null}
+}
+window.__farmPos=farmPos;
+/* الحارس والبياع: لو اتعملوا في مكان غلط ننقلهم للمكان الصح */
+setInterval(function(){
+  try{
+    var fp=farmPos();if(!fp)return;
+    var g=window.__guardMesh;
+    if(g&&g.position){
+      var gx=fp.x-3,gz=fp.z+6;
+      if(Math.hypot(g.position.x-gx,g.position.z-gz)>4){g.position.set(gx,0,gz)}
+    }
+    var v=window.__vendorNPC;
+    if(v&&v.position){
+      var vx=fp.x-4,vz=fp.z+8;
+      if(Math.hypot(v.position.x-vx,v.position.z-vz)>4){v.position.set(vx,0,vz)}
+    }
+  }catch(e){window.__v123err1=String(e&&e.message||e)}
+},1000);
+/* الوحوش: أي وحش اسمه وحش المزرعة يترد للأرض */
+setInterval(function(){
+  try{
+    var fp=farmPos();if(!fp)return;
+    if(typeof monsters==='undefined')return;
+    monsters.forEach(function(m){
+      try{
+        if(!m||!m.parent||!m.userData||m.userData.name!=='وحش المزرعة')return;
+        var dx=m.position.x-fp.x,dz=m.position.z-fp.z,d=Math.hypot(dx,dz);
+        if(d>15){var k=(8+Math.random()*4)/d;m.position.set(fp.x+dx*k,0,fp.z+dz*k)}
+      }catch(e){}
+    });
+  }catch(e){window.__v123err2=String(e&&e.message||e)}
+},700);
+window.__farmFix={pos:farmPos};
 })();
 
 </script>
