@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v105</title>
+<title>عوالم الأبطال 3D — v106</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v105 — شبكة طرق تصل كل مدينة بالمدينة الرئيسية</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v106 — مهام الكهف: القتال جوّه المغارة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -6898,10 +6898,10 @@ window.__v94state=function(){try{return {cls:P&&P.cls,prof:P&&P.prof,weapon:P&&P
 if(window.__v95q)return;window.__v95q=1;
 var $=function(i){return document.getElementById(i)};
 function st(){ if(typeof P==='undefined'||!P)return null;
-  if(!P.qv||typeof P.qv!=='object')P.qv={main:0,side:0,prof:0,guild:0,repN:0,end:0,cnt:{kill:0,collect:0,talk:0,reach:0,boss:0,craft:0,sell:0,potion:0},base:{},reach:{}};
+  if(!P.qv||typeof P.qv!=='object')P.qv={main:0,side:0,prof:0,guild:0,repN:0,end:0,cnt:{kill:0,collect:0,talk:0,reach:0,boss:0,craft:0,sell:0,potion:0,cave:0},base:{},reach:{}};
   var q=P.qv;
   if(!q.cnt)q.cnt={};
-  ['kill','collect','talk','reach','boss','craft','sell','potion'].forEach(function(k){if(typeof q.cnt[k]!=='number')q.cnt[k]=0});
+  ['kill','collect','talk','reach','boss','craft','sell','potion','cave'].forEach(function(k){if(typeof q.cnt[k]!=='number')q.cnt[k]=0});
   if(!q.base||typeof q.base!=='object')q.base={};
   if(!q.reach||typeof q.reach!=='object')q.reach={};
   ['main','atk','side','prof','guild','repN','end','pgIdx'].forEach(function(k){if(typeof q[k]!=='number')q[k]=0});
@@ -6965,11 +6965,11 @@ function genProf(i){
   return tpl[i%5];
 }
 function genAtk(i){
-  var tier=1+Math.floor(i/3),c=12+tier*10;
+  var tier=1+Math.floor(i/3),c=8+tier*6;
   var tpl=[
-    {n:'مهام الهجوم #'+(i+1),d:'اقتل '+c+' وحشًا في الميدان',t:'kill',c:c,g:80*tier,xp:60*tier},
-    {n:'مطاردة #'+(i+1),d:'اقتل بوسًا واحدًا',t:'boss',c:1,g:200*tier,xp:150*tier},
-    {n:'صيد كبير #'+(i+1),d:'اقتل '+Math.round(c*1.6)+' وحشًا',t:'kill',c:Math.round(c*1.6),g:110*tier,xp:80*tier}];
+    {n:'نزول الكهف #'+(i+1),d:'اقتل '+c+' وحشًا جوّه الكهف',t:'cave',c:c,g:90*tier,xp:70*tier},
+    {n:'مطاردة الكهف #'+(i+1),d:'اقتل بوسًا واحدًا',t:'boss',c:1,g:200*tier,xp:150*tier},
+    {n:'أعماق الكهف #'+(i+1),d:'اقتل '+Math.round(c*1.6)+' وحشًا جوّه الكهف',t:'cave',c:Math.round(c*1.6),g:120*tier,xp:90*tier}];
   return tpl[i%3];
 }
 var RANKS={5:'مبتدئ',4:'حامل السلاح',3:'فارس النقابة',2:'قائد',1:'نقيب',0:'أسطورة النقابة'};
@@ -6979,7 +6979,7 @@ function genGuild(i){
   var has=!!(P&&P.guild&&P.guild.name),step=gStep(),c=10+step*25+Math.floor(i/4)*5;
   var tpl=[
     {n:'مقر النقابة — مستوى '+gRank(),d:'اشترِ أرضًا وابنِ مقر النقابة',t:'talk',c:1,g:200+step*120,xp:150+step*90},
-    {n:'حماية النقابة — رتبة '+RANKS[gRank()],d:'اقتل '+c+' وحشًا لحساب النقابة',t:'kill',c:c,g:120+step*110,xp:80+step*80},
+    {n:'حماية النقابة — رتبة '+RANKS[gRank()],d:'اقتل '+c+' وحشًا جوّه الكهف لحساب النقابة',t:'cave',c:c,g:120+step*110,xp:80+step*80},
     {n:'خزينة النقابة — رتبة '+RANKS[gRank()],d:'اجمع '+(8+step*6)+' مواد للنقابة',t:'collect',c:8+step*6,g:110+step*100,xp:75+step*70},
     {n:'اسم النقابة — رتبة '+RANKS[gRank()],d:'كلّم '+(2+step)+' من التجار باسم النقابة',t:'talk',c:2+step,g:100+step*90,xp:70+step*60}];
   var q=tpl[i%4];
@@ -7155,6 +7155,14 @@ function whereOf(tab,c){
     var nm=c.n||'';
     for(var i=0;i<REG.length;i++){ if(nm.indexOf(REG[i])>=0&&CITIES[i]){ var cc2=CITIES[i]; var d2=Math.round(Math.hypot(player.position.x-cc2.x,player.position.z-cc2.z)); return 'منطقة '+REG[i]+' — '+cc2.n+' ('+d2+' م)' } }
     if(tab==='guild')return 'مقر النقابة — من شاشة النقابة';
+    if(c.t==='cave'){
+      try{
+        var best=null,bd=1e9;
+        (window.DUNGEONS||[]).forEach(function(d){var dd=Math.hypot(player.position.x-d.x,player.position.z-d.z);if(dd<bd){bd=dd;best=d}});
+        if(best)return 'الكهف — '+Math.round(bd)+' م (لافتة المغارة على البوابة)';
+      }catch(e){}
+      return 'أقرب كهف — لافتة المغارة على بوابة المدينة';
+    }
     if(c.t==='craft')return 'ورشة الحداد داخل المدينة';
     if(c.t==='sell')return 'تاجر المواد داخل المدينة';
     if(c.t==='potion')return 'أي تاجر جرعات داخل المدينة';
@@ -7211,7 +7219,13 @@ try{
 }catch(e){}
 try{
   var _km=killMonster;
-  killMonster=function(m){try{if(m&&m.userData&&m.userData.boss)bumpRaw('boss',1)}catch(e){};return _km.apply(this,arguments)};
+  killMonster=function(m){
+    try{
+      if(m&&m.userData&&m.userData.boss)bumpRaw('boss',1);
+      if(m&&m.userData&&m.userData.dungeon)bumpRaw('cave',1);
+    }catch(e){}
+    return _km.apply(this,arguments)
+  };
 }catch(e){}
 setInterval(function(){
   try{
