@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v108</title>
+<title>عوالم الأبطال 3D — v110</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v108 — المزرعة: أرض من الدولة وزرع وحصاد وحراس</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v109 — لوحة إعلانات الدولة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -8240,6 +8240,466 @@ setInterval(function(){
 },900);
 window.__farm=function(){return {rented:F.rented,ripe:F.ripe,guards:F.guards,harvests:F.harvests,x:F.x,z:F.z}};
 window.__farmPanel=panel;
+})();
+
+
+/* ===== v109: لوحة إعلانات مركز الدولة ===== */
+(function(){
+if(window.__v109)return;window.__v109=1;
+var FEE_AD=20,FEE_JOB=30;
+var N=window.NOTICE={posts:[
+  {k:'guild',t:'نقابة الرماة — فتح باب الانتساب',by:'نقابة الرماة'},
+  {k:'guild',t:'نقابة الحدادين — ورشة مفتوحة للجميع',by:'نقابة الحدادين'},
+  {k:'ad',t:'للبيع: قوس صياد متوسط — 400 ذهب',by:'تاجر السوق'},
+  {k:'job',t:'مطلوب حارس لمزرعة — 100 ذهب في اليوم',by:'مزرعة الدولة'},
+  {k:'ad',t:'رحلة جماعية لكهف مدينة البداية الليلة',by:'أهل المدينة'},
+  {k:'job',t:'مطلوب حداد لتصليح دروع — أجر مجزي',by:'حرس المدينة'}
+]};
+var tex=null,meshFace=null;
+function drawBoard(){
+  try{
+    var cv=document.createElement('canvas');cv.width=1024;cv.height=640;
+    var x=cv.getContext('2d');
+    x.fillStyle='#20180e';x.fillRect(0,0,1024,640);
+    x.strokeStyle='#c9a227';x.lineWidth=10;x.strokeRect(18,18,988,604);
+    x.fillStyle='#ffd166';x.font='bold 58px Tahoma';x.textAlign='center';
+    x.fillText('لوحة إعلانات الدولة',512,86);
+    x.font='bold 30px Tahoma';x.fillStyle='#9be7ff';
+    x.fillText('القراءة مجانا — النشر من مكتب الدولة',512,126);
+    x.textAlign='right';
+    var y=190,shown=0;
+    for(var i=N.posts.length-1;i>=0&&shown<7;i--,shown++){
+      var p=N.posts[i];
+      var col=p.k==='guild'?'#a9e34b':(p.k==='job'?'#ffd166':'#e8e0c8');
+      x.fillStyle=col;x.font='bold 34px Tahoma';
+      var txt=(p.k==='guild'?'نقابة: ':p.k==='job'?'مطلوب: ':'إعلان: ')+p.t;
+      if(txt.length>46)txt=txt.slice(0,46);
+      x.fillText(txt,990,y);
+      x.fillStyle='#8fa3d0';x.font='26px Tahoma';
+      x.fillText('— '+p.by,990,y+32);
+      y+=72;
+    }
+    if(!tex){tex=new THREE.CanvasTexture(cv);tex.anisotropy=4}
+    else{tex.image=cv;tex.needsUpdate=true}
+    return tex;
+  }catch(e){return null}
+}
+function build(){
+  try{
+    if(typeof CITIES==='undefined'||typeof scene==='undefined'||!scene.add)return false;
+    if(window.__v109built)return true;
+    var c=CITIES[0];
+    var bx=c.x+26,bz=c.z+26;
+    window.NOTICE.x=bx;window.NOTICE.z=bz;
+    var grp=new THREE.Group();
+    var wood=new THREE.MeshStandardMaterial({color:0x4a3520,roughness:.9});
+    var b=new THREE.Mesh(new THREE.BoxGeometry(6.4,4,.24),wood);b.position.y=0;grp.add(b);
+    var face=new THREE.Mesh(new THREE.PlaneGeometry(6,3.7),new THREE.MeshBasicMaterial({map:drawBoard()}));
+    face.position.z=.15;grp.add(face);meshFace=face;
+    [-1,1].forEach(function(sd){
+      var p=new THREE.Mesh(new THREE.BoxGeometry(.24,5.4,.24),new THREE.MeshStandardMaterial({color:0x33240f,roughness:.95}));
+      p.position.set(sd*2.8,-3.2,-.06);grp.add(p);
+    });
+    var roof=new THREE.Mesh(new THREE.BoxGeometry(7,0.3,1.4),new THREE.MeshStandardMaterial({color:0x6b3a2a,roughness:.9}));
+    roof.position.set(0,2.2,0);roof.rotation.x=.12;grp.add(roof);
+    grp.position.set(bx,4.2,bz);
+    grp.rotation.y=Math.atan2(c.x-bx,c.z-bz);
+    scene.add(grp);
+    window.__v109built=1;
+    try{log('لوحة إعلانات الدولة في نص المدينة — القراءة مجانا والنشر من المكتب')}catch(e){}
+    return true;
+  }catch(e){window.__v109err=String(e&&e.message||e);return false}
+}
+(function(){var n=0;var t=setInterval(function(){n++;if(build()||n>60)clearInterval(t)},700)})();
+function refresh(){try{var tx=drawBoard();if(tx&&meshFace)meshFace.material.map=tx}catch(e){}}
+function panel(){
+  try{
+    var t=document.getElementById('shopTitle');if(t)t.textContent='لوحة إعلانات الدولة';
+    var l=document.getElementById('shopList');if(!l)return;
+    l.innerHTML='';
+    var h=document.createElement('div');h.className='row';
+    h.innerHTML='<b>ذهبك</b><span>'+P.gold+' | القراءة مجانا</span>';
+    l.appendChild(h);
+    for(var i=N.posts.length-1;i>=0;i--){
+      var p=N.posts[i],r=document.createElement('div');r.className='row';
+      var tag=p.k==='guild'?'نقابة':p.k==='job'?'مطلوب':'إعلان';
+      r.innerHTML='<div><b>'+tag+': '+p.t+'</b><br><span>'+p.by+'</span></div>';
+      l.appendChild(r);
+    }
+    function post(kind,fee,label){
+      var b=document.createElement('button');b.className='actBtn';b.style.margin='6px 0';
+      b.textContent=label+' — الرسوم '+fee+' ذهب';
+      b.onclick=function(){
+        if(P.gold<fee)return log('الرسوم '+fee+' ذهب — معك '+P.gold);
+        var txt=window.prompt('اكتب نص الإعلان');
+        if(!txt||!txt.trim())return log('مفيش نص — مفيش نشر');
+        P.gold-=fee;
+        N.posts.push({k:kind,t:txt.trim().slice(0,60),by:P.name||'لاعب'});
+        log('اتنشر إعلانك في لوحة الدولة — دفعت '+fee+' ذهب');
+        refresh();panel();
+      };
+      l.appendChild(b);
+    }
+    post('ad',FEE_AD,'انشر إعلان');
+    post('job',FEE_JOB,'اطلب عامل/حارس');
+    togglePanel('shop');
+  }catch(e){console.warn('notice panel',e)}
+}
+setInterval(function(){
+  try{
+    if(typeof player==='undefined'||!player||!window.NOTICE.x)return;
+    var d=Math.hypot(player.position.x-window.NOTICE.x,player.position.z-window.NOTICE.z);
+    var b=document.getElementById('noticeBtn');
+    if(d<22&&!b){b=document.createElement('button');b.id='noticeBtn';b.textContent='لوحة الإعلانات';
+      b.style.cssText='position:fixed;left:6px;top:268px;z-index:13;width:auto;padding:6px 9px;border-radius:10px;border:1px solid #3a4a7a;background:rgba(20,28,51,.92);color:#9be7ff;font:11px Tahoma;display:inline-block';
+      b.onclick=function(){panel()};document.body.appendChild(b)}
+    else if(d>=22&&b){b.remove()}
+  }catch(e){}
+},900);
+window.__notice={panel:panel,posts:function(){return N.posts},refresh:refresh};
+})();
+
+
+/* ===== v110: مهام النقابة بقت حراسة مسافرين بأجر (مرافقة بين المدن) ===== */
+(function(){
+if(window.__v110)return;window.__v110=1;
+/* 1) نلغي أنواع مهام النقابة القديمة اللي مش مرافقة */
+function genGuildEsc(i){
+  var step=(typeof gStep==='function')?gStep():0;
+  var a=(i*2)%CITIES.length, b=(a+1+((i*3)%(CITIES.length-1)))%CITIES.length;
+  if(b===a)b=(a+1)%CITIES.length;
+  return {n:'حراسة مسافر #'+(i+1),
+    d:'المسافر رايح من '+CITIES[a].n+' لـ '+CITIES[b].n+' — خُده معاك على الطريق واستلم الأجر لما توصل',
+    t:'escort',c:1,g:160+step*90,xp:120+step*70,a:a,b:b};
+}
+try{window.genGuild=genGuildEsc;genGuild=genGuildEsc}catch(e){}
+try{TABS=TABS.map(function(t){return t[0]==='guild'?['guild','نقابة الحراسة']:t})}catch(e){}
+
+var E=window.ESCORT={active:false,done:0,mesh:null,from:0,to:1,pay:0};
+function fare(){var s=(typeof gStep==='function')?gStep():0;return 150+s*60}
+function pick(){
+  var a=Math.floor(Math.random()*CITIES.length);
+  var b=(a+1+Math.floor(Math.random()*(CITIES.length-1)))%CITIES.length;
+  if(b===a)b=(a+1)%CITIES.length;
+  return {a:a,b:b};
+}
+function spawn(){
+  try{
+    if(typeof CITIES==='undefined'||typeof scene==='undefined'||!scene.add)return false;
+    if(E.mesh)return true;
+    var p=E.next||pick();
+    E.from=p.a;E.to=p.b;E.pay=fare();
+    var c=CITIES[p.a];
+    var g=typeof buildHuman==='function'?buildHuman({s:1.0,h:1.05,w:1.0,cloth:0x7a5c2e,skin:0xd8a87a}):new THREE.Mesh(new THREE.BoxGeometry(1,2,1),new THREE.MeshStandardMaterial({color:0x7a5c2e}));
+    g.position.set(c.x+8,0,c.z+12);
+    var lb=labelSprite('مسافر — محتاج حماية','#ffd166');lb.position.y=4.2;g.add(lb);
+    g.userData.lbl=lb;
+    scene.add(g);E.mesh=g;E.active=false;
+    try{log('نقابة الحراسة: مسافر مستني في '+c.n+' رايح '+CITIES[p.b].n+' — الأجر '+E.pay+' ذهب')}catch(e){}
+    return true;
+  }catch(e){window.__v110err=String(e&&e.message||e);return false}
+}
+(function(){var n=0;var t=setInterval(function(){n++;if(spawn()||n>80)clearInterval(t)},800)})();
+
+function startEscort(){
+  if(!E.mesh)return;
+  if(E.active)return;
+  E.active=true;
+  try{E.mesh.userData.lbl.material.map=new THREE.CanvasTexture((function(){
+    var cv=document.createElement('canvas');cv.width=512;cv.height=96;var x=cv.getContext('2d');
+    x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,512,96);x.fillStyle='#9be7ff';x.font='bold 40px Tahoma';x.textAlign='center';
+    x.fillText('معاك — يتبعك',256,62);return cv})())}catch(e){}
+  try{log('بدأت الحراسة — وصّل المسافر لـ '+CITIES[E.to].n+' واستلم '+E.pay+' ذهب')}catch(e){}
+}
+function finish(){
+  var pay=E.pay||fare();
+  E.active=false;
+  try{P.gold+=pay;if(typeof lv==='function')lv();if(typeof hud==='function')hud()}catch(e){}
+  try{
+    var q=st&&st();if(q){q.cnt=q.cnt||{};q.cnt.escort=(q.cnt.escort||0)+1}
+  }catch(e){}
+  E.done++;
+  try{log('وصلت المسافر '+CITIES[E.to].n+' — قبضت '+pay+' ذهب')}catch(e){}
+  try{revealCard&&revealCard('المسافر وصل بأمان','أجر الحراسة: '+pay+' ذهب')}catch(e){}
+  try{sfx&&sfx(880,.15,'sine');sfx&&sfx(1180,.22,'sine');toast&&toast('تمّت الحراسة +'+pay+' ذهب');ach&&ach('quest')}catch(e){}
+  try{if(E.mesh){scene.remove(E.mesh);E.mesh=null}}catch(e){}
+  E.next=pick();
+  setTimeout(function(){try{spawn()}catch(e){}},5000);
+}
+setInterval(function(){
+  try{
+    if(!E.mesh||typeof player==='undefined'||!player)return;
+    var m=E.mesh,pp=player.position;
+    if(E.active){
+      var d=Math.hypot(pp.x-m.position.x,pp.z-m.position.z);
+      if(d>3.2){
+        var sp=Math.min(4.2,d*0.9)*0.033;
+        m.position.x+=(pp.x-m.position.x)/d*sp;
+        m.position.z+=(pp.z-m.position.z)/d*sp;
+        m.position.y=0;
+      }
+      var tc=CITIES[E.to];
+      if(Math.hypot(pp.x-tc.x,pp.z-tc.z)<30)finish();
+    }
+    var d2=Math.hypot(pp.x-m.position.x,pp.z-m.position.z);
+    var b=document.getElementById('escBtn');
+    if(!E.active&&d2<9&&!b){
+      b=document.createElement('button');b.id='escBtn';b.textContent='رافق المسافر ('+E.pay+' ذهب)';
+      b.style.cssText='position:fixed;left:6px;top:302px;z-index:13;width:auto;padding:6px 9px;border-radius:10px;border:1px solid #6b5a2a;background:rgba(40,32,14,.94);color:#ffd166;font:11px Tahoma;display:inline-block';
+      b.onclick=function(){startEscort();b.remove()};document.body.appendChild(b);
+    } else if((E.active||d2>=9)&&b){b.remove()}
+  }catch(e){}
+},120);
+window.__escort={start:startEscort,state:function(){return {active:E.active,from:E.from,to:E.to,pay:E.pay,done:E.done,has:!!E.mesh}},finish:finish};
+})();
+
+/* ===== v111: الطرق نظام بيتبنيه اللاعب ===== */
+(function(){
+if(window.__v111)return;window.__v111=1;
+var SEG=12,COST=60,CONNECT=45,CLEAR=25;
+var R=window.ROADS={segs:[],connected:{},spent:0};
+function addSeg(x,z,yaw){
+  try{
+    var m=new THREE.Mesh(new THREE.BoxGeometry(5,.18,SEG),new THREE.MeshStandardMaterial({color:0x3a3a44,roughness:.95}));
+    m.position.set(x,0.09,z);m.rotation.y=yaw;scene.add(m);
+    R.segs.push({x:x,z:z,yaw:yaw,ex:x+Math.sin(yaw)*SEG,ez:z+Math.cos(yaw)*SEG});
+    return true;
+  }catch(e){window.__v111err=String(e&&e.message||e);return false}
+}
+function endPt(){if(!R.segs.length)return null;var s=R.segs[R.segs.length-1];return {x:s.ex,z:s.ez}}
+function build(){
+  try{
+    if(typeof player==='undefined'||!player)return;
+    if(P.gold<COST)return log('الطريق بيكلف '+COST+' ذهب للمقطع — معك '+P.gold);
+    var pp=player.position,e=endPt(),start;
+    if(!e){start={x:pp.x,z:pp.z}}
+    else{
+      var d=Math.hypot(pp.x-e.x,pp.z-e.z);
+      if(d>20)return log('الطريق لازم يكمل من اخره — قرب من نهاية الطريق ('+Math.round(d)+' م بعيد)');
+      start=e;
+    }
+    var yaw=player.rotation?player.rotation.y:0;
+    var cx=start.x+Math.sin(yaw)*SEG/2,cz=start.z+Math.cos(yaw)*SEG/2;
+    if(!addSeg(cx,cz,yaw))return;
+    P.gold-=COST;R.spent+=COST;
+    if(typeof hud==='function')hud();
+    var just=null;
+    CITIES.forEach(function(c,i){
+      if(R.connected[i])return;
+      var ds=R.segs.some(function(s){return Math.hypot(s.x-c.x,s.z-c.z)<CONNECT+60});
+      if(ds&&Math.hypot(start.x-c.x,start.z-c.z)<200){R.connected[i]=1;just=c.n}
+    });
+    log('مديت طريق '+SEG+' متر — '+COST+' ذهب | الطرق: '+R.segs.length+(just?' | اتصلت: '+just:''));
+    if(just){try{revealCard&&revealCard('مدينة اتصلت بالطريق',just+' بقت متصلة بشبكة طرقك')}catch(e){}}
+  }catch(e){window.__v111err=String(e&&e.message||e)}
+}
+function nearRoad(x,z){
+  for(var i=0;i<R.segs.length;i++){
+    var s=R.segs[i];
+    var vx=s.ex-s.x,vz=s.ez-s.z,L=Math.hypot(vx,vz)||1;
+    var t=((x-(s.x-vx/2))*vx+(z-(s.z-vz/2))*vz)/(L*L);
+    t=Math.max(0,Math.min(1,t));
+    var px=(s.x-vx/2)+vx*t,pz=(s.z-vz/2)+vz*t;
+    if(Math.hypot(x-px,z-pz)<CLEAR)return true;
+  }
+  return false;
+}
+if(typeof spawnMonster==='function'&&!window.__v111sp){
+  window.__v111sp=1;
+  var __sm=spawnMonster;
+  window.spawnMonster=spawnMonster=function(){
+    try{
+      if(arguments.length>=3&&typeof arguments[0]==='number'&&nearRoad(arguments[0],arguments[2])){
+        var a=Array.prototype.slice.call(arguments);a[0]=arguments[0]+(Math.random()<.5?-1:1)*45;return __sm.apply(null,a);
+      }
+    }catch(e){}
+    return __sm.apply(null,arguments);
+  };
+}
+function panel(){
+  try{
+    var t=document.getElementById('shopTitle');if(t)t.textContent='الطرق';
+    var l=document.getElementById('shopList');if(!l)return;
+    l.innerHTML='';
+    var rows=[
+      ['المقطع','12 متر مستقيم لقدامك'],
+      ['سعر المقطع',COST+' ذهب'],
+      ['شرط البناء','كل مقطع يبدأ من نهاية اللي قبله (لازم تقرب 20 متر)'],
+      ['اتصال مدينة','لما الطريق يوصل جنب المدينة بتبقى متصلة'],
+      ['امان الطريق','الوحوش ما بتطلعش في 25 متر جنب اي طريق بنيته'],
+      ['الوضع الحالي','طرق: '+R.segs.length+' | مدن متصلة: '+Object.keys(R.connected).length+'/'+CITIES.length+' | صرفت: '+R.spent]
+    ];
+    rows.forEach(function(r){var d=document.createElement('div');d.className='row';d.innerHTML='<b>'+r[0]+'</b><span>'+r[1]+'</span>';l.appendChild(d)});
+    var b=document.createElement('button');b.className='actBtn';b.textContent='مد طريق ('+COST+' ذهب)';
+    b.onclick=function(){build();panel()};l.appendChild(b);
+    var c=document.createElement('button');c.className='actBtn';c.style.marginTop='6px';c.textContent='اقفل';
+    c.onclick=function(){togglePanel(null,true)};l.appendChild(c);
+    togglePanel('shop');
+  }catch(e){}
+}
+setInterval(function(){
+  try{
+    if(typeof player==='undefined'||!player)return;
+    if(!document.getElementById('roadBtn')){
+      var btn=document.createElement('button');btn.id='roadBtn';btn.textContent='الطرق';
+      btn.style.cssText='position:fixed;left:6px;top:336px;z-index:13;width:auto;padding:6px 9px;border-radius:10px;border:1px solid #4a4a55;background:rgba(28,28,34,.94);color:#cfd6e4;font:11px Tahoma;display:inline-block';
+      btn.onclick=function(){panel()};document.body.appendChild(btn);
+    }
+  }catch(e){}
+},1200);
+window.__roadSys={build:build,panel:panel,count:function(){return R.segs.length},connected:function(){return Object.keys(R.connected).length}};
+})();
+
+/* ===== v112: مبنى منفصل لكل نقابة مهنة ===== */
+(function(){
+if(window.__v112)return;window.__v112=1;
+var G=[['warrior','نقابة المحاربين',0xffd166],['archer','نقابة الرماة',0xa9e34b],['mage','نقابة السحرة',0x74c0fc],
+['healer','نقابة المعالجين',0x8ce99a],['rogue','نقابة اللصوص',0xb197fc],['merchant','نقابة التجار',0xffb36b],['blacksmith','نقابة الحدادين',0xff8787]];
+var built=false;
+function build(){
+  try{
+    if(typeof CITIES==='undefined'||typeof scene==='undefined'||!scene.add)return false;
+    if(built)return true;
+    var c=CITIES[0];
+    G.forEach(function(g,i){
+      var ang=(i/G.length)*Math.PI*2;
+      var bx=c.x+Math.cos(ang)*70,bz=c.z+Math.sin(ang)*70;
+      var grp=new THREE.Group();
+      var wall=new THREE.Mesh(new THREE.BoxGeometry(12,9,10),new THREE.MeshStandardMaterial({color:0xd8cfc0,roughness:.85}));
+      wall.position.y=4.5;grp.add(wall);
+      var roof=new THREE.Mesh(new THREE.ConeGeometry(10,4.5,4),new THREE.MeshStandardMaterial({color:g[2],roughness:.7}));
+      roof.position.y=11.2;roof.rotation.y=Math.PI/4;grp.add(roof);
+      var door=new THREE.Mesh(new THREE.BoxGeometry(3.2,5,.4),new THREE.MeshStandardMaterial({color:0x4a3520}));
+      door.position.set(0,2.5,5.1);grp.add(door);
+      var lb=labelSprite(g[1],'#ffffff');lb.position.y=16;grp.add(lb);
+      grp.position.set(bx,0,bz);
+      grp.rotation.y=Math.atan2(c.x-bx,c.z-bz);
+      scene.add(grp);
+      window.__v112list=window.__v112list||[];window.__v112list.push({k:g[0],n:g[1],x:bx,z:bz});
+    });
+    built=true;window.__v112built=1;
+    try{log('النقابات بقت مباني حقيقية حوالين المدينة — سبعة مباني لكل نقابة')}catch(e){}
+    return true;
+  }catch(e){window.__v112err=String(e&&e.message||e);return false}
+}
+(function(){var n=0;var t=setInterval(function(){n++;if(build()||n>70)clearInterval(t)},700)})();
+function openGuild(k){
+  try{
+    var q=st&&st();if(q){q.pgKey=k}
+    curTab='pg';if(typeof render==='function')render();
+    try{var v=document.getElementById('qv');if(v)v.style.display='block'}catch(e){}
+    var nm=k;window.__v112list.forEach(function(x){if(x.k===k)nm=x.n});
+    log('دخلت '+nm);
+  }catch(e){}
+}
+var b=null;
+setInterval(function(){
+  try{
+    if(typeof player==='undefined'||!player||!window.__v112list)return;
+    var pp=player.position,near=null;
+    window.__v112list.forEach(function(x){if(Math.hypot(pp.x-x.x,pp.z-z0(x))<14)near=x});
+    function z0(x){return x.z}
+    if(near&&!b){
+      b=document.createElement('button');b.id='guildBtn';b.textContent='ادخل '+near.n;b.dataset.k=near.k;
+      b.style.cssText='position:fixed;left:6px;top:370px;z-index:13;width:auto;padding:6px 9px;border-radius:10px;border:1px solid #6b5a2a;background:rgba(40,32,14,.94);color:#ffd166;font:11px Tahoma;display:inline-block';
+      b.onclick=function(){openGuild(b.dataset.k)};document.body.appendChild(b);
+    } else if(near&&b&&b.dataset.k!==near.k){b.textContent='ادخل '+near.n;b.dataset.k=near.k}
+    else if(!near&&b){b.remove();b=null}
+  }catch(e){}
+},700);
+window.__guilds={list:function(){return window.__v112list||[]},open:openGuild};
+})();
+
+/* ===== v113: الفندق — موظف استقبال وليلة بعربون ===== */
+(function(){
+if(window.__v113)return;window.__v113=1;
+var RATE=120,DEP=100;
+var H=window.HOTEL={nights:0,paid:0,deposit:0,x:0,z:0,clerk:null};
+function build(){
+  try{
+    if(typeof CITIES==='undefined'||typeof scene==='undefined'||!scene.add)return false;
+    if(window.__v113built)return true;
+    var c=CITIES[0],bx=c.x-34,bz=c.z-34;
+    H.x=bx;H.z=bz;
+    var g=new THREE.Group();
+    var wall=new THREE.Mesh(new THREE.BoxGeometry(16,10,13),new THREE.MeshStandardMaterial({color:0xc9b79b,roughness:.9}));
+    wall.position.y=5;g.add(wall);
+    var roof=new THREE.Mesh(new THREE.BoxGeometry(17,.7,14),new THREE.MeshStandardMaterial({color:0x6b3a2a,roughness:.85}));
+    roof.position.y=10.4;g.add(roof);
+    var door=new THREE.Mesh(new THREE.BoxGeometry(4,5.4,.5),new THREE.MeshStandardMaterial({color:0x4a3520}));
+    door.position.set(0,2.7,6.6);g.add(door);
+    var desk=new THREE.Mesh(new THREE.BoxGeometry(5,1.4,1.8),new THREE.MeshStandardMaterial({color:0x5a3a20,roughness:.85}));
+    desk.position.set(0,1.1,7.6);g.add(desk);
+    var lb=labelSprite('فندق المدينة','#ffd166');lb.position.y=14;g.add(lb);
+    g.position.set(bx,0,bz);g.rotation.y=Math.atan2(c.x-bx,c.z-bz);
+    scene.add(g);
+    try{
+      var cl=buildHuman({s:1.02,h:1.05,w:1.02,cloth:0x2b3a6b,skin:0xd8a87a});
+      cl.position.set(bx+Math.sin(g.rotation.y)*7.2,0,bz+Math.cos(g.rotation.y)*7.2);
+      var l2=labelSprite('موظف الاستقبال','#9be7ff');l2.position.y=4.2;cl.add(l2);
+      scene.add(cl);H.clerk=cl;
+    }catch(e){}
+    window.__v113built=1;
+    try{log('فندق المدينة: الليلة '+RATE+' ذهب وعربون '+DEP+' ذهب مسترد')}catch(e){}
+    return true;
+  }catch(e){window.__v113err=String(e&&e.message||e);return false}
+}
+(function(){var n=0;var t=setInterval(function(){n++;if(build()||n>70)clearInterval(t)},700)})();
+function panel(){
+  try{
+    var t=document.getElementById('shopTitle');if(t)t.textContent='فندق المدينة';
+    var l=document.getElementById('shopList');if(!l)return;
+    l.innerHTML='';
+    function row(a,b){var d=document.createElement('div');d.className='row';d.innerHTML='<b>'+a+'</b><span>'+b+'</span>';l.appendChild(d)}
+    row('سعر الليلة',RATE+' ذهب');
+    row('العربون',DEP+' ذهب (بيتحسب مرة واحدة)');
+    row('لياليك',(H.nights||0)+' ليلة');
+    row('دفعت',(H.paid||0)+' ذهب');
+    row('ذهبك',P.gold);
+    [1,2,3,5].forEach(function(n){
+      var total=n*RATE+DEP;
+      var b=document.createElement('button');b.className='actBtn';b.style.margin='4px 0';
+      b.textContent='احجز '+n+' ليلة — '+n+'×'+RATE+' + عربون '+DEP+' = '+total+' ذهب';
+      b.onclick=function(){
+        if(P.gold<total)return log('الإجمالي '+total+' ذهب — معك '+P.gold);
+        P.gold-=total;H.nights=(H.nights||0)+n;H.paid=(H.paid||0)+total;H.deposit=DEP;
+        if(typeof hud==='function')hud();
+        log('حجزت '+n+' ليلة في فندق المدينة — '+n+'×'+RATE+' + عربون '+DEP+' = '+total+' ذهب');
+        try{revealCard&&revealCard('تم الحجز',n+' ليلة — الإجمالي '+total+' ذهب (شامل عربون '+DEP+')')}catch(e){}
+        panel();
+      };
+      l.appendChild(b);
+    });
+    if(H.nights>0){
+      var e=document.createElement('button');e.className='actBtn';e.style.margin='4px 0';
+      e.textContent='مدد ليلة — '+RATE+' ذهب (من غير عربون)';
+      e.onclick=function(){
+        if(P.gold<RATE)return log('الليلة '+RATE+' ذهب — معك '+P.gold);
+        P.gold-=RATE;H.nights++;H.paid+=RATE;
+        if(typeof hud==='function')hud();
+        log('مددت ليلة — '+RATE+' ذهب | لياليك: '+H.nights);
+        panel();
+      };
+      l.appendChild(e);
+    }
+    var c=document.createElement('button');c.className='actBtn';c.style.marginTop='6px';c.textContent='اقفل';
+    c.onclick=function(){togglePanel(null,true)};l.appendChild(c);
+    togglePanel('shop');
+  }catch(e){}
+}
+var b=null;
+setInterval(function(){
+  try{
+    if(typeof player==='undefined'||!player||!H.x)return;
+    var d=Math.hypot(player.position.x-H.x,player.position.z-H.z);
+    if(d<16&&!b){
+      b=document.createElement('button');b.id='hotelBtn';b.textContent='الفندق';
+      b.style.cssText='position:fixed;left:6px;top:404px;z-index:13;width:auto;padding:6px 9px;border-radius:10px;border:1px solid #6b5a2a;background:rgba(40,32,14,.94);color:#ffd166;font:11px Tahoma;display:inline-block';
+      b.onclick=function(){panel()};document.body.appendChild(b);
+    } else if(d>=16&&b){b.remove();b=null}
+  }catch(e){}
+},800);
+window.__hotel={panel:panel,state:function(){return {nights:H.nights,paid:H.paid,deposit:H.deposit,x:H.x,z:H.z}}};
 })();
 
 </script>
