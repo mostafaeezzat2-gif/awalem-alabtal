@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v106</title>
+<title>عوالم الأبطال 3D — v107</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v106 — مهام الكهف: القتال جوّه المغارة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v107 — لوحة إعلانات الكهف على حيطة البوابة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -8082,6 +8082,71 @@ function drawRoads(){
 setInterval(drawRoads,700);
 window.__roadsCount=function(){try{return window.__roadCount||0}catch(e){return 0}};
 })();
+
+/* ===== v107: لوحة إعلانات الكهف على الحيطة جنب البوابة ===== */
+(function(){
+if(window.__v107)return;window.__v107=1;
+function boardTexture(cityName,best){
+  var W=1024,H=576;
+  var cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  var x=cv.getContext('2d');
+  x.fillStyle='#2b1d10';x.fillRect(0,0,W,H);
+  x.fillStyle='#3a2814';x.fillRect(14,14,W-28,H-28);
+  x.strokeStyle='#c9a227';x.lineWidth=8;x.strokeRect(24,24,W-48,H-48);
+  x.fillStyle='#ffd166';x.font='bold 74px Tahoma';x.textAlign='center';
+  x.fillText('كهف '+cityName,W/2,150);
+  x.fillStyle='#e8e0c8';x.font='bold 54px Tahoma';
+  x.fillText('مغارة وحوش — 100 دور',W/2,260);
+  x.fillStyle='#9be7ff';x.font='bold 48px Tahoma';
+  x.fillText('أفضل دور وصلت له: '+best,W/2,350);
+  x.fillStyle='#a9e34b';x.font='bold 60px Tahoma';
+  x.fillText('الدخول من هنا',W/2,470);
+  var t=new THREE.CanvasTexture(cv);
+  t.anisotropy=4;
+  return t;
+}
+function buildBoards(){
+  try{
+    if(typeof CITIES==='undefined'||!CITIES.length||typeof scene==='undefined'||!scene.add)return false;
+    if(window.__v107boards)return true;
+    var wood=new THREE.MeshStandardMaterial({color:0x4a3520,roughness:.9,metalness:.05});
+    var post=new THREE.MeshStandardMaterial({color:0x33240f,roughness:.95});
+    var made=0;
+    CITIES.forEach(function(c,i){
+      var gx=c.gx,gz=c.gz;
+      var gx2=c.x+gx*c.r, gz2=c.z+gz*c.r;
+      var tx=-gz, tz=gx;
+      var bx=gx2+tx*(9/2+2.6)+gx*0.5, bz=gz2+tz*(9/2+2.6)+gz*0.5;
+      var best=0;
+      try{ if(P&&P.dunBest&&P.dunBest[i])best=P.dunBest[i] }catch(e){}
+      var grp=new THREE.Group();
+      var board=new THREE.Mesh(new THREE.BoxGeometry(4.8,2.7,0.22),wood);
+      board.castShadow=true;grp.add(board);
+      var face=new THREE.Mesh(new THREE.PlaneGeometry(4.5,2.45),new THREE.MeshBasicMaterial({map:boardTexture(c.n,best)}));
+      face.position.z=0.13;grp.add(face);
+      [-1,1].forEach(function(sd){
+        var p=new THREE.Mesh(new THREE.BoxGeometry(0.18,3.2,0.18),post);
+        p.position.set(sd*2.1,-2.6,-0.05);grp.add(p);
+      });
+      grp.position.set(bx,3.9,bz);
+      grp.rotation.y=Math.atan2(gx,gz);
+      scene.add(grp);made++;
+    });
+    window.__v107boards=made;
+    try{log('🪧 اتعملت '+made+' لوحة إعلانات للكهوف على حيطة كل بوابة')}catch(e){}
+    return true;
+  }catch(e){window.__v107err=String(e&&e.message||e);return false}
+}
+(function(){
+  var n=0;
+  var t=setInterval(function(){
+    n++;
+    if(buildBoards()||n>60)clearInterval(t);
+  },700);
+})();
+window.__boardsCount=function(){return window.__v107boards||0};
+})();
+
 </script>
 </body>
 </html>
