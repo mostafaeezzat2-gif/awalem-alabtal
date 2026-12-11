@@ -34,8 +34,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v81</title>
-<link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon-192.png">
+<title>عوالم الأبطال 3D — v82</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -207,7 +206,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v81 — درع حقيقي في إيدك</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v82 — إيد حقيقية ماسكة السيف</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -453,7 +452,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
 <input type="file" id="avatar" accept="image/*">
 <input type="color" id="bodyColor" value="#4dabf7" title="لون الملابس">
 <input id="pname" placeholder="اسم البطل (اختياري)"><input id="gname" placeholder="اسم النقابة (اختياري)">
-<button type="button" id="startBtn" onclick="window.__tryStart&&window.__tryStart()">ابدأ المغامرة</button><div id="charMsg" style="color:#ffd166;font-size:12px;margin-top:6px">v81: زرار الخريطة في أعلى اليسار، الخريطة تحتيه وأصغر.</div></div></div>
+<button type="button" id="startBtn" onclick="window.__tryStart&&window.__tryStart()">ابدأ المغامرة</button><div id="charMsg" style="color:#ffd166;font-size:12px;margin-top:6px">v82: زرار الخريطة في أعلى اليسار، الخريطة تحتيه وأصغر.</div></div></div>
 
 <div id="hud"><b id="nm"></b> ⚔️<br>المستوى <span id="lv"></span> | خبرة <span id="xpt"></span> | نقاط: <span id="sp"></span>
 <div class="bar hp"><i id="hpb"></i></div><div class="bar mp"><i id="mpb"></i></div><div class="bar xp"><i id="xpb"></i></div>
@@ -1582,7 +1581,7 @@ if($('dunNext'))$('dunNext').onclick=()=>nextDungeonFloor();
 if($('dunExit'))$('dunExit').onclick=()=>exitDungeon();
 if($('caveSign'))$('caveSign').onclick=()=>{const d=nearDungeon();if(d)enterDungeon(d)};
 $('cityBtn').onclick=()=>{const t=$('topBtns');t.style.display=t.style.display=='flex'?'none':'flex';log('قائمة المدينة')};
-log('مرحبًا يا '+P.name+'! (v81) مغارات 100 دور + تجهيزات مهارات. اضغط ⚙️ للجودة و☰ للقائمة. تقدمك يُحفظ تلقائيًا.');
+log('مرحبًا يا '+P.name+'! (v82) مغارات 100 دور + تجهيزات مهارات. اضغط ⚙️ للجودة و☰ للقائمة. تقدمك يُحفظ تلقائيًا.');
 requestAnimationFrame(animate);setInterval(save,5000);addEventListener('beforeunload',save)}
 function sellPrice(it){return it.type=='material'?(it.value||5):Math.max(1,Math.floor((it.cost||2)*.5))}
 function addInv(it){const ex=it.type=='material'?P.inventory.find(i=>i.n==it.n&&i.type=='material'):null;if(ex)ex.qty=(ex.qty||1)+(it.qty||1);else P.inventory.push(it)}
@@ -2302,6 +2301,57 @@ d.addEventListener('touchstart',e=>{useSkill(i);e.preventDefault()},{passive:fal
 if(P.cls==='ninja')addMeteorBtn(b);try{if(window.addMoveButtons)window.addMoveButtons(b)}catch(_){}}
 function updateSkillUI(){$('sp').textContent=P.skillPoints;P.skills.forEach((s,i)=>{const el=$('slv'+i);if(el)el.textContent=P.skillLv[i]})}
 function updateTopStats(){$('lv').textContent=P.lv+' / '+MAXLV;$('xpt').textContent=Math.floor(P.xp)+'/'+P.xpNeed;$('sp').textContent=P.skillPoints}
+function __mkHand(side){
+  // قبضة في إطار محلي: +Y محور المقبض (لأعلى)، +Z ظهر اليد نحو الكاميرا
+  var g=new THREE.Group();
+  var skinC=0xffd9b3;
+  try{ if(P&&P.race&&typeof RACE_LOOK!=='undefined'&&RACE_LOOK[P.race]&&RACE_LOOK[P.race].skin) skinC=RACE_LOOK[P.race].skin }catch(e){}
+  var skin=new THREE.MeshStandardMaterial({color:skinC,roughness:.85,metalness:0});
+  var skin2=new THREE.MeshStandardMaterial({color:0xe8c49b,roughness:.88,metalness:0});
+  var leather=new THREE.MeshStandardMaterial({color:0x6b4a2f,roughness:.9,metalness:.05});
+  var trim=new THREE.MeshStandardMaterial({color:0xc9a227,roughness:.35,metalness:.45,emissive:0x3a2a05,emissiveIntensity:.4});
+  // ظهر اليد (يواجه الكاميرا)
+  var back=new THREE.Mesh(new THREE.BoxGeometry(.152,.215,.052),skin); back.position.set(0,.010,.045); g.add(back);
+  // عقد الأصابع على ظهر اليد
+  for(var k=0;k<4;k++){
+    var kn=new THREE.Mesh(new THREE.BoxGeometry(.036,.040,.020),skin2);
+    kn.position.set(-.0555+k*.037,.118,.062); g.add(kn);
+  }
+  // أربعة أصابع ملفوفة حول المقبض من الجانب البعيد
+  var fy=[-.066,-.020,.026,.072];
+  for(var i=0;i<4;i++){
+    var f=new THREE.Mesh(new THREE.BoxGeometry(.148,.036,.088),skin);
+    f.position.set(0,fy[i],-.044); g.add(f);
+  }
+  // الإبهام على الجانب القريب
+  var th=new THREE.Mesh(new THREE.BoxGeometry(.048,.135,.048),skin);
+  th.position.set(.052*side,.055,.070); th.rotation.set(-.25,0,-.55*side); g.add(th);
+  var th2=new THREE.Mesh(new THREE.BoxGeometry(.046,.070,.046),skin);
+  th2.position.set(.020*side,-.030,.072); th2.rotation.set(-.10,0,-.25*side); g.add(th2);
+  // سوار المعصم
+  var cuff=new THREE.Mesh(new THREE.CylinderGeometry(.100,.106,.070,10),leather); cuff.position.set(0,-.150,0); g.add(cuff);
+  var band=new THREE.Mesh(new THREE.CylinderGeometry(.110,.110,.020,10),trim); band.position.set(0,-.114,0); g.add(band);
+  return g;
+}
+function __placeFist(fist,wp){
+  // اليد تُثبّت في إحداثيات الكاميرا على مقبض السلاح: +Y محور المقبض، +Z ظهر اليد نحو الكاميرا
+  if(!fist||!wp||!camera3)return;
+  try{
+    camera3.updateMatrixWorld(true);
+    wp.updateWorldMatrix(true,false);
+    var inv=new THREE.Matrix4().copy(camera3.matrixWorld).invert();
+    var p=new THREE.Vector3(0,.055,0).applyMatrix4(wp.matrixWorld).applyMatrix4(inv);
+    var y=new THREE.Vector3(0,1,0).transformDirection(wp.matrixWorld).transformDirection(inv).normalize();
+    var z=p.clone().negate().normalize();
+    z.addScaledVector(y,-z.dot(y));
+    if(z.lengthSq()<1e-6){z.set(0,0,1);} else {z.normalize();}
+    var x=new THREE.Vector3().crossVectors(y,z).normalize();
+    fist.position.copy(p);
+    fist.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
+    var yw=(fist===window.__fistL)?(window.__fistYawL===undefined?.85:window.__fistYawL):(window.__fistYaw===undefined?-.85:window.__fistYaw);
+    if(yw)fist.rotateY(yw);
+  }catch(e){}
+}
 function equipWeapon(type){
   // إزالة السلاح السابق بأمان من اليدين
   if(weapon && armR) armR.remove(weapon);
@@ -2309,6 +2359,7 @@ function equipWeapon(type){
   weapon=null;
   weapon2=null;
   if(handL)handL.visible=false;
+  if(window.__fistL)window.__fistL.visible=false;
 
   const eq=P.equipped && P.equipped.weapon;
   const weaponType=type || (eq && eq.wtype) || P.weapon || 'greatsword';
@@ -2342,6 +2393,8 @@ function equipWeapon(type){
     }
   }
 
+  if(window.__fistR){ window.__fistR.visible=!!weapon; if(weapon)__placeFist(window.__fistR, weapon); }
+
   // الخناجر سلاح مزدوج
   if(weaponType==='daggers' && armL2){
     weapon2=makeWeapon('dagger',P.color,scale,glow,eq,-1);
@@ -2349,6 +2402,7 @@ function equipWeapon(type){
     if(weapon2){
       weapon2.position.set(-0.12, -0.18, 0.28);
       weapon2.rotation.set(1.1, -0.55, -0.75);
+      if(window.__fistL){ window.__fistL.visible=true; __placeFist(window.__fistL, weapon2); }
       if(handL)handL.visible=(window.VIEW_MODE!=='tps');
     }
   }
@@ -3286,9 +3340,11 @@ function rzDeath(m){
  sfx(70,.35,'sine',.35);noiseBurst(.3,.4)}
 // حركة اليد واحتكاك الخطوات
 function handSway(moving,dt){
+ if(window.__fistR&&window.__fistR.visible&&weapon)__placeFist(window.__fistR,weapon);
+ if(window.__fistL&&window.__fistL.visible&&weapon2)__placeFist(window.__fistL,weapon2);
  const hd=armR&&armR.parent;if(hd&&hd.position){const tt=performance.now()*.006;HSW+=((moving?1:0)-HSW)*Math.min(1,dt*6);
-  hd.position.x=.55+Math.sin(tt)*.03*HSW;hd.position.y=-.65-Math.abs(Math.sin(tt))*.045*HSW+Math.sin(performance.now()*.0015)*.006;
-  const hl=armL2&&armL2.parent;if(hl&&hl.visible){hl.position.x=-.55-Math.sin(tt+1.6)*.03*HSW;hl.position.y=-.65-Math.abs(Math.sin(tt+1.6))*.045*HSW+Math.sin(performance.now()*.0015+1)*.006}}
+  hd.position.x=.55+Math.sin(tt)*.03*HSW;hd.position.y=-.54-Math.abs(Math.sin(tt))*.045*HSW+Math.sin(performance.now()*.0015)*.006;
+  const hl=armL2&&armL2.parent;if(hl&&hl.visible){hl.position.x=-.55-Math.sin(tt+1.6)*.03*HSW;hl.position.y=-.54-Math.abs(Math.sin(tt+1.6))*.045*HSW+Math.sin(performance.now()*.0015+1)*.006}}
  if(moving&&dashT<=0){stepAcc+=dt*(8+P.techLv[2]*.4)*(1+bv('spd'));if(stepAcc>2.3){stepAcc=0;footstep()}}else stepAcc=Math.min(stepAcc,1.2)}
 function footstep(){try{
   const inCity=typeof inAnyCity==='function'&&inAnyCity();
@@ -3776,11 +3832,11 @@ try{buildAllDungeons()}catch(e){console.error('dungeons',e);log('تحذير: ب�
 window.VIEW_MODE=(P&&P.viewMode==='tps')?'tps':'fps';
 window.FPS_HANDS=null;
 scene.add(camera3);
-const hand=new THREE.Group();hand.position.set(.44,-.78,-1.05);hand.rotation.set(-.42,0,-.18);hand.scale.set(.3,.3,-.3);camera3.add(hand);
+const hand=new THREE.Group();hand.position.set(.44,-.78,-.95);hand.rotation.set(-.42,0,-.18);hand.scale.set(.3,.3,-.3);camera3.add(hand);
 armR=new THREE.Group();hand.add(armR);
-const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,1.3,8),new THREE.MeshStandardMaterial({color:P.color,roughness:.7}));sleeve.position.y=-.6;armR.add(sleeve);
-armR.add(new THREE.Mesh(new THREE.SphereGeometry(.2,10,10),new THREE.MeshStandardMaterial({color:0xffd9b3,roughness:.6})));
-{const hl=new THREE.Group();hl.position.set(-.44,-.78,-1.05);hl.rotation.set(-.42,0,.18);hl.scale.set(.3,.3,-.3);camera3.add(hl);handL=hl;armL2=new THREE.Group();hl.add(armL2);const sl=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,1.3,8),new THREE.MeshStandardMaterial({color:P.color,roughness:.7}));sl.position.y=-.6;armL2.add(sl);armL2.add(new THREE.Mesh(new THREE.SphereGeometry(.2,10,10),new THREE.MeshStandardMaterial({color:0xffd9b3,roughness:.6})));hl.visible=false}
+const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.15,.21,1.0,8),new THREE.MeshStandardMaterial({color:P.color,roughness:.7}));sleeve.position.set(0,-.85,.05);sleeve.rotation.x=.18;armR.add(sleeve);
+const fistR=__mkHand(1);fistR.scale.setScalar(.58);fistR.visible=false;camera3.add(fistR);window.__fistR=fistR;
+{const hl=new THREE.Group();hl.position.set(-.44,-.78,-.95);hl.rotation.set(-.42,0,.18);hl.scale.set(.3,.3,-.3);camera3.add(hl);handL=hl;armL2=new THREE.Group();hl.add(armL2);const sl=new THREE.Mesh(new THREE.CylinderGeometry(.15,.21,1.0,8),new THREE.MeshStandardMaterial({color:P.color,roughness:.7}));sl.position.set(0,-.85,.05);sl.rotation.x=.18;armL2.add(sl);const fistL=__mkHand(-1);fistL.scale.setScalar(.58);fistL.visible=false;camera3.add(fistL);window.__fistL=fistL;hl.visible=false}
 window.FPS_HANDS=hand;
 window.FPS_HAND_L=handL;
 weapon=null;weapon2=null;equipWeapon(P.weapon);
