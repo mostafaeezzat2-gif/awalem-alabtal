@@ -10066,7 +10066,7 @@ window.__guildCountry={panel:panel,state:function(){return {x:G.x,z:G.z,owned:G.
 /* ===== v126: السلاح ما يعديش في الحيطة في منظور الشخص الأول ===== */
 (function(){
 if(window.__v126)return;window.__v126=1;
-var ray=null,dir=null,dirv=null,tmpv=null;
+var ray=null,dir=null,dirv=null,tmpv=null,tmpv2=null;
 var lastCheck=0,lastDist=99;
 var O=window.OCCLUSION={dist:99,z:-0.95,hidden:false};
 window.__occEnabled=true;
@@ -10104,9 +10104,9 @@ function check(){
         var tmin=-1e9,tmax=1e9,ok=true;
         var axes=[[cx-hx,cx+hx,org.x,dirv.x],[cy-hy,cy+hy,org.y,dirv.y],[cz-hz,cz+hz,org.z,dirv.z]];
         for(var a=0;a<3;a++){
-          var lo=axes[a][0],hi=axes[a][1],oo=axes[a][2],dd=axes[a][3];
-          if(Math.abs(dd)<1e-6){if(oo<lo||oo>hi){ok=false;break}continue}
-          var t1=(lo-oo)/dd,t2=(hi-oo)/dd;
+          var lo2=axes[a][0],hi=axes[a][1],oo=axes[a][2],dd=axes[a][3];
+          if(Math.abs(dd)<1e-6){if(oo<lo2||oo>hi){ok=false;break}continue}
+          var t1=(lo2-oo)/dd,t2=(hi-oo)/dd;
           if(t1>t2){var tt=t1;t1=t2;t2=tt}
           if(t1>tmin)tmin=t1;
           if(t2<tmax)tmax=t2;
@@ -10115,8 +10115,7 @@ function check(){
         if(!ok)continue;
         if(tmax<0||tmin>2.2)continue;
         if(tmin<0.12)continue;
-        var dd2=tmin;
-        if(dd2<dmin){dmin=dd2;O.hit=(o.name||o.type||'mesh')+' t'+Math.round(dd2*100)/100}
+        if(tmin<dmin){dmin=tmin;O.hit=(o.name||o.type||'mesh')+' t'+Math.round(tmin*100)/100}
       }catch(err){}
     }
     lastDist=dmin;O.dist=Math.round(dmin*100)/100;
@@ -10350,6 +10349,134 @@ function wrap(){
 }
 setInterval(wrap,600);
 window.__regSafe=wrap;
+})();
+
+
+/* ===== v131: طبقة Firebase (كونفيج مؤقت) + مسار الهدية ===== */
+(function(){
+if(window.__v131)return;window.__v131=1;
+window.FIREBASE_CONFIG={apiKey:'',authDomain:'',databaseURL:'',projectId:'',appId:''};
+var FB=window.FB={ready:false,uid:null,token:null,room:null,peers:{},giftLock:0,lastGiftAt:0,applied:{},err:null};
+function cfg(){var c=window.FIREBASE_CONFIG;return (c&&c.databaseURL&&c.apiKey)?c:null}
+function authUrl(){var c=cfg();return 'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+encodeURIComponent(c.apiKey)}
+function dbUrl(path){var c=cfg();var base=c.databaseURL.replace(/\/$/,'');return base+'/'+path+'.json?auth='+encodeURIComponent(FB.token)}
+function signIn(){
+  var c=cfg();if(!c){FB.err='no-config';return Promise.resolve(false)}
+  return fetch(authUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})})
+    .then(function(r){return r.json()})
+    .then(function(d){if(!d||!d.idToken){FB.err='auth-failed';return false}FB.token=d.idToken;FB.uid=d.localId;FB.ready=true;return true})
+    .catch(function(e){FB.err='auth-error:'+(e&&e.message||e);return false});
+}
+function put(path,obj){
+  if(!FB.ready)return Promise.resolve(false);
+  return fetch(dbUrl(path),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)})
+    .then(function(r){return r.ok}).catch(function(){return false});
+}
+var lastPos={x:null,z:null},lastSend=0;
+function presenceLoop(){
+  try{
+    if(!FB.ready||!FB.room||typeof player==='undefined'||!player)return;
+    var now=Date.now();
+    if(now-lastSend<100)return;
+    var x=Math.round(player.position.x*100)/100,z=Math.round(player.position.z*100)/100;
+    if(lastPos.x===x&&lastPos.z===z)return;
+    lastSend=now;lastPos={x:x,z:z};
+    put('rooms/'+FB.room+'/players/'+FB.uid,{n:(P&&P.name)||'لاعب',cn:(P&&P.cn)||'',lv:(P&&P.lv)||1,x:x,z:z,g:Math.floor((P&&P.gold)||0),t:now});
+  }catch(e){FB.err='presence:'+(e&&e.message||e)}
+}
+setInterval(presenceLoop,100);
+var es=null;
+function watchPeers(){
+  try{
+    if(!FB.ready||!FB.room||es)return;
+    es=new EventSource(dbUrl('rooms/'+FB.room+'/players'));
+    es.addEventListener('put',function(ev){
+      try{
+        var d=JSON.parse(ev.data);
+        var p=(d.path||'').split('/').filter(Boolean);
+        var uid=p&&p[0];
+        if(!uid||uid===FB.uid)return;
+        var v=d.data||{};
+        FB.peers[uid]={n:v.n||'لاعب',cn:v.cn||'',lv:v.lv||1,x:v.x||0,z:v.z||0,g:v.g||0,t:v.t||0};
+        try{if(window.__fbPeerUpdate)window.__fbPeerUpdate(uid,FB.peers[uid])}catch(e){}
+      }catch(e){}
+    });
+    es.onerror=function(){try{es.close()}catch(e){};es=null;setTimeout(watchPeers,3000)};
+  }catch(e){FB.err='sse:'+(e&&e.message||e)}
+}
+function sendGift(toUid,kind,payload){
+  try{
+    if(!FB.ready||!FB.room)return Promise.resolve('not-ready');
+    if(!toUid||toUid===FB.uid)return Promise.resolve('self');
+    var now=Date.now();
+    if(now-FB.lastGiftAt<10000)return Promise.resolve('too-soon');
+    if(FB.giftLock&&now<FB.giftLock)return Promise.resolve('busy');
+    var g=null;
+    if(kind==='gold'){
+      var amt=Math.floor((payload&&payload.amount)||0);
+      if(!(amt>0)||amt>100000)return Promise.resolve('bad-amount');
+      if(amt>((P&&P.gold)||0))return Promise.resolve('no-funds');
+      P.gold-=amt;
+      g={from:FB.uid,kind:'gold',amount:amt,id:'G'+now};
+    } else if(kind==='weapon'){
+      var it=payload&&payload.item;
+      if(!it||!it.n)return Promise.resolve('bad-item');
+      var inv=P.inventory||[],idx=-1;
+      for(var i=0;i<inv.length;i++){if(inv[i]===it||(inv[i]&&it&&inv[i].uid&&inv[i].uid===it.uid)){idx=i;break}}
+      if(idx<0)return Promise.resolve('no-item');
+      inv.splice(idx,1);
+      g={from:FB.uid,kind:'weapon',item:it,id:'G'+now};
+    } else return Promise.resolve('bad-kind');
+    FB.giftLock=now+30000;FB.lastGiftAt=now;
+    try{hud&&hud();save&&save()}catch(e){}
+    return put('rooms/'+FB.room+'/players/'+FB.uid,{n:(P&&P.name)||'لاعب',x:Math.round(player.position.x*100)/100,z:Math.round(player.position.z*100)/100,g:Math.floor(P.gold||0),t:now})
+      .then(function(){return put('rooms/'+FB.room+'/gifts/'+toUid+'/'+g.id,g)})
+      .then(function(ok){FB.giftLock=0;return ok?'sent':'write-failed'});
+  }catch(e){return Promise.resolve('error:'+(e&&e.message||e))}
+}
+function applyGift(giftId,g){
+  try{
+    if(!g||!g.id)return;
+    if(FB.applied[giftId])return;
+    if(g.from===FB.uid)return;
+    if(g.acked===true)return;
+    if(g.kind==='gold'){
+      var amt=Math.floor(g.amount||0);
+      if(!(amt>0)||amt>100000)return;
+      P.gold=(P.gold||0)+amt;
+    } else if(g.kind==='weapon'){
+      if(!g.item||!g.item.n)return;
+      P.inventory=P.inventory||[];P.inventory.push(g.item);
+    } else return;
+    FB.applied[giftId]=1;
+    try{hud&&hud();save&&save();log('وصلتك هدية من صاحبك')}catch(e){}
+    put('rooms/'+FB.room+'/players/'+FB.uid,{n:(P&&P.name)||'لاعب',x:Math.round(player.position.x*100)/100,z:Math.round(player.position.z*100)/100,g:Math.floor(P.gold||0),t:Date.now()});
+    put('rooms/'+FB.room+'/gifts/'+FB.uid+'/'+giftId+'/acked',true);
+  }catch(e){FB.err='apply:'+(e&&e.message||e)}
+}
+var ges=null;
+function watchGifts(){
+  try{
+    if(!FB.ready||!FB.room||ges)return;
+    ges=new EventSource(dbUrl('rooms/'+FB.room+'/gifts/'+FB.uid));
+    ges.addEventListener('put',function(ev){
+      try{
+        var d=JSON.parse(ev.data);
+        var parts=(d.path||'').split('/').filter(Boolean);
+        var gid=parts[0];
+        if(!gid)return;
+        if(parts.length===1&&d.data&&d.data.id)applyGift(gid,d.data);
+      }catch(e){}
+    });
+    ges.onerror=function(){try{ges.close()}catch(e){};ges=null;setTimeout(watchGifts,3000)};
+  }catch(e){FB.err='gsse:'+(e&&e.message||e)}
+}
+function enterRoom(code){
+  FB.room=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
+  if(!FB.room)return Promise.resolve('no-code');
+  return signIn().then(function(ok){if(!ok)return 'auth-failed';watchPeers();watchGifts();return 'ok'});
+}
+window.__fb={enter:enterRoom,state:function(){return {ready:FB.ready,uid:FB.uid,room:FB.room,peers:Object.keys(FB.peers).length,err:FB.err}},gift:sendGift,config:function(c){window.FIREBASE_CONFIG=c||window.FIREBASE_CONFIG}};
 })();
 
 </script>
