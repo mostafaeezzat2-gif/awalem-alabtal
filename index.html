@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v107</title>
+<title>عوالم الأبطال 3D — v108</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v107 — لوحة إعلانات الكهف على حيطة البوابة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v108 — المزرعة: أرض من الدولة وزرع وحصاد وحراس</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -8145,6 +8145,101 @@ function buildBoards(){
   },700);
 })();
 window.__boardsCount=function(){return window.__v107boards||0};
+})();
+
+
+/* ===== v108: المزرعة — أرض مستأجرة من الدولة ===== */
+(function(){
+if(window.__v108)return;window.__v108=1;
+var F=window.FARM={rented:false,plantedAt:0,ripe:false,guards:0,x:0,z:0,harvests:0};
+var RENT=200,SEED=50,GUARD=100,GROW=60000;
+var crops=[];
+function mat(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:(r==null?.9:r),metalness:(m==null?0:m),flatShading:true})}
+function build(){
+  try{
+    if(typeof CITIES==='undefined'||typeof scene==='undefined'||!scene.add)return false;
+    if(window.__v108built)return true;
+    var c=CITIES[0];
+    var fx=c.x+c.gx*(c.r+48), fz=c.z+c.gz*(c.r+48);
+    F.x=fx;F.z=fz;
+    var g=new THREE.Group();g.position.set(fx,0,fz);scene.add(g);
+    var fence=mat(0x6b4a2f);
+    [[0,-10],[0,10]].forEach(function(p){var m=new THREE.Mesh(new THREE.BoxGeometry(20,1.4,.25),fence);m.position.set(p[0],.7,p[1]);g.add(m)});
+    [[-10,0],[10,0]].forEach(function(p){var m=new THREE.Mesh(new THREE.BoxGeometry(.25,1.4,20),fence);m.position.set(p[0],.7,p[1]);g.add(m)});
+    var soil=new THREE.Mesh(new THREE.BoxGeometry(19,.12,19),mat(0x5a3f24,.95,0));soil.position.y=.06;soil.receiveShadow=true;g.add(soil);
+    var house=new THREE.Mesh(new THREE.BoxGeometry(6,3.4,5),mat(0xc9b189,.9,0));house.position.set(-6,1.7,-7);g.add(house);
+    var roof=new THREE.Mesh(new THREE.ConeGeometry(5,2.2,4),mat(0x8b3a2a,.9,0));roof.position.set(-6,4.4,-7);roof.rotation.y=Math.PI/4;g.add(roof);
+    for(var i=0;i<5;i++){
+      var row=new THREE.Group();row.position.set(0,0,-6+i*3);g.add(row);
+      crops.push(row);
+      for(var j=0;j<7;j++){
+        var p=new THREE.Mesh(new THREE.ConeGeometry(.28,.8,5),mat(0x4a8a3a,.9,0));
+        p.position.set(-7+j*2.3,.45,0);p.visible=false;row.add(p);
+      }
+    }
+    var trunk=mat(0x4a3520),leaf=mat(0x1f4a22);
+    for(var k=0;k<46;k++){
+      var a=(k/46)*Math.PI*2+Math.random()*.12;
+      var rr=17+Math.random()*9;
+      var tx=fx+Math.cos(a)*rr, tz=fz+Math.sin(a)*rr;
+      var tr=new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,3.2,6),trunk);tr.position.set(tx,1.6,tz);scene.add(tr);
+      var lf=new THREE.Mesh(new THREE.ConeGeometry(1.9,4.6,7),leaf);lf.position.set(tx,4.6,tz);scene.add(lf);
+      var lf2=new THREE.Mesh(new THREE.ConeGeometry(1.4,3.2,7),leaf);lf2.position.set(tx,6.2,tz);scene.add(lf2);
+    }
+    var n=null;
+    try{n=makeNPC('human',0x8a6a3a,'satchel')}catch(e){}
+    if(n){n.position.set(fx+2,0,fz+8);n.rotation.y=Math.PI;scene.add(n);npcs.push(n);
+      try{var lb=labelSprite('مزرعة الدولة','#a9e34b');lb.scale.set(6,1.1,1);lb.position.y=2.9;n.add(lb)}catch(e){}}
+    window.__v108built=1;
+    try{log('🌾 المزرعة جاهزة — اخرج من بوابة المدينة وامشي 48 متر')}catch(e){}
+    return true;
+  }catch(e){window.__v108err=String(e&&e.message||e);return false}
+}
+(function(){var n=0;var t=setInterval(function(){n++;if(build()||n>60)clearInterval(t)},700)})();
+function refreshCrops(){
+  var stage=F.plantedAt?((Date.now()-F.plantedAt>=GROW)?2:1):0;
+  F.ripe=(stage===2);
+  crops.forEach(function(row){row.children.forEach(function(p){p.visible=stage>0;p.material=mat(stage===2?0xd8b13a:0x4a8a3a,.9,0);p.scale.setScalar(stage===2?1.25:1)})});
+}
+setInterval(refreshCrops,1500);
+function panel(){
+  try{
+    var t=document.getElementById('shopTitle');if(t)t.textContent='المزرعة';
+    var l=document.getElementById('shopList');if(!l)return;
+    l.innerHTML='';
+    var h=document.createElement('div');h.className='row';
+    h.innerHTML='<b>ذهبك</b><span>'+P.gold+'</span>';
+    l.appendChild(h);
+    var st=document.createElement('div');st.className='row';
+    var stage=!F.plantedAt?'أرض فاضية':(F.ripe?'زرع جاهز للحصاد':'زرع بينمو ('+Math.max(0,Math.ceil((GROW-(Date.now()-F.plantedAt))/1000))+' ثانية)');
+    st.innerHTML='<b>حالة الأرض</b><span>'+(F.rented?'مستأجرة من الدولة':'مش مستأجرة')+' | '+stage+' | حراس: '+F.guards+' | حصاد: '+F.harvests+'</span>';
+    l.appendChild(st);
+    function btn(txt,cost,fn,dis){
+      var b=document.createElement('button');b.className='actBtn';b.style.margin='6px 0';
+      b.textContent=txt+(cost?' — '+cost+' ذهب':'');b.disabled=!!dis;
+      b.onclick=function(){if(dis)return;if(cost&&P.gold<cost)return log('ذهب غير كافٍ');if(cost)P.gold-=cost;fn();refreshCrops();panel()};
+      l.appendChild(b);
+    }
+    btn(F.rented?'الأرض مستأجرة':'استأجر الأرض من الدولة',RENT,function(){F.rented=true;log('🌾 استأجرت الأرض — ازرع وابدأ')},F.rented);
+    btn('ازرع',SEED,function(){F.plantedAt=Date.now();log('🌱 زرعت — الزرع بينمو في دقيقة')},!F.rented||!!F.plantedAt);
+    btn('احصد',0,function(){if(!F.ripe)return log('الزرع لسه بينمو');var g=120+Math.floor(Math.random()*60);P.gold+=g;F.harvests++;F.plantedAt=0;log('🧺 حصدت المحصول: +'+g+' ذهب')},!F.ripe);
+    btn('استأجر حارس',GUARD,function(){F.guards++;log('🛡️ استأجرت حارس للمزرعة (المجموع '+F.guards+')')});
+    togglePanel('shop');
+  }catch(e){console.warn('farm panel',e)}
+}
+setInterval(function(){
+  try{
+    if(typeof player==='undefined'||!player)return;
+    var d=Math.hypot(player.position.x-F.x,player.position.z-F.z);
+    var b=document.getElementById('farmBtn');
+    if(d<26&&!b){b=document.createElement('button');b.id='farmBtn';b.textContent='المزرعة';
+      b.style.cssText='position:fixed;left:6px;top:232px;z-index:13;width:auto;padding:6px 9px;border-radius:10px;border:1px solid #3a4a7a;background:rgba(20,28,51,.92);color:#a9e34b;font:11px Tahoma;display:inline-block';
+      b.onclick=function(){panel()};document.body.appendChild(b)}
+    else if(d>=26&&b){b.remove()}
+  }catch(e){}
+},900);
+window.__farm=function(){return {rented:F.rented,ripe:F.ripe,guards:F.guards,harvests:F.harvests,x:F.x,z:F.z}};
+window.__farmPanel=panel;
 })();
 
 </script>
