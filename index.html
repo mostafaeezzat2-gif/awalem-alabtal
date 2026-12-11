@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v103</title>
+<title>عوالم الأبطال 3D — v105</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v103 — نقابات المهن السبع برتبها ومهامها</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v105 — شبكة طرق تصل كل مدينة بالمدينة الرئيسية</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -7203,12 +7203,9 @@ function hud(){
 function bumpRaw(type,n){var q=st();if(!q)return;q.cnt[type]=(q.cnt[type]||0)+(n||1);hud()}
 try{
   var _bump=window.__bumpQuest;
-  var __lastKill=0;
   window.__bumpQuest=function(t){
-    try{
-      if(t==='kill'){var __n=Date.now();if(__n-__lastKill<80)return;__lastKill=__n}
-    }catch(e){}
     try{if(t==='kill'||t==='collect'||t==='talk'||t==='reach'||t==='sell'||t==='craft'||t==='potion')bumpRaw(t,1)}catch(e){}
+    if(t==='kill')return;
     if(_bump)return _bump.apply(this,arguments)
   };
 }catch(e){}
@@ -7557,6 +7554,519 @@ try{
     return _pf.apply(this,arguments);
   };
 }catch(e){console.warn('v101 profOf',e)}
+})();
+
+/* ===== v104: متجر أطقم الأبطال — دروع بدرجات ومقاسات على الجسم ===== */
+(function(){
+if(window.__v104)return;window.__v104=1;
+var V=window.V95=window.V95||{};
+if(!V.THEME){
+  V.FULL={assassin:'سيد الظل',mage_fire:'سيد النار',mage_water:'سيد الماء',mage_wind:'سيد الرياح',mage_earth:'سيد الأرض',mage_light:'سيد البرق',archer:'رامي السهام',swordsman:'فارس السيف',blacksmith:'حداد الحرب',bandit:'اللص',paladin:'فارس النور',necromancer:'سيد الظلام',monk:'الراهب',berserker:'البربري',healer:'المعالج',summoner:'سيد الأرواح',ninja:'النينجا',bard:'الباردي',dragonknight:'فارس التنين'};
+  V.THEME={assassin:'الظل',mage_fire:'النار',mage_water:'الماء',mage_wind:'الرياح',mage_earth:'الأرض',mage_light:'البرق',archer:'الصياد',swordsman:'الفارس',blacksmith:'الحداد',bandit:'اللص',paladin:'النور',necromancer:'الظلام',monk:'الراهب',berserker:'البربري',healer:'المعالج',summoner:'الأرواح',ninja:'النينجا',bard:'الباردي',dragonknight:'التنين'};
+  V.STYLE={assassin:'light',bandit:'light',ninja:'light',archer:'light',bard:'light',swordsman:'plate',paladin:'plate',berserker:'plate',dragonknight:'plate',blacksmith:'plate',mage_fire:'cloth',mage_water:'cloth',mage_wind:'cloth',mage_earth:'cloth',mage_light:'cloth',necromancer:'cloth',summoner:'cloth',healer:'cloth',monk:'cloth'};
+  V.WNAME={assassin:'خنجر الظل',mage_fire:'عصا النار',mage_water:'عصا الماء',mage_wind:'عصا الرياح',mage_earth:'عصا الأرض',mage_light:'عصا البرق',archer:'قوس الصياد',swordsman:'سيف الفارس',blacksmith:'مطرقة الحداد',bandit:'خنجر اللص',paladin:'سيف النور',necromancer:'عصا الظلام',monk:'عصا الراهب',berserker:'سيف البربري',healer:'صولجان المعالج',summoner:'عصا الأرواح',ninja:'سيف النينجا',bard:'قوس البارادي',dragonknight:'سيف التنين'};
+}
+function M(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:(r==null?.6:r),metalness:(m==null?.35:m),flatShading:true})}
+function bodyFit(){
+  try{var r=(P&&P.race)||'human';return ({human:1,elf:.94,dwarf:.82,orc:1.1,undead:.96,beastkin:1.04})[r]||1}catch(e){return 1}
+}
+var TIERS=[{k:1,n:'خفيف',dm:1,pm:1},{k:2,n:'متوسط',dm:1.9,pm:2.6},{k:3,n:'ثقيل',dm:3.2,pm:6.5}];
+var SLOTS=['helmet','chest','pauldrons','gloves','belt','boots'];
+var WORD={light:{helmet:'قبعة',chest:'صدرية',pauldrons:'كتفيات جلدية',gloves:'قفازات',belt:'حزام',boots:'خف'},
+ plate:{helmet:'خوذة',chest:'درع صدر',pauldrons:'كتفيات فولاذية',gloves:'جوانات',belt:'حزام',boots:'خف حديدي'},
+ cloth:{helmet:'قلنسوة',chest:'رداء',pauldrons:'كتفيات',gloves:'قفازات',belt:'وشاح',boots:'خف'}};
+var BASE={helmet:[150,8],chest:[300,17],pauldrons:[200,9],gloves:[140,3],belt:[120,5],boots:[130,6]};
+function setOf(cls,tier){
+  var st=V.STYLE[cls]||'light',w=WORD[st],th=V.THEME[cls]||'البطل',t=TIERS[tier-1],out=[];
+  SLOTS.forEach(function(sl){
+    var b=BASE[sl];
+    out.push({n:w[sl]+' '+th+' — '+t.n,slot:sl,type:'armor',def:Math.round(b[1]*t.dm),atk:sl==='gloves'?Math.round(5*t.dm):0,
+      cost:Math.round(b[0]*t.pm),quality:tier===3?'أسطوري':tier===2?'ممتاز':'جيد',cls:cls,tier:tier});
+  });
+  out.push({n:(V.WNAME[cls]||'سلاح')+' — '+t.n,type:'weapon',wtype:((typeof CLASSES!=='undefined'&&CLASSES[cls]&&CLASSES[cls].weapon)||'greatsword'),
+    atk:Math.round(16*t.dm),cost:Math.round(360*t.pm),quality:tier===3?'أسطوري':tier===2?'ممتاز':'جيد',cls:cls,tier:tier});
+  return out;
+}
+V.setOf=setOf;V.TIERS=TIERS;V.bodyFit=bodyFit;
+V.stock={};V.RESTOCK=8*60*1000;
+function sKey(cls,tier,slot){return cls+'|'+tier+'|'+slot}
+function stockOf(cls,tier,slot){
+  var k=sKey(cls,tier,slot),now=Date.now(),st=V.stock[k];
+  if(!st||now>=st.t){V.stock[k]={n:2,t:now+V.RESTOCK};return 2}
+  return st.n;
+}
+function takeStock(cls,tier,slot){
+  var k=sKey(cls,tier,slot),now=Date.now(),st=V.stock[k];
+  if(!st||now>=st.t)st=V.stock[k]={n:2,t:now+V.RESTOCK};
+  if(st.n<=0)return false;
+  st.n--;return true;
+}
+function restockMin(cls,tier,slot){var st=V.stock[sKey(cls,tier,slot)];return st?Math.max(0,Math.ceil((st.t-Date.now())/60000)):0}
+function equippedDef(slot){try{var pc=P.equipped.pieces;return pc&&pc[slot]?(pc[slot].def||0):0}catch(e){return 0}}
+function buy(it){
+  var slot=it.type==='weapon'?'weapon':it.slot;
+  if(!takeStock(it.cls,it.tier,slot))return log('المخزون خلص — يرجع بعد '+restockMin(it.cls,it.tier,slot)+' دقيقة');
+  if(P.gold<it.cost)return log('ذهب غير كافٍ — تحتاج '+it.cost+' ذهب');
+  var c=JSON.parse(JSON.stringify(it));c.uid=uid();
+  P.gold-=c.cost;
+  if(c.type==='weapon'){P.equipped.weapon=c;equipWeapon(c.wtype)}
+  else{equipArmorPiece(c,c.slot)}
+  try{sfx(880,.12,'square',.12)}catch(e){}
+  log('🛒 اشتريت وجهّزت: '+c.n+' (+'+c.def+' دفاع)');
+  openShop(it.cls,it.tier);
+}
+function openShop(cls,tier){
+  try{
+    if(!P)return;
+    var cur=cls||window.__v104cls||'archer';window.__v104cls=cur;
+    var t=tier||window.__v104tier||1;window.__v104tier=t;
+    var title=document.getElementById('shopTitle');if(title)title.textContent='أطقم '+((V.FULL||{})[cur]||cur);
+    var list=document.getElementById('shopList');if(!list)return;
+    list.innerHTML='';
+    var head=document.createElement('div');head.className='row';
+    head.innerHTML='<b>ذهبك</b><span>'+P.gold+' | دفاعك الحالي: '+totalDef()+' | مقاس جسمك: ×'+bodyFit().toFixed(2)+'</span>';
+    list.appendChild(head);
+    var clsRow=document.createElement('div');clsRow.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin:4px 0';
+    Object.keys(V.THEME||{}).forEach(function(k){
+      var b=document.createElement('button');b.className='actBtn';
+      b.style.cssText='flex:1 1 30%;min-width:80px;font-size:10px;padding:4px'+(k===cur?';background:#ffd166;color:#111;border-color:#ffd166':';background:rgba(20,28,51,.9);color:#dfe7ff;border:1px solid #3a4a7a');
+      b.textContent=(V.FULL||{})[k]||k;
+      b.onclick=function(){openShop(k,t)};
+      clsRow.appendChild(b);
+    });
+    list.appendChild(clsRow);
+    var tRow=document.createElement('div');tRow.style.cssText='display:flex;gap:5px;margin:4px 0';
+    TIERS.forEach(function(tt){
+      var b=document.createElement('button');b.className='actBtn';
+      b.style.cssText='flex:1;padding:6px;font-size:11px'+(tt.k===t?';background:#ffd166;color:#111;border-color:#ffd166':';background:rgba(20,28,51,.9);color:#dfe7ff;border:1px solid #3a4a7a');
+      b.textContent=tt.n;b.onclick=function(){openShop(cur,tt.k)};
+      tRow.appendChild(b);
+    });
+    list.appendChild(tRow);
+    setOf(cur,t).forEach(function(it){
+      var slot=it.type==='weapon'?'weapon':it.slot;
+      var left=stockOf(cur,t,slot),have=equippedDef(it.slot);
+      var r=document.createElement('div');r.className='row';
+      var stat=it.type==='weapon'?('+'+it.atk+' هجوم'):('دفاع +'+it.def+(it.atk?' | هجوم +'+it.atk:'')+' (اللي عليك: +'+have+')');
+      r.innerHTML='<div><b>'+it.n+'</b><br><span>'+stat+' | '+it.quality+' | '+it.cost+' ذهب | متوفر: '+left+'</span></div>';
+      var b=document.createElement('button');b.className='buyBtn';
+      b.textContent=left>0?'شراء وتجهيز':'خلص';
+      b.onclick=function(){buy(it)};
+      r.appendChild(b);list.appendChild(r);
+    });
+    togglePanel('shop');
+  }catch(e){console.warn('v104 shop',e)}
+}
+window.__armourShop=openShop;window.__v104stock=stockOf;
+(function(){
+  var extra=[];
+  function clear(){try{extra.forEach(function(m){if(m&&m.parent)m.parent.remove(m)});extra=[]}catch(e){}}
+  try{
+    var _uav=updateArmorVisuals;
+    updateArmorVisuals=function(){
+      var r=_uav.apply(this,arguments);
+      try{
+        clear();
+        if(typeof player==='undefined'||!player||!P||!P.equipped||!P.equipped.pieces)return r;
+        var f=bodyFit(),pc=P.equipped.pieces;
+        if(pc.pauldrons){
+          [-1,1].forEach(function(sd){
+            var m=new THREE.Mesh(new THREE.SphereGeometry(.19*f,10,8,0,6.283,0,1.7),M(0xb8c0cc,.4,.6));
+            m.position.set(sd*.33*f,1.55*f,0);m.castShadow=true;player.add(m);extra.push(m);
+          });
+        }
+        if(pc.belt){
+          var b=new THREE.Mesh(new THREE.BoxGeometry(.62*f,.1*f,.36*f),M(0x6b4a2f,.85,.05));
+          b.position.set(0,1.05*f,0);player.add(b);extra.push(b);
+        }
+      }catch(e){}
+      return r;
+    };
+    window.updateArmorVisuals=updateArmorVisuals;
+  }catch(e){console.warn('v104 fit',e)}
+})();
+setTimeout(function(){
+  try{
+    if(document.getElementById('armourBtn'))return;
+    var b=document.createElement('button');
+    b.id='armourBtn';b.textContent='دروع';b.title='بائع الأطقم';
+    b.style.cssText='position:fixed;left:6px;top:196px;z-index:13;width:auto;max-width:96px;padding:6px 9px;border-radius:10px;border:1px solid #3a4a7a;background:rgba(20,28,51,.92);color:#ffd166;font:11px Tahoma;display:inline-block';
+    b.onclick=function(){openShop((P&&P.cls)||'archer',1)};
+    document.body.appendChild(b);
+    window.__v104btn=1;
+  }catch(e){window.__v104err=String(e&&e.message||e)}
+},3000);
+try{
+  var _om=openMerchant;
+  openMerchant=function(m){
+    if(m&&m.id==='sets'){openShop((P&&P.cls)||'archer',1);return}
+    return _om.apply(this,arguments);
+  };
+  window.openMerchant=openMerchant;
+}catch(e){}
+})();
+
+
+/* ===== v98: مجموعات مهارات منطقية لكل صنف حسب سلاحه ===== */
+(function(){
+if(window.__v98)return;window.__v98=1;
+var EL={fire:0xff6b35,water:0x4c8dff,wind:0x7ee787,earth:0xc98a4b,light:0xffe066,dark:0x845ef7};
+var FAM={
+ bow:function(){return [
+   {n:'سهم سريع',cost:0,cd:.45,fx:['proj',{mul:1.1,spd:46}],lock:0},
+   {n:'وابل السهام',cost:24,cd:5,fx:['proj',{mul:.7,n:5,wave:1,spd:40}],lock:3},
+   {n:'سهم خارق',cost:26,cd:7,fx:['proj',{mul:2.3,pierce:1,spd:62}],lock:8},
+   {n:'انسحاب وسهم',cost:20,cd:9,fx:['move',{dist:-8,jump:1,spd:.35}],lock:15}]},
+ staff:function(c){return [
+   {n:'شعاع العنصر',cost:0,cd:.5,fx:['proj',{mul:1.35,col:c,spd:40}],lock:0},
+   {n:'انفجار عنصري',cost:28,cd:5,fx:['area',{at:1,r:8,mul:1.5,col:c,burn:4}],lock:3},
+   {n:'درع العنصر',cost:24,cd:12,fx:['shield',{mul:.45,t:6}],lock:8},
+   {n:'استدعاء العنصر',cost:40,cd:16,fx:['summon',{mul:1.2,col:c}],lock:15}]},
+ sword:function(){return [
+   {n:'ضربة السيف',cost:0,cd:.4,fx:['melee',{mul:1.15,range:5}],lock:0},
+   {n:'دفع بالدرع',cost:18,cd:5,fx:['melee',{mul:1.3,range:4,kb:4,stun:.6}],lock:3},
+   {n:'صدّ ووقوف',cost:16,cd:10,fx:['shield',{mul:.4,t:5,thorns:1}],lock:8},
+   {n:'اندفاع الفارس',cost:26,cd:12,fx:['move',{dist:9,land:{mul:1.9},spd:.3}],lock:15}]},
+ dagger:function(){return [
+   {n:'طعنة من الخلف',cost:0,cd:.35,fx:['melee',{mul:1.05,range:4,exec:1}],lock:0},
+   {n:'اختفاء',cost:20,cd:10,fx:['buff',{stealth:1,t:5,spd:.25}],lock:3},
+   {n:'سم الشفرة',cost:18,cd:6,fx:['melee',{mul:1.2,range:4,burn:5}],lock:8},
+   {n:'انقضاض الظل',cost:28,cd:11,fx:['move',{dist:8,land:{mul:2.2},spd:.35}],lock:15}]},
+ hammer:function(){return [
+   {n:'ضربة المطرقة',cost:0,cd:.6,fx:['melee',{mul:1.4,range:4.5,kb:2}],lock:0},
+   {n:'طرق الأرض',cost:22,cd:6,fx:['area',{r:6,mul:1.3,stun:.8}],lock:3},
+   {n:'جلد الحديد',cost:18,cd:12,fx:['buff',{def:1,t:8}],lock:8},
+   {n:'حد السندان',cost:30,cd:14,fx:['melee',{mul:2.4,range:4.5,kb:6}],lock:15}]},
+ mace:function(){return [
+   {n:'ضربة الصولجان',cost:0,cd:.5,fx:['melee',{mul:1.2,range:4.5}],lock:0},
+   {n:'بركة النور',cost:22,cd:9,fx:['heal',{pct:.28}],lock:3},
+   {n:'درع الإيمان',cost:20,cd:11,fx:['shield',{mul:.5,t:6}],lock:8},
+   {n:'قضاء مقدس',cost:32,cd:14,fx:['area',{r:7,mul:1.6,col:0xffe066}],lock:15}]},
+ trade:function(){return [
+   {n:'صفقة رابحة',cost:10,cd:10,fx:['buff',{atk:.2,t:8}],lock:0},
+   {n:'نداء الحراس',cost:24,cd:14,fx:['summon',{mul:1.3}],lock:3},
+   {n:'خطوة سريعة',cost:12,cd:8,fx:['buff',{spd:.35,t:6}],lock:8},
+   {n:'صندوق الحماية',cost:18,cd:12,fx:['shield',{mul:.45,t:7}],lock:15}]}
+};
+function fam(k){
+  var w=(typeof CLASSES!=='undefined'&&CLASSES[k]&&CLASSES[k].weapon)||'greatsword';
+  if(w==='bow')return 'bow'; if(w==='staff')return 'staff';
+  if(w==='daggers')return 'dagger'; if(w==='hammer')return 'hammer';
+  return 'sword';
+}
+function elColor(k){
+  if(k==='mage_fire')return EL.fire; if(k==='mage_water')return EL.water; if(k==='mage_wind')return EL.wind;
+  if(k==='mage_earth')return EL.earth; if(k==='mage_light')return EL.light;
+  if(k==='necromancer'||k==='summoner')return EL.dark;
+  return EL.light;
+}
+function build(k){
+  var f=fam(k);
+  if(k==='healer'||k==='monk'||k==='paladin')return FAM.mace();
+  if(k==='blacksmith')return FAM.hammer();
+  if(k==='bard')return FAM.bow();
+  if(f==='staff')return FAM.staff(elColor(k));
+  if(f==='bow')return FAM.bow();
+  if(f==='dagger')return FAM.dagger();
+  if(f==='hammer')return FAM.hammer();
+  return FAM.sword();
+}
+var changed=[];
+try{
+  if(typeof CLASSES!=='undefined'){
+    window.__v98err=[];
+    Object.keys(CLASSES).forEach(function(k){try{CLASSES[k].skills=build(k);changed.push(k)}catch(e){window.__v98err.push(k+': '+e.message)}});
+  }
+}catch(e){console.warn('v98 classes',e)}
+try{
+  if(typeof PROF_SKILLS!=='undefined'){
+    PROF_SKILLS.warrior=FAM.sword();PROF_SKILLS.archer=FAM.bow();PROF_SKILLS.mage=FAM.staff(EL.fire);
+    PROF_SKILLS.healer=FAM.mace();PROF_SKILLS.rogue=FAM.dagger();PROF_SKILLS.merchant=FAM.trade();
+    window.PROF_SKILLS=PROF_SKILLS;
+  }
+}catch(e){console.warn('v98 profs',e)}
+var TAG={melee:'ضربة',proj:'مقذوف',area:'منطقة',shield:'درع',heal:'شفاء',buff:'تعزيز',move:'حركة',summon:'استدعاء'};
+function retag(){
+  try{
+    var b=document.getElementById('btns');if(!b||!P||!P.skills)return;
+    var kids=b.querySelectorAll('.cbtn');
+    for(var i=0;i<kids.length&&i<P.skills.length;i++){
+      var s=P.skills[i];if(!s||!s.fx)continue;
+      var small=kids[i].querySelector('small');
+      if(small&&small.getAttribute('data-tag')!=='1'){small.setAttribute('data-tag','1');small.innerHTML=(TAG[s.fx[0]]||'')+' | '+small.innerHTML}
+    }
+  }catch(e){}
+}
+setInterval(retag,1500);
+window.__v98changed=changed;
+})();
+
+
+/* ===== v98b: مهارات الصنف تفضل مهارات الصنف بعد البداية ===== */
+(function(){
+if(window.__v98b)return;window.__v98b=1;
+try{
+  var _eps=window.__ensureProfSkills;
+  if(_eps)window.__ensureProfSkills=function(){
+    try{ if(window.__startVia==='class'&&typeof CLASSES!=='undefined'&&P&&P.cls&&CLASSES[P.cls]){P.skills=CLASSES[P.cls].skills;return} }catch(e){}
+    return _eps.apply(this,arguments);
+  };
+}catch(e){}
+try{
+  document.addEventListener('click',function(e){
+    try{
+      var t=e.target;
+      while(t&&t!==document.body){
+        if(t.classList&&t.classList.contains('cls')){
+          if(t.parentNode&&t.parentNode.id==='classes')window.__startVia='class';
+          else if(t.parentNode&&t.parentNode.id==='profs')window.__startVia='prof';
+          break;
+        }
+        t=t.parentNode;
+      }
+    }catch(_){}
+  },true);
+}catch(e){}
+setInterval(function(){
+  try{
+    if(typeof P==='undefined'||!P||!P.skills)return;
+    var via=window.__startVia||'prof',want=null;
+    if(via==='class'&&P.cls&&typeof CLASSES!=='undefined'&&CLASSES[P.cls])want=CLASSES[P.cls].skills;
+    else{var pf=(window.profOf&&window.profOf(P))||P.prof;if(pf&&window.PROF_SKILLS&&window.PROF_SKILLS[pf])want=window.PROF_SKILLS[pf]}
+    if(want&&want!==P.skills){
+      P.skills=want;P.skillLv=[1,1,1,1];P.skillCd=[0,0,0,0];
+      try{buildSkillButtons()}catch(e){}
+      try{log('تم تحديث مهارات '+(via==='class'?'الصنف':'المهنة'))}catch(e){}
+    }
+  }catch(e){}
+},900);
+})();
+
+/* ===== v101: مهنة كل صنف — الحداد ليه مهنته ومهامه بمطرقته ===== */
+(function(){
+if(window.__v101)return;window.__v101=1;
+var MAP={archer:'archer',bard:'archer',mage_fire:'mage',mage_water:'mage',mage_wind:'mage',mage_earth:'mage',mage_light:'mage',necromancer:'mage',summoner:'mage',healer:'healer',monk:'healer',paladin:'healer',assassin:'rogue',bandit:'rogue',ninja:'rogue',swordsman:'warrior',berserker:'warrior',dragonknight:'warrior',blacksmith:'blacksmith'};
+try{
+  if(window.PROFESSIONS&&!PROFESSIONS.blacksmith){PROFESSIONS.blacksmith=Object.assign({},PROFESSIONS.warrior,{n:'الحداد'})}
+  try{ if(typeof PROF_LINE!=='undefined'&&!PROF_LINE.blacksmith){PROF_LINE.blacksmith=['اقتل 6 وحوش بمطرقتك','كلّم 2 من أهل المدينة عن الورشة','اجمع 3 قطع غنائم','نظّف 15 وحشًا من طريق المدينة','اوصل لمدينتين مختلفتين','اصطد 35 وحشًا بمطرقتك']} }catch(_){}
+  if(window.PROF_SKILLS&&!PROF_SKILLS.blacksmith&&typeof CLASSES!=='undefined'&&CLASSES.blacksmith){PROF_SKILLS.blacksmith=CLASSES.blacksmith.skills}
+}catch(e){console.warn('v101 data',e)}
+try{
+  var _pf=window.profOf;
+  window.profOf=function(p){
+    try{ if(window.__startVia==='class'&&p&&p.cls&&MAP[p.cls])return MAP[p.cls] }catch(e){}
+    return _pf.apply(this,arguments);
+  };
+}catch(e){console.warn('v101 profOf',e)}
+})();
+
+/* ===== v104: متجر أطقم الأبطال — دروع بدرجات ومقاسات على الجسم ===== */
+(function(){
+if(window.__v104)return;window.__v104=1;
+var V=window.V95=window.V95||{};
+function M(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:(r==null?.6:r),metalness:(m==null?.35:m),flatShading:true})}
+function bodyFit(){
+  try{var r=(P&&P.race)||'human';return ({human:1,elf:.94,dwarf:.82,orc:1.1,undead:.96,beastkin:1.04})[r]||1}catch(e){return 1}
+}
+var TIERS=[{k:1,n:'خفيف',dm:1,pm:1},{k:2,n:'متوسط',dm:1.9,pm:2.6},{k:3,n:'ثقيل',dm:3.2,pm:6.5}];
+var SLOTS=['helmet','chest','pauldrons','gloves','belt','boots'];
+var WORD={light:{helmet:'قبعة',chest:'صدرية',pauldrons:'كتفيات جلدية',gloves:'قفازات',belt:'حزام',boots:'خف'},
+ plate:{helmet:'خوذة',chest:'درع صدر',pauldrons:'كتفيات فولاذية',gloves:'جوانات',belt:'حزام',boots:'خف حديدي'},
+ cloth:{helmet:'قلنسوة',chest:'رداء',pauldrons:'كتفيات',gloves:'قفازات',belt:'وشاح',boots:'خف'}};
+var BASE={helmet:[150,8],chest:[300,17],pauldrons:[200,9],gloves:[140,3],belt:[120,5],boots:[130,6]};
+function setOf(cls,tier){
+  var st=V.STYLE[cls]||'light',w=WORD[st],th=V.THEME[cls]||'البطل',t=TIERS[tier-1],out=[];
+  SLOTS.forEach(function(sl){
+    var b=BASE[sl];
+    out.push({n:w[sl]+' '+th+' — '+t.n,slot:sl,type:'armor',def:Math.round(b[1]*t.dm),atk:sl==='gloves'?Math.round(5*t.dm):0,
+      cost:Math.round(b[0]*t.pm),quality:tier===3?'أسطوري':tier===2?'ممتاز':'جيد',cls:cls,tier:tier});
+  });
+  out.push({n:(V.WNAME[cls]||'سلاح')+' — '+t.n,type:'weapon',wtype:((typeof CLASSES!=='undefined'&&CLASSES[cls]&&CLASSES[cls].weapon)||'greatsword'),
+    atk:Math.round(16*t.dm),cost:Math.round(360*t.pm),quality:tier===3?'أسطوري':tier===2?'ممتاز':'جيد',cls:cls,tier:tier});
+  return out;
+}
+V.setOf=setOf;V.TIERS=TIERS;V.bodyFit=bodyFit;
+V.stock={};V.RESTOCK=8*60*1000;
+function sKey(cls,tier,slot){return cls+'|'+tier+'|'+slot}
+function stockOf(cls,tier,slot){
+  var k=sKey(cls,tier,slot),now=Date.now(),st=V.stock[k];
+  if(!st||now>=st.t){V.stock[k]={n:2,t:now+V.RESTOCK};return 2}
+  return st.n;
+}
+function takeStock(cls,tier,slot){
+  var k=sKey(cls,tier,slot),now=Date.now(),st=V.stock[k];
+  if(!st||now>=st.t)st=V.stock[k]={n:2,t:now+V.RESTOCK};
+  if(st.n<=0)return false;
+  st.n--;return true;
+}
+function restockMin(cls,tier,slot){var st=V.stock[sKey(cls,tier,slot)];return st?Math.max(0,Math.ceil((st.t-Date.now())/60000)):0}
+function equippedDef(slot){try{var pc=P.equipped.pieces;return pc&&pc[slot]?(pc[slot].def||0):0}catch(e){return 0}}
+function buy(it){
+  var slot=it.type==='weapon'?'weapon':it.slot;
+  if(!takeStock(it.cls,it.tier,slot))return log('المخزون خلص — يرجع بعد '+restockMin(it.cls,it.tier,slot)+' دقيقة');
+  if(P.gold<it.cost)return log('ذهب غير كافٍ — تحتاج '+it.cost+' ذهب');
+  var c=JSON.parse(JSON.stringify(it));c.uid=uid();
+  P.gold-=c.cost;
+  if(c.type==='weapon'){P.equipped.weapon=c;equipWeapon(c.wtype)}
+  else{equipArmorPiece(c,c.slot)}
+  try{sfx(880,.12,'square',.12)}catch(e){}
+  log('🛒 اشتريت وجهّزت: '+c.n+' (+'+c.def+' دفاع)');
+  openShop(it.cls,it.tier);
+}
+function openShop(cls,tier){
+  try{
+    if(!P)return;
+    var cur=cls||window.__v104cls||'archer';window.__v104cls=cur;
+    var t=tier||window.__v104tier||1;window.__v104tier=t;
+    var title=document.getElementById('shopTitle');if(title)title.textContent='أطقم '+((V.FULL||{})[cur]||cur);
+    var list=document.getElementById('shopList');if(!list)return;
+    list.innerHTML='';
+    var head=document.createElement('div');head.className='row';
+    head.innerHTML='<b>ذهبك</b><span>'+P.gold+' | دفاعك الحالي: '+totalDef()+' | مقاس جسمك: ×'+bodyFit().toFixed(2)+'</span>';
+    list.appendChild(head);
+    var clsRow=document.createElement('div');clsRow.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin:4px 0';
+    Object.keys(V.THEME||{}).forEach(function(k){
+      var b=document.createElement('button');b.className='actBtn';
+      b.style.cssText='flex:1 1 30%;min-width:80px;font-size:10px;padding:4px'+(k===cur?';background:#ffd166;color:#111':'');
+      b.textContent=(V.FULL||{})[k]||k;
+      b.onclick=function(){openShop(k,t)};
+      clsRow.appendChild(b);
+    });
+    list.appendChild(clsRow);
+    var tRow=document.createElement('div');tRow.style.cssText='display:flex;gap:5px;margin:4px 0';
+    TIERS.forEach(function(tt){
+      var b=document.createElement('button');b.className='actBtn';
+      b.style.cssText='flex:1;padding:6px;font-size:11px'+(tt.k===t?';background:#ffd166;color:#111':'');
+      b.textContent=tt.n;b.onclick=function(){openShop(cur,tt.k)};
+      tRow.appendChild(b);
+    });
+    list.appendChild(tRow);
+    setOf(cur,t).forEach(function(it){
+      var slot=it.type==='weapon'?'weapon':it.slot;
+      var left=stockOf(cur,t,slot),have=equippedDef(it.slot);
+      var r=document.createElement('div');r.className='row';
+      var stat=it.type==='weapon'?('+'+it.atk+' هجوم'):('دفاع +'+it.def+(it.atk?' | هجوم +'+it.atk:'')+' (اللي عليك: +'+have+')');
+      r.innerHTML='<div><b>'+it.n+'</b><br><span>'+stat+' | '+it.quality+' | '+it.cost+' ذهب | متوفر: '+left+'</span></div>';
+      var b=document.createElement('button');b.className='buyBtn';
+      b.textContent=left>0?'شراء وتجهيز':'خلص';
+      b.onclick=function(){buy(it)};
+      r.appendChild(b);list.appendChild(r);
+    });
+    togglePanel('shop');
+  }catch(e){console.warn('v104 shop',e)}
+}
+window.__armourShop=openShop;window.__v104stock=stockOf;
+(function(){
+  var extra=[];
+  function clear(){try{extra.forEach(function(m){if(m&&m.parent)m.parent.remove(m)});extra=[]}catch(e){}}
+  try{
+    var _uav=updateArmorVisuals;
+    updateArmorVisuals=function(){
+      var r=_uav.apply(this,arguments);
+      try{
+        clear();
+        if(typeof player==='undefined'||!player||!P||!P.equipped||!P.equipped.pieces)return r;
+        var f=bodyFit(),pc=P.equipped.pieces;
+        if(pc.pauldrons){
+          [-1,1].forEach(function(sd){
+            var m=new THREE.Mesh(new THREE.SphereGeometry(.19*f,10,8,0,6.283,0,1.7),M(0xb8c0cc,.4,.6));
+            m.position.set(sd*.33*f,1.55*f,0);m.castShadow=true;player.add(m);extra.push(m);
+          });
+        }
+        if(pc.belt){
+          var b=new THREE.Mesh(new THREE.BoxGeometry(.62*f,.1*f,.36*f),M(0x6b4a2f,.85,.05));
+          b.position.set(0,1.05*f,0);player.add(b);extra.push(b);
+        }
+      }catch(e){}
+      return r;
+    };
+    window.updateArmorVisuals=updateArmorVisuals;
+  }catch(e){console.warn('v104 fit',e)}
+})();
+setTimeout(function(){
+  try{
+    if(window.__v104npc)return;window.__v104npc=1;
+    var c0=CITIES[0];
+    var x=c0.x+18,z=c0.z+22;
+    var n=makeNPC('dwarf',0x556677,'greatsword');
+    n.position.set(x,0,z);n.rotation.y=Math.atan2(c0.x-x,c0.z-z);
+    try{var lb=labelSprite('بائع الأطقم','#9be7ff');lb.scale.set(6,1.1,1);lb.position.y=3;n.add(lb)}catch(e){}
+    scene.add(n);npcs.push(n);
+    MERCH.push({id:'sets',n:'بائع الأطقم',icon:'',x:x,z:z,race:'dwarf',cloth:0x556677,noNpc:1});
+    window.__v104merch=1;
+  }catch(e){window.__v104err=String(e&&e.message||e)}
+},3200);
+try{
+  var _om=openMerchant;
+  openMerchant=function(m){
+    if(m&&m.id==='sets'){openShop((P&&P.cls)||'archer',1);return}
+    return _om.apply(this,arguments);
+  };
+  window.openMerchant=openMerchant;
+}catch(e){}
+})();
+
+
+/* ===== v105: شبكة الطرق — كل مدينة متوصّلة بالمدينة الرئيسية ===== */
+(function(){
+if(window.__v105)return;window.__v105=1;
+var ROADS=[];
+function buildRoads(){
+  try{
+    if(typeof CITIES==='undefined'||CITIES.length<2)return;
+    var hub=CITIES[0];
+    var mat=new THREE.MeshStandardMaterial({color:0x8a7a5a,roughness:.95,metalness:0});
+    var edge=new THREE.MeshStandardMaterial({color:0x6b5c40,roughness:1});
+    var n=0;
+    for(var i=1;i<CITIES.length;i++){
+      var c=CITIES[i];
+      var dx=c.x-hub.x,dz=c.z-hub.z,len=Math.hypot(dx,dz);
+      if(len<20)continue;
+      var w=7,ang=Math.atan2(dx,dz);
+      var road=new THREE.Mesh(new THREE.BoxGeometry(w,0.12,len),mat);
+      road.position.set(hub.x+dx/2,0.07,hub.z+dz/2);
+      road.rotation.y=ang;road.receiveShadow=true;road.userData.road=1;
+      scene.add(road);ROADS.push(road);n++;
+      [-1,1].forEach(function(sd){
+        var e=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.16,len),edge);
+        e.position.set(hub.x+dx/2+Math.cos(ang)*sd*(w/2),0.08,hub.z+dz/2-Math.sin(ang)*sd*(w/2));
+        e.rotation.y=ang;scene.add(e);ROADS.push(e);
+      });
+    }
+    window.__roads=ROADS;window.__roadCount=n;
+    try{log('🛣️ شبكة الطرق: '+n+' طريق من المدينة الرئيسية لكل مدينة')}catch(e){}
+  }catch(e){window.__roadErr=String((e&&e.message)||e);console.warn('roads',e)}
+}
+(function(){
+  var tries=0;
+  var t=setInterval(function(){
+    tries++;
+    try{
+      if(typeof scene!=='undefined'&&scene&&scene.add&&typeof CITIES!=='undefined'&&CITIES.length>1){
+        buildRoads();
+        if(window.__roadCount){clearInterval(t)}
+      }
+    }catch(e){window.__roadErr=String((e&&e.message)||e)}
+    if(tries>40)clearInterval(t);
+  },800);
+})();
+function drawRoads(){
+  try{
+    var cv=document.getElementById('minimap');if(!cv||typeof CITIES==='undefined')return;
+    var ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;
+    var s=cv.width,px=player.position.x,pz=player.position.z,scale=s/220,hub=CITIES[0];
+    ctx.strokeStyle='rgba(220,190,120,.55)';ctx.lineWidth=1.2;
+    for(var i=1;i<CITIES.length;i++){
+      var c=CITIES[i];
+      ctx.beginPath();
+      ctx.moveTo((hub.x-px)*scale+s/2,(hub.z-pz)*scale+s/2);
+      ctx.lineTo((c.x-px)*scale+s/2,(c.z-pz)*scale+s/2);
+      ctx.stroke();
+    }
+  }catch(e){}
+}
+setInterval(drawRoads,700);
+window.__roadsCount=function(){try{return window.__roadCount||0}catch(e){return 0}};
 })();
 </script>
 </body>
