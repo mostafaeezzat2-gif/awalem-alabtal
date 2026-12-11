@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v95</title>
+<title>عوالم الأبطال 3D — v97</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v95 — دفتر مهام جديد + سلاح لكل مهنة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v97 — مهام ومكافآت مجهولة + رتب النقابة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -1784,7 +1784,7 @@ if($('dunNext'))$('dunNext').onclick=()=>nextDungeonFloor();
 if($('dunExit'))$('dunExit').onclick=()=>exitDungeon();
 if($('caveSign'))$('caveSign').onclick=()=>{const d=nearDungeon();if(d)enterDungeon(d)};
 $('cityBtn').onclick=()=>{const t=$('topBtns');t.style.display=t.style.display=='flex'?'none':'flex';log('قائمة المدينة')};
-log('مرحبًا يا '+P.name+'! (v95) دفتر مهام: قصة 30 خطوة + جانبية + متكررة + نهاية. اضغط 🎚️ للجودة و☰ للقائمة. تقدمك يُحفظ تلقائيًا.');
+log('مرحبًا يا '+P.name+'! (v97) مهام ومكافآت مجهولة + رتب النقابة من 5 لـ 0. اضغط 🎚️ للجودة و☰ للقائمة. تقدمك يُحفظ تلقائيًا.');
 requestAnimationFrame(animate);setInterval(save,5000);addEventListener('beforeunload',save)}
 function sellPrice(it){return it.type=='material'?(it.value||5):Math.max(1,Math.floor((it.cost||2)*.5))}
 function addInv(it){try{window.__bumpQuest&&window.__bumpQuest('collect')}catch(_){}const ex=it.type=='material'?P.inventory.find(i=>i.n==it.n&&i.type=='material'):null;if(ex)ex.qty=(ex.qty||1)+(it.qty||1);else P.inventory.push(it)}
@@ -6961,13 +6961,16 @@ function genProf(i){
     {n:'اختبار '+nm,d:'اقتل '+(c+10)+' وحشًا وأثبت نفسك',t:'kill',c:c+10,g:90*tier,xp:60*tier}];
   return tpl[i%4];
 }
+var RANKS={5:'مبتدئ',4:'حامل السلاح',3:'فارس النقابة',2:'قائد',1:'نقيب',0:'أسطورة النقابة'};
+function gRank(){try{var r=(P&&P.qv&&P.qv.rank!=null)?P.qv.rank:5;return Math.max(0,Math.min(5,r))}catch(e){return 5}}
+function gStep(){return 5-gRank()}
 function genGuild(i){
-  var has=!!(P&&P.guild&&P.guild.name),tier=1+Math.floor(i/2),c=15+tier*10;
+  var has=!!(P&&P.guild&&P.guild.name),step=gStep(),c=10+step*25+Math.floor(i/4)*5;
   var tpl=[
-    {n:'بناء مقر النقابة',d:'اشترِ أرضًا وابنِ مقر النقابة',t:'talk',c:1,g:200,xp:150},
-    {n:'حماية النقابة',d:'اقتل '+c+' وحشًا لحساب النقابة',t:'kill',c:c,g:120*tier,xp:80*tier},
-    {n:'خزينة النقابة',d:'اجمع '+(8+tier*4)+' مواد للنقابة',t:'collect',c:8+tier*4,g:110*tier,xp:75*tier},
-    {n:'اسم النقابة',d:'كلّم 3 من التجار باسم النقابة',t:'talk',c:3,g:100*tier,xp:70*tier}];
+    {n:'مقر النقابة — مستوى '+gRank(),d:'اشترِ أرضًا وابنِ مقر النقابة',t:'talk',c:1,g:200+step*120,xp:150+step*90},
+    {n:'حماية النقابة — رتبة '+RANKS[gRank()],d:'اقتل '+c+' وحشًا لحساب النقابة',t:'kill',c:c,g:120+step*110,xp:80+step*80},
+    {n:'خزينة النقابة — رتبة '+RANKS[gRank()],d:'اجمع '+(8+step*6)+' مواد للنقابة',t:'collect',c:8+step*6,g:110+step*100,xp:75+step*70},
+    {n:'اسم النقابة — رتبة '+RANKS[gRank()],d:'كلّم '+(2+step)+' من التجار باسم النقابة',t:'talk',c:2+step,g:100+step*90,xp:70+step*60}];
   var q=tpl[i%4];
   if(!has){q=JSON.parse(JSON.stringify(q));q.lock='انشئ نقابة الأول من شاشة النقابة'}
   return q;
@@ -7058,13 +7061,14 @@ function claim(tab){
   var q=st(),c=curFor(tab);if(!q||!c)return;
   if(c.lock)return log('🔒 '+c.lock);
   if(prog(tab)<c.c)return log('لسه ما خلصتش: '+c.n);
+  if(tab==='guild'){ if(P.gold<5)return log('رسم الدخول 5 ذهب — معك '+P.gold); P.gold-=5; }
   var __rw=applyReward(c);revealCard(__rw.t,__rw.l);
   P.q=P.q||{};P.q.done=(P.q.done||0)+1;
   q.base[tab]={kill:q.cnt.kill||0,collect:q.cnt.collect||0,talk:q.cnt.talk||0,boss:q.cnt.boss||0};
   if(tab==='main'){q.main++;if(q.main>=MAIN.length)log('🏁 خلصت القصة الرئيسية — اتفتح محتوى النهاية')}
   else if(tab==='side')q.side=(q.side||0)+1;
   else if(tab==='prof')q.prof=(q.prof||0)+1;
-  else if(tab==='guild')q.guild=(q.guild||0)+1;
+  else if(tab==='guild'){q.guild=(q.guild||0)+1;var __r0=gRank();if(__r0>0){q.rank=__r0-1;log('🏰 رتبتك الجديدة: '+RANKS[q.rank]+' (مستوى '+q.rank+')')}}
   else if(tab==='rep')q.repN=(q.repN||0)+1;
   else if(tab==='end')q.end=(q.end||0)+1;
   try{sfx(880,.15,'sine');sfx(1180,.22,'sine');toast('🎉 '+c.n+' مكتملة');ach('quest')}catch(e){}
@@ -7098,10 +7102,11 @@ function render(){
   var h='<div class="row"><div><b>'+c.n+'</b><br><span>'+c.d+'</span></div><span dir="ltr" style="unicode-bidi:isolate">'+p+' / '+c.c+'</span></div>';
   h+='<div class="qbar" style="margin:6px 0"><i style="width:'+pct+'%"></i></div>';
   h+='<div class="row"><b>وين أروح؟</b><span>'+whereOf(curTab,c)+'</span></div>';
-  h+='<div class="row"><b>المكافأة</b><span>🎁 مكافأة مجهولة — تظهر لما تخلّص</span></div>';
-  if(c.lock)h+='<div class="row"><span style="color:#ff9f43">🔒 '+c.lock+'</span></div>';
+  h+='<div class="row"><b>المكافأة</b><span>مكافأة مجهولة — تظهر لما تخلّص</span></div>';
+  if(c.lock)h+='<div class="row"><span style="color:#ff9f43">'+c.lock+'</span></div>';
   if(curTab==='main')h+='<div class="row"><b>التقدم في القصة</b><span dir="ltr">'+q.main+' / '+MAIN.length+'</span></div>';
   if(curTab==='rep')h+='<div class="row"><b>عدد المرات</b><span>'+(q.repN||0)+'</span></div>';
+  if(curTab==='guild'){h+='<div class="row"><b>رتبتك</b><span>'+RANKS[gRank()]+' — مستوى '+gRank()+' (0 هو الأعلى)</span></div>';h+='<div class="row"><b>رسم الدخول</b><span>5 ذهب — بيتخصم لما تستلم</span></div>';h+='<div class="row"><b>قوة الأعداء</b><span>×'+(1+gStep()*0.45).toFixed(2)+' أشد من المبتدئين</span></div>'}
   box.innerHTML=h;
   var bt=$('qvClaim');
   if(bt){bt.textContent=ready(curTab)?'استلم المكافأة':'لسه مش جاهزة';bt.disabled=!ready(curTab);bt.style.opacity=ready(curTab)?1:.5}
@@ -7165,6 +7170,26 @@ setTimeout(function(){try{
   var ub=$('uiBtns');
   if(ub&&!$('qvBtn')){var b=document.createElement('button');b.id='qvBtn';b.textContent='📜';b.title='دفتر المهام';b.onclick=function(){togglePanel('qvPanel');render()};ub.appendChild(b)}
 }catch(e){}},4200);
+try{
+  var _sm=spawnMonster;
+  spawnMonster=function(){
+    var r=_sm.apply(this,arguments);
+    try{
+      var step=gStep();
+      if(step>0&&monsters&&monsters.length){
+        var m=monsters[monsters.length-1];
+        if(m&&m.userData&&m.userData.maxhp){
+          var f=1+step*0.45;
+          m.userData.maxhp=Math.round(m.userData.maxhp*f);m.userData.hp=m.userData.maxhp;
+          m.userData.atk=Math.round(m.userData.atk*(1+step*0.3));
+          if(m.barF)m.barF.scale.x=m.barW;
+        }
+      }
+    }catch(e){}
+    return r;
+  };
+  window.spawnMonster=spawnMonster;
+}catch(e){}
 window.__qv={claim:claim,cur:curFor,prog:prog,state:st,open:function(){togglePanel('qvPanel');render()},tab:function(t){curTab=t;render()}};
 })();
 
