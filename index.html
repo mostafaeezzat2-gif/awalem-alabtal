@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v100</title>
+<title>عوالم الأبطال 3D — v101</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v100 — مهام مهن من غير قتل + مسار هجوم منفصل</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v101 — مهنة ومهام لكل صنف (الحداد بمطرقته)</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -7474,6 +7474,24 @@ setInterval(function(){
     }
   }catch(e){}
 },900);
+})();
+
+/* ===== v101: مهنة كل صنف — الحداد ليه مهنته ومهامه بمطرقته ===== */
+(function(){
+if(window.__v101)return;window.__v101=1;
+var MAP={archer:'archer',bard:'archer',mage_fire:'mage',mage_water:'mage',mage_wind:'mage',mage_earth:'mage',mage_light:'mage',necromancer:'mage',summoner:'mage',healer:'healer',monk:'healer',paladin:'healer',assassin:'rogue',bandit:'rogue',ninja:'rogue',swordsman:'warrior',berserker:'warrior',dragonknight:'warrior',blacksmith:'blacksmith'};
+try{
+  if(window.PROFESSIONS&&!PROFESSIONS.blacksmith){PROFESSIONS.blacksmith=Object.assign({},PROFESSIONS.warrior,{n:'الحداد'})}
+  try{ if(typeof PROF_LINE!=='undefined'&&!PROF_LINE.blacksmith){PROF_LINE.blacksmith=['اقتل 6 وحوش بمطرقتك','اجمع 3 قطع غنائم','اصنع قطعة واحدة في الورشة','نظّف 15 وحشًا من طريق المدينة','اوصل لمدينتين مختلفتين','اصطد 35 وحشًا بمطرقتك']} }catch(_){}
+  if(window.PROF_SKILLS&&!PROF_SKILLS.blacksmith&&typeof CLASSES!=='undefined'&&CLASSES.blacksmith){PROF_SKILLS.blacksmith=CLASSES.blacksmith.skills}
+}catch(e){console.warn('v101 data',e)}
+try{
+  var _pf=window.profOf;
+  window.profOf=function(p){
+    try{ if(window.__startVia==='class'&&p&&p.cls&&MAP[p.cls])return MAP[p.cls] }catch(e){}
+    return _pf.apply(this,arguments);
+  };
+}catch(e){console.warn('v101 profOf',e)}
 })();
 </script>
 </body>
