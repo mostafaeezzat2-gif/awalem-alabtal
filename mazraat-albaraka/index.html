@@ -1,0 +1,1913 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2b1c0e">
+<title>مزرعة البركة</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#14210f;color:#fff;
+font-family:Tahoma,"Segoe UI","Noto Naskh Arabic",sans-serif;user-select:none;-webkit-user-select:none}
+#app{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;background:#8cc45c}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;top:0;left:0;right:0;z-index:6;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;display:flex;flex-direction:column;gap:5px;pointer-events:none}
+#hudRow{display:flex;gap:5px;align-items:center;justify-content:space-between}
+.pill{display:flex;align-items:center;gap:4px;background:linear-gradient(#4a3218,#2d1d0c);border:2px solid #e0b365;border-radius:999px;padding:3px 9px;font-weight:700;font-size:13px;box-shadow:0 2px 5px rgba(0,0,0,.35);white-space:nowrap;pointer-events:auto;font-family:Tahoma}
+.pill.gold{color:#ffe9a8}.pill.dinar{color:#a8e6ff;border-color:#7fd0ef}
+#lvlBox{display:flex;align-items:center;gap:5px;background:rgba(45,29,12,.88);border:2px solid #e0b365;border-radius:999px;padding:2px 7px;pointer-events:auto;min-width:96px}
+#lvlNum{font-weight:900;font-size:13px;color:#ffe9a8;min-width:32px;text-align:center}
+#xpOuter{flex:1;height:7px;background:#1b1206;border-radius:99px;overflow:hidden;border:1px solid #6b4a1e}
+#xpFill{height:100%;width:0;background:linear-gradient(90deg,#8ed94a,#d6f56b);transition:width .3s}
+#farmName{font-size:10px;opacity:.85;text-align:center;color:#241806;font-weight:700}
+#toolbar{position:absolute;left:0;right:0;bottom:0;z-index:7;padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;background:linear-gradient(transparent,rgba(20,12,4,.8) 40%);scrollbar-width:none}
+#toolbar::-webkit-scrollbar{display:none}
+.tbtn{flex:0 0 auto;min-width:58px;display:flex;flex-direction:column;align-items:center;gap:1px;background:linear-gradient(#f6e0b4,#d9b073);border:2px solid #8a5a24;border-radius:12px;padding:4px 7px 3px;color:#3a2208;font-weight:700;font-size:10px;box-shadow:0 2px 0 #6d461a;font-family:Tahoma;position:relative}
+.tbtn .ic{font-size:18px;line-height:1.05}
+.tbtn:active{transform:translateY(1px);box-shadow:0 1px 0 #6d461a}
+.dot{position:absolute;top:-4px;left:-4px;min-width:16px;height:16px;border-radius:99px;background:#e8452f;color:#fff;font-size:10px;display:none;align-items:center;justify-content:center;padding:0 4px;border:1px solid #fff}
+.dot.on{display:flex}
+#sheet{position:absolute;inset:0;z-index:20;display:none;background:rgba(10,6,2,.55)}
+#sheet.on{display:block}
+#panel{position:absolute;left:0;right:0;bottom:0;max-height:78%;background:linear-gradient(#fdf1d6,#f0dcb4);color:#3a2208;border-radius:18px 18px 0 0;border-top:4px solid #b5762c;display:flex;flex-direction:column;box-shadow:0 -6px 24px rgba(0,0,0,.45);animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+#panelHead{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:8px 12px 6px;border-bottom:2px solid #d9b978}
+#panelTitle{font-weight:900;font-size:16px;color:#5b3410}
+#panelClose{background:#c2452e;color:#fff;border:none;border-radius:99px;width:30px;height:30px;font-size:16px;font-weight:900;font-family:Tahoma}
+#panelBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 10px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{background:#fffaf0;border:2px solid #d9b978;border-radius:12px;padding:7px;display:flex;flex-direction:column;gap:3px;font-size:12px}
+.card.locked{opacity:.62;filter:grayscale(.5)}
+.card .nm{font-weight:900;font-size:13px;display:flex;justify-content:space-between;gap:4px;align-items:center}
+.card .row{display:flex;justify-content:space-between;gap:4px;font-size:11px;color:#6b4a1e}
+.card .em{font-size:26px;text-align:center;line-height:1.1}
+.buy{background:linear-gradient(#8ed94a,#4f9e22);border:2px solid #2f6d12;color:#123;border-radius:9px;padding:5px;font-weight:900;font-size:12px;font-family:Tahoma;margin-top:2px}
+.buy:disabled{background:#c9bfae;border-color:#9a8f7d;color:#6b6155}
+.buy.alt{background:linear-gradient(#7fd0ef,#2f8fbf);border-color:#1d6b8f;color:#06222e}
+#toast{position:absolute;top:96px;z-index:40;left:50%;transform:translateX(-50%);z-index:40;display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;width:92%}
+.tst{background:rgba(24,14,4,.94);border:2px solid #e0b365;color:#ffe9a8;padding:7px 12px;border-radius:11px;font-size:13px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.5);animation:tin .2s;text-align:center;max-width:100%}
+@keyframes tin{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+#actionBar{position:absolute;left:6px;right:6px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:8;display:none;gap:5px;justify-content:center;flex-wrap:wrap}
+#actionBar.on{display:flex}
+.act{background:linear-gradient(#ffe9a8,#e0b365);border:2px solid #8a5a24;border-radius:11px;padding:7px 12px;font-weight:900;font-size:12px;color:#3a2208;box-shadow:0 3px 0 #6d461a;font-family:Tahoma}
+.act.go{background:linear-gradient(#9ff06a,#3f9e1a);border-color:#2f6d12}
+.act:disabled{background:#b9b0a2;border-color:#8b8378;color:#5d564d;box-shadow:0 3px 0 #6f675d}
+.act:active{transform:translateY(1px);box-shadow:0 2px 0 #6d461a}
+.tabs{flex:0 0 auto;display:flex;gap:4px;padding:0 10px 6px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;background:#e8d3a6;border:2px solid #c9a869;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800;color:#6b4a1e;font-family:Tahoma}
+.tab.on{background:#8a5a24;color:#ffe9a8;border-color:#5b3410}
+.qrow{grid-column:1/-1;display:flex;align-items:center;gap:8px;background:#fffaf0;border:2px solid #d9b978;border-radius:12px;padding:7px 9px}
+.qrow .qt{flex:1;font-size:12px}
+.qrow .qp{font-weight:900;color:#4f9e22}
+.qrow .qbar{height:6px;background:#e8d3a6;border-radius:99px;overflow:hidden;margin-top:3px}
+.qrow .qbar>i{display:block;height:100%;background:#4f9e22;width:0}
+#chainWrap{position:absolute;inset:0;z-index:15;display:none;background:linear-gradient(#0e1a26,#183046);flex-direction:column}
+#chainWrap.on{display:flex}
+#chainHead{display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:rgba(0,0,0,.35);border-bottom:2px solid #3f6f8f}
+#chainHead b{font-size:15px;color:#bfe9ff}
+#chainCanvas{flex:1;position:relative;overflow:hidden;touch-action:none}
+#chainUI{padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:rgba(0,0,0,.4);border-top:2px solid #3f6f8f;max-height:46%;overflow-y:auto}
+#chainUI .cstat{display:flex;justify-content:space-between;font-size:12px;color:#dff4ff;padding:2px 0}
+#chainUI .cstat b{color:#9fe6ff}
+#chainUI .cbuy{width:100%;margin-top:6px;background:linear-gradient(#7fd0ef,#2f8fbf);border:2px solid #1d6b8f;color:#06222e;border-radius:10px;padding:8px;font-weight:900;font-size:13px;font-family:Tahoma}
+#chainUI .cbuy:disabled{background:#5c6b75;border-color:#44525b;color:#c6d3da}
+#harvestAllBtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));z-index:9;
+background:linear-gradient(#9ff06a,#3f9e1a);border:3px solid #2f6d12;color:#0f2a05;border-radius:99px;
+padding:9px 18px;font-weight:900;font-size:14px;font-family:Tahoma;box-shadow:0 4px 0 #2a5f10,0 6px 14px rgba(0,0,0,.35);display:none}
+#harvestAllBtn.on{display:block}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="cv"></canvas>
+<div id="hud">
+  <div id="hudRow">
+    <div class="pill gold" id="goldPill"><span class="ic">🪙</span><span id="goldVal">0</span></div>
+    <div id="lvlBox"><span id="lvlNum">1</span><div id="xpOuter"><div id="xpFill"></div></div></div>
+    <div class="pill dinar" id="dinarPill"><span class="ic">💎</span><span id="dinarVal">0</span></div>
+  </div>
+  <div id="farmName">مزرعة البركة</div>
+</div>
+<div id="actionBar"></div>
+<button id="harvestAllBtn">🌾 احصد الكل</button>
+<div id="toolbar">
+  <button class="tbtn" data-open="seeds"><span class="ic">🌱</span>بذور</button>
+  <button class="tbtn" data-open="trees"><span class="ic">🌳</span>شجر</button>
+  <button class="tbtn" data-open="animals"><span class="ic">🐔</span>حيوانات</button>
+  <button class="tbtn" data-open="machines"><span class="ic">⚙️</span>آلات</button>
+  <button class="tbtn" data-open="buildings"><span class="ic">🏠</span>مباني</button>
+  <button class="tbtn" data-open="store"><span class="ic">📦</span>مخزن</button>
+  <button class="tbtn" data-open="expand"><span class="ic">🧱</span>توسيع</button>
+  <button class="tbtn" data-open="quests"><span class="ic">📜</span>مهام<span class="dot" id="questDot"></span></button>
+  <button class="tbtn" id="chainBtn"><span class="ic">🏭</span>المصنع</button>
+</div>
+<div id="toast"></div>
+<div id="sheet"><div id="panel">
+  <div id="panelHead"><div id="panelTitle">—</div><button id="panelClose">✕</button></div>
+  <div class="tabs" id="panelTabs"></div>
+  <div id="panelBody"></div>
+</div></div>
+<div id="chainWrap">
+  <div id="chainHead"><b>🏭 خط الإنتاج</b><button class="act" id="chainClose">رجوع للمزرعة</button></div>
+  <div id="chainCanvas"><canvas id="ccv"></canvas></div>
+  <div id="chainUI"></div>
+</div>
+</div>
+<script>
+/* ============ 1) بيانات اللعبة ============ */
+var VERSION = 3;
+var SAVE_KEY = 'mazraat_elbaraka_v3';
+
+// id, الاسم, الإيموجي, مستوى الفتح, سعر البذرة, وقت النمو بالثواني, سعر البيع, خبرة
+var CROPS = [
+ ['gargir','جرجير','🥬',1,10,120,16,2],
+ ['figl','فجل','🌶️',1,18,300,30,3],
+ ['bados','بقدونس','🌿',2,30,600,50,5],
+ ['wheat','قمح','🌾',2,45,1800,78,7],
+ ['khass','خس','🥗',3,70,3600,120,10],
+ ['corn','ذرة','🌽',4,110,7200,195,14],
+ ['tomato','طماطم','🍅',5,170,10800,300,19],
+ ['onion','بصل','🧅',6,250,14400,440,25],
+ ['potato','بطاطس','🥔',7,360,21600,640,33],
+ ['carrot','جزر','🥕',8,500,28800,900,43],
+ ['straw','فراولة','🍓',9,700,36000,1270,55],
+ ['eggplant','باذنجان','🍆',10,950,43200,1730,70],
+ ['pepper','فلفل','🫑',11,1250,50400,2280,88],
+ ['melon','بطيخ','🍉',12,1650,57600,3020,110],
+ ['cane','قصب','🎋',13,2100,64800,3860,135],
+ ['grape','عنب','🍇',14,2700,72000,4980,165],
+ ['mango','مانجو','🥭',15,3400,79200,6300,200]
+];
+// id, الاسم, الإيموجي, مستوى, السعر, عملة, وقت الإنتاج, سعر الوحدة, عدد الحبات, خبرة
+var TREES = [
+ ['lemon','ليمون','🍋',3,320,'gold',14400,90,2,12],
+ ['orange','برتقال','🍊',5,760,'gold',21600,130,2,20],
+ ['olive','زيتون','🫒',7,1250,'gold',28800,120,3,30],
+ ['apple','تفاح','🍎',9,2100,'gold',36000,220,2,44],
+ ['palm','نخلة تمر','🌴',11,6,'dinar',43200,400,2,60],
+ ['pomegranate','رمان','🍎',13,4600,'gold',50400,320,3,80],
+ ['fig','تين','🫐',15,12,'dinar',57600,380,3,110]
+];
+// id, الاسم, الإيموجي, السكن, مستوى, السعر, الأكل, كمية الأكل, وقت, المنتج, الكمية, خبرة
+var ANIMALS = [
+ ['hen','دجاجة','🐔','coop',2,130,'wheat',1,10800,'egg',2,15],
+ ['duck','بطة','🦆','coop',4,260,'corn',1,14400,'egg',3,22],
+ ['cow','بقرة','🐄','barn',4,820,'wheat',3,14400,'milk',3,30],
+ ['buffalo','جاموسة','🐃','barn',8,1900,'clover',3,18000,'milk',5,48],
+ ['sheep','خروف','🐑','pen',6,1100,'corn',2,18000,'wool',2,38],
+ ['goat','ماعز','🐐','pen',9,1700,'clover',2,16200,'milk',2,52]
+];
+// id, الاسم, الإيموجي, السعر, الأجزاء المطلوبة, السعة, مستوى
+var HOUSINGS = [
+ ['coop','قن دجاج','🏚️',420,3,4,2],
+ ['barn','حظيرة بقر','🏠',1600,5,4,4],
+ ['pen','زريبة غنم','🛖',2400,6,4,6]
+];
+// id, الاسم, الإيموجي, مستوى, السعر, المدخلات [[item,qty]], المخرج [item,qty], الوقت
+var MACHINES = [
+ ['mill','مطحنة','⚙️',2,600,[['wheat',3]],['flour',1],900],
+ ['bakery','مخبز','🍞',5,1500,[['flour',2]],['bread',5],1500],
+ ['press','معصرة','🫙',7,2600,[['olive',6]],['oil',1],1800],
+ ['dairy','مصنع ألبان','🧀',9,4200,[['milk',3]],['cheese',2],1200],
+ ['juice','مصنع عصير','🧃',11,6500,[['orange',4]],['juice',3],1200],
+ ['textile','مصنع غزل','🧶',13,9000,[['wool',3]],['cloth',2],2400]
+];
+// id, الاسم, الإيموجي, مستوى, السعر, الأثر
+var BUILDINGS = [
+ ['store','مخزن','📦',1,500,'كل مستوى يزود سعة المخزن 120'],
+ ['harvest','بيت الحصاد','🏡',3,900,'كل مستوى يقلل وقت النمو 8%'],
+ ['well','بئر','⛲',6,1400,'كل مستوى يزود أرباح البيع 5%']
+];
+var ITEMS = {
+ flour:['دقيق','🌾',380], bread:['خبز','🍞',230], oil:['زيت زيتون','🫙',1000],
+ cheese:['جبنة','🧀',340], juice:['عصير','🧃',220], cloth:['قماش','🧶',500],
+ egg:['بيض','🥚',90], milk:['لبن','🥛',150], wool:['صوف','🧵',260],
+ clover:['برسيم','☘️',0]
+};
+function itemInfo(id){
+  var c = CROPS.find(function(x){return x[0]===id;});
+  if(c) return {name:c[1], emoji:c[2], sell:c[6]};
+  var t = TREES.find(function(x){return x[0]===id;});
+  if(t) return {name:t[1], emoji:t[2], sell:t[7]};
+  var a = ANIMALS.find(function(x){return x[0]===id;});
+  if(a){ var it = ITEMS[a[10]]; return {name:it[0], emoji:it[1], sell:it[2]}; }
+  var i = ITEMS[id];
+  if(i) return {name:i[0], emoji:i[1], sell:i[2]};
+  return {name:id, emoji:'❓', sell:0};
+}
+// أنواع الأكل المسموح بها للحيوانات (محاصيل عادية)
+var FEED_CROPS = ['wheat','corn','clover'];
+CROPS.push(['clover','برسيم','☘️',4,90,5400,0,0]);
+function xpNeeded(lv){ return Math.round(30*Math.pow(lv,1.5)); }
+/* ============ 2) الحالة والحفظ ============ */
+var COLS = 6, ROWS = 5;
+function newPlots(){
+  var p = [];
+  for(var i=0;i<COLS*ROWS;i++){
+    var c=i%COLS, r=Math.floor(i/COLS);
+    p.push({i:i,c:c,r:r,open:(c<4&&r<3)?1:0,seed:null,t0:0,t1:0});
+  }
+  return p;
+}
+function freshState(){
+  return {
+    v:VERSION, gold:600, dinars:2, xp:0, level:1,
+    plots:newPlots(), trees:[], animals:[], machines:[],
+    buildings:{store:0,harvest:0,well:0},
+    inv:{}, parts:0, slots:{coop:0,barn:0,pen:0},
+    stats:{planted:0,harvested:0,fed:0,collected:0,made:0,sold:0,earned:0,bought:0},
+    quests:{day:'',list:[]},
+    streak:0, lastDay:'', lastSeen:0,
+    chain:{links:[1,0,0,0,0], lastTick:0, cash:0, total:0},
+    name:'مزرعة البركة', created:Date.now()
+  };
+}
+var S = null;
+function nowSec(){ return Math.floor(Date.now()/1000); }
+function todayKey(){
+  var d = new Date();
+  return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+}
+function dayDiff(a,b){
+  if(!a||!b) return 99;
+  var pa=a.split('-'), pb=b.split('-');
+  var da=new Date(+pa[0],+pa[1]-1,+pa[2]), db=new Date(+pb[0],+pb[1]-1,+pb[2]);
+  return Math.round((db-da)/86400000);
+}
+var storageOK = true, memSave = null;
+function save(){
+  S.lastSeen = Date.now();
+  try{
+    localStorage.setItem(SAVE_KEY, JSON.stringify(S));
+    storageOK = true;
+  }catch(e){
+    storageOK = false;
+    memSave = JSON.stringify(S);
+    try{ sessionStorage.setItem(SAVE_KEY, memSave); }catch(e2){}
+  }
+}
+function load(){
+  try{
+    var raw = null;
+    try{ raw = localStorage.getItem(SAVE_KEY); }catch(e0){ raw = null; }
+    if(!raw && memSave) raw = memSave;
+    if(!raw){ try{ raw = sessionStorage.getItem(SAVE_KEY); }catch(e1){ raw = null; } }
+    if(!raw) return null;
+    var d = JSON.parse(raw);
+    if(!d || d.v !== VERSION) return null;
+    var base = freshState();
+    for(var k in base) if(!(k in d)) d[k]=base[k];
+    if(!d.plots || d.plots.length !== COLS*ROWS) d.plots = newPlots();
+    return d;
+  }catch(e){ return null; }
+}
+/* أدوات مساعدة */
+function fmt(n){
+  n = Math.floor(n);
+  if(n >= 1000000) return (n/1000000).toFixed(n%1000000===0?0:1)+'M';
+  if(n >= 10000) return Math.floor(n/1000)+'k';
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function fmtTime(sec){
+  sec = Math.max(0, Math.ceil(sec));
+  var h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  if(h>0) return m>0 ? h+'س '+m+'د' : h+'س';
+  if(m>0) return s>0 ? m+'د '+s+'ث' : m+'د';
+  return s+'ث';
+}
+function addItem(id, qty){
+  S.inv[id] = (S.inv[id]||0) + qty;
+}
+function takeItem(id, qty){
+  if((S.inv[id]||0) < qty) return false;
+  S.inv[id] -= qty;
+  if(S.inv[id] <= 0) delete S.inv[id];
+  return true;
+}
+function hasItems(req){
+  for(var i=0;i<req.length;i++) if((S.inv[req[i][0]]||0) < req[i][1]) return false;
+  return true;
+}
+function capacity(){ return 200 + (S.buildings.store||0)*120; }
+function usedSpace(){
+  var t=0; for(var k in S.inv) t += S.inv[k];
+  return t;
+}
+function growFactor(){ return Math.max(0.55, 1 - 0.08*(S.buildings.harvest||0)); }
+function sellFactor(){ return 1 + 0.05*(S.buildings.well||0); }
+function addXP(n){
+  S.xp += n;
+  var ups = 0;
+  while(S.xp >= xpNeeded(S.level)){
+    S.xp -= xpNeeded(S.level);
+    S.level++;
+    S.dinars += 2;
+    ups++;
+    unlockMsg(S.level);
+  }
+  if(ups) { save(); refreshHUD(); }
+  return ups;
+}
+function unlockMsg(lv){
+  var names = [];
+  CROPS.forEach(function(c){ if(c[3]===lv) names.push(c[1]); });
+  TREES.forEach(function(t){ if(t[3]===lv) names.push(t[1]); });
+  ANIMALS.forEach(function(a){ if(a[4]===lv) names.push(a[1]); });
+  MACHINES.forEach(function(m){ if(m[3]===lv) names.push(m[1]); });
+  var txt = '🎉 وصلت للمستوى '+lv+'! +2 دينار';
+  if(names.length) txt += ' — اتفتح: ' + names.slice(0,3).join('، ');
+  toast(txt);
+}
+function toast(msg){
+  var box = document.getElementById('toast');
+  if(!box) return;
+  var el = document.createElement('div');
+  el.className = 'tst';
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 2600);
+  while(box.children.length > 3) box.removeChild(box.firstChild);
+}
+/* ============ 3) الرسم الأيزومتري ============ */
+var cv, ctx, DPR = 1, W = 0, H = 0;
+var TW = 66, TH = 40, OX = 0, OY = 0, SCALE = 1;
+var view = {x:0, y:0, zoom:1};
+var fx = [];  // مؤثرات
+function initCanvas(){
+  cv = document.getElementById('cv');
+  ctx = cv.getContext('2d');
+  resize();
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function(){ setTimeout(resize,250); });
+}
+function resize(){
+  if(!cv) return;
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = cv.clientWidth || window.innerWidth;
+  H = cv.clientHeight || window.innerHeight;
+  cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
+  fitCamera();
+}
+function contentBounds(){
+  var pts = [];
+  pts.push({c:-0.6,r:-0.6}); pts.push({c:COLS-0.4,r:-0.6});
+  pts.push({c:-0.6,r:ROWS-0.4}); pts.push({c:COLS-0.4,r:ROWS-0.4});
+  for(var i=0;i<15;i++) pts.push(treeSlot(i));
+  for(var j=0;j<6;j++) pts.push(machineSlot(j));
+  Object.keys(HOUSE_SLOT).forEach(function(k){ pts.push(HOUSE_SLOT[k]); });
+  Object.keys(BUILD_SLOT).forEach(function(k){ pts.push(BUILD_SLOT[k]); });
+  var uMin=99,uMax=-99,vMin=99,vMax=-99;
+  pts.forEach(function(p){
+    var u=p.c-p.r, v=p.c+p.r;
+    if(u<uMin)uMin=u; if(u>uMax)uMax=u; if(v<vMin)vMin=v; if(v>vMax)vMax=v;
+  });
+  return {uMin:uMin,uMax:uMax,vMin:vMin,vMax:vMax};
+}
+function fitCamera(){
+  var b=contentBounds();
+  var wu=(b.uMax-b.uMin+0.7)*TW/2, hv=(b.vMax-b.vMin+0.6)*TH/2;
+  SCALE=Math.min((W-4)/wu, (H-176)/hv)*1.02*view.zoom;
+  var uc=(b.uMin+b.uMax)/2, vc=(b.vMin+b.vMax)/2;
+  OX = W/2 - uc*TW/2*SCALE + view.x;
+  OY = H*0.46 - vc*TH/2*SCALE + view.y;
+  var wpx=wu*SCALE, hpx=hv*SCALE;
+  var limX=Math.max(0, wpx/2-W/2+20), limY=Math.max(0, hpx/2-(H-176)/2+16);
+  view.x=Math.max(-limX,Math.min(limX,view.x));
+  view.y=Math.max(-limY,Math.min(limY,view.y));
+  OX = W/2 - uc*TW/2*SCALE + view.x;
+  OY = H*0.46 - vc*TH/2*SCALE + view.y;
+}
+function P(c, r){
+  return { x: OX + (c-r)*TW/2*SCALE, y: OY + (c+r)*TH/2*SCALE };
+}
+function unproject(sx, sy){
+  var dx = (sx-OX)/SCALE, dy = (sy-OY)/SCALE;
+  return { c: (dx/(TW/2) + dy/(TH/2))/2, r: (dy/(TH/2) - dx/(TW/2))/2 };
+}
+function diamond(cx, cy, w, h){
+  ctx.beginPath();
+  ctx.moveTo(cx, cy-h/2); ctx.lineTo(cx+w/2, cy); ctx.lineTo(cx, cy+h/2); ctx.lineTo(cx-w/2, cy);
+  ctx.closePath();
+}
+function shade(hex, f){
+  var n = parseInt(hex.slice(1),16);
+  var r = Math.min(255,Math.max(0,Math.round(((n>>16)&255)*f)));
+  var g = Math.min(255,Math.max(0,Math.round(((n>>8)&255)*f)));
+  var b = Math.min(255,Math.max(0,Math.round((n&255)*f)));
+  return 'rgb('+r+','+g+','+b+')';
+}
+function drawBG(){
+  var g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#79c3ee'); g.addColorStop(.42,'#bfe6a8'); g.addColorStop(1,'#7fb84f');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  // شمس
+  ctx.save();
+  ctx.globalAlpha = .55; ctx.fillStyle = '#fff7c2';
+  ctx.beginPath(); ctx.arc(W*0.82, H*0.14, 34*SCALE, 0, 7); ctx.fill();
+  ctx.globalAlpha = .18;
+  ctx.beginPath(); ctx.arc(W*0.82, H*0.14, 60*SCALE, 0, 7); ctx.fill();
+  ctx.restore();
+  // سحاب
+  ctx.save(); ctx.globalAlpha = .5; ctx.fillStyle = '#fff';
+  for(var i=0;i<3;i++){
+    var cx = ((Date.now()/120 + i*260) % (W+300)) - 150;
+    var cy = 60 + i*38;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 22, 0, 7); ctx.arc(cx+26, cy-8, 18, 0, 7); ctx.arc(cx+48, cy, 20, 0, 7);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+function drawGround(){
+  // أرض المزرعة كقطعة كبيرة
+  var c0=-6.5, c1=13.5, r0=-5.5, r1=10.5;
+  var corners = [P(c0,r0), P(c1,r0), P(c1,r1), P(c0,r1)];
+  ctx.beginPath();
+  ctx.moveTo(corners[0].x, corners[0].y);
+  for(var i=1;i<4;i++) ctx.lineTo(corners[i].x, corners[i].y);
+  ctx.closePath();
+  var g = ctx.createLinearGradient(0, corners[0].y, 0, corners[2].y);
+  g.addColorStop(0,'#9ed36a'); g.addColorStop(1,'#6fae3f');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(60,90,30,.35)'; ctx.lineWidth = 2*SCALE; ctx.stroke();
+  // عشب عشوائي ثابت
+  ctx.save(); ctx.strokeStyle='rgba(70,120,40,.45)'; ctx.lineWidth=Math.max(1,1.4*SCALE);
+  var seed=1;
+  function rnd(){ seed = (seed*9301+49297)%233280; return seed/233280; }
+  for(var i=0;i<90;i++){
+    var c = -3 + rnd()*12.2, r = -1.2 + rnd()*7.4;
+    var p = P(c,r);
+    ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x+2*SCALE, p.y-6*SCALE); ctx.stroke();
+  }
+  ctx.restore();
+}
+function plotColor(p){
+  if(!p.open) return '#6b8a45';
+  if(p.seed) return '#8a6134';
+  return '#a97c46';
+}
+function drawPlot(p){
+  var pos = P(p.c, p.r);
+  var w = TW*SCALE*0.94, h = TH*SCALE*0.94;
+  // قاعدة ترابية
+  ctx.save();
+  ctx.fillStyle = 'rgba(40,25,10,.22)';
+  diamond(pos.x, pos.y + 4*SCALE, w, h); ctx.fill();
+  diamond(pos.x, pos.y, w, h);
+  ctx.fillStyle = p.open ? shade(plotColor(p), 1) : '#7c7a4e';
+  ctx.fill();
+  ctx.strokeStyle = p.open ? 'rgba(90,60,25,.55)' : 'rgba(255,255,255,.28)';
+  ctx.lineWidth = Math.max(1, 1.5*SCALE); ctx.stroke();
+  if(p.open){
+    // خطوط حرث
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle='rgba(90,60,25,.25)'; ctx.lineWidth=Math.max(1,1.2*SCALE);
+    for(var k=-2;k<=2;k++){
+      var a = P(p.c-0.4+k*0.16, p.r-0.4), b = P(p.c+0.4+k*0.16, p.r+0.4);
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+    }
+    ctx.restore();
+  } else {
+    ctx.save(); ctx.clip();
+    ctx.fillStyle='rgba(120,150,80,.55)';
+    for(var gq=0; gq<6; gq++){
+      var gx=(gq%3-1)*8*SCALE, gy=(Math.floor(gq/3)-0.5)*5*SCALE;
+      ctx.beginPath(); ctx.arc(pos.x+gx, pos.y+gy, 3*SCALE, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha=.5; ctx.font=Math.round(11*SCALE)+'px serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('🔒', pos.x, pos.y-4*SCALE);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function cropStage(p){
+  var now = nowSec();
+  if(now >= p.t1) return 3;
+  var total = Math.max(1, p.t1-p.t0), done = now-p.t0;
+  return done/total < .34 ? 0 : (done/total < .72 ? 1 : 2);
+}
+function drawCrop(p){
+  if(!p.seed || !p.open) return;
+  var pos = P(p.c, p.r);
+  var st = cropStage(p);
+  var crop = CROPS.find(function(c){return c[0]===p.seed;});
+  if(!crop) return;
+  var base = pos.y + 2*SCALE;
+  ctx.save();
+  if(st===0){
+    ctx.fillStyle='#4f9e22';
+    for(var i=0;i<3;i++){
+      var dx=(i-1)*5*SCALE;
+      ctx.beginPath(); ctx.ellipse(pos.x+dx, base-3*SCALE, 2.4*SCALE, 4*SCALE, dx*0.02, 0, 7); ctx.fill();
+    }
+  } else if(st===1){
+    ctx.strokeStyle='#4f9e22'; ctx.lineWidth=Math.max(1.5,2*SCALE);
+    for(var j=0;j<4;j++){
+      var dx2=(j-1.5)*4*SCALE;
+      ctx.beginPath(); ctx.moveTo(pos.x+dx2, base); ctx.quadraticCurveTo(pos.x+dx2, base-8*SCALE, pos.x+dx2+2*SCALE, base-13*SCALE); ctx.stroke();
+      ctx.fillStyle='#63b52e';
+      ctx.beginPath(); ctx.ellipse(pos.x+dx2+3*SCALE, base-9*SCALE, 3*SCALE, 2*SCALE, .5, 0, 7); ctx.fill();
+    }
+  } else {
+    var big = 1 + (st===3?0.15:0);
+    // كومة تراب وسيقان
+    ctx.fillStyle='#7a4a20';
+    ctx.beginPath(); ctx.ellipse(pos.x, base-2*SCALE, 11*SCALE, 5*SCALE, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle='#4f9e22'; ctx.lineWidth=Math.max(1.5,2.2*SCALE);
+    for(var q=0;q<4;q++){
+      var ang=(q-1.5)*0.35;
+      ctx.beginPath(); ctx.moveTo(pos.x, base-3*SCALE);
+      ctx.quadraticCurveTo(pos.x+Math.sin(ang)*7*SCALE, base-10*SCALE, pos.x+Math.sin(ang)*10*SCALE, base-15*SCALE);
+      ctx.stroke();
+    }
+    ctx.fillStyle='#63b52e';
+    for(var q2=0;q2<3;q2++){
+      ctx.beginPath();
+      ctx.ellipse(pos.x+(q2-1)*6*SCALE, base-9*SCALE, 4*SCALE, 2.4*SCALE, (q2-1)*0.5, 0, 7);
+      ctx.fill();
+    }
+    ctx.font = Math.round(17*SCALE*big)+'px serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    if(st===3){
+      ctx.save(); ctx.globalAlpha=.45; ctx.fillStyle='#fff6a8';
+      ctx.beginPath(); ctx.ellipse(pos.x, base-13*SCALE, 18*SCALE, 9*SCALE, 0, 0, 7); ctx.fill(); ctx.restore();
+    }
+    ctx.fillText(crop[2], pos.x, base-13*SCALE);
+  }
+  if(st===3){
+    // فقاعة جاهز
+    var t = Date.now()/400;
+    ctx.fillStyle='rgba(255,255,255,.92)'; ctx.strokeStyle='#4f9e22'; ctx.lineWidth=2;
+    var by = pos.y - 34*SCALE + Math.sin(t)*2*SCALE;
+    ctx.beginPath(); ctx.arc(pos.x, by, 8*SCALE, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#2f6d12'; ctx.font='bold '+Math.round(11*SCALE)+'px Tahoma'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('✓', pos.x, by+0.5*SCALE);
+  }
+  ctx.restore();
+}
+/* ============ 4) المباني والشجر والحيوانات ============ */
+function gridPos(u,v){ return {c:3+(u+v)/2, r:2.4+(v-u)/2}; }
+function treeSlot(i){ return gridPos(6.1+(i%2)*1.15, -3.4+Math.floor(i/2)*1.12); }
+function machineSlot(i){ return gridPos(-2.7+i*1.08, -6.7); }
+var HOUSE_SLOT = {coop:gridPos(-6.4,-2.4), barn:gridPos(-6.4,0.2), pen:gridPos(-6.4,2.8)};
+var BUILD_SLOT = {store:gridPos(-2.4,6.7), harvest:gridPos(0,6.7), well:gridPos(2.4,6.7)};
+var selected = null;
+
+function drawShadow(cx, cy, w, h){
+  ctx.save(); ctx.fillStyle='rgba(30,20,8,.22)';
+  ctx.beginPath(); ctx.ellipse(cx, cy, w, h, 0, 0, 7); ctx.fill(); ctx.restore();
+}
+function drawTree(t, idx){
+  var s = treeSlot(idx), pos = P(s.c, s.r);
+  var def = TREES.find(function(x){return x[0]===t.id;});
+  if(!def) return;
+  var ready = nowSec() >= t.t1;
+  var sc = SCALE;
+  drawShadow(pos.x, pos.y+3*sc, 16*sc, 7*sc);
+  ctx.save();
+  // جذع
+  ctx.fillStyle='#7a4a20';
+  ctx.fillRect(pos.x-3*sc, pos.y-26*sc, 6*sc, 27*sc);
+  // أوراق
+  var g = ctx.createRadialGradient(pos.x-4*sc, pos.y-34*sc, 2*sc, pos.x, pos.y-30*sc, 20*sc);
+  g.addColorStop(0,'#7ed957'); g.addColorStop(1,'#2f7d1f');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(pos.x, pos.y-32*sc, 16*sc, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(pos.x-11*sc, pos.y-26*sc, 10*sc, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(pos.x+11*sc, pos.y-26*sc, 10*sc, 0, 7); ctx.fill();
+  if(ready){
+    ctx.font = Math.round(15*sc)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(def[2], pos.x, pos.y-32*sc);
+    ctx.fillStyle='rgba(255,255,255,.95)'; ctx.strokeStyle='#2f7d1f'; ctx.lineWidth=2;
+    var by = pos.y-52*sc + Math.sin(Date.now()/400)*2*sc;
+    ctx.beginPath(); ctx.arc(pos.x, by, 8*sc, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#2f6d12'; ctx.font='bold '+Math.round(11*sc)+'px Tahoma'; ctx.fillText('✓', pos.x, by+.5*sc);
+  }
+  ctx.restore();
+}
+function drawHousing(hid, pos, level){
+  var def = HOUSINGS.find(function(x){return x[0]===hid;});
+  var p = P(pos.c, pos.r), sc = SCALE;
+  var w = 46*sc, h = 26*sc, wall = 30*sc;
+  drawShadow(p.x, p.y+4*sc, w*0.7, h*0.6);
+  ctx.save();
+  // جسم
+  var g = ctx.createLinearGradient(p.x-w/2, 0, p.x+w/2, 0);
+  g.addColorStop(0,'#e8cfa0'); g.addColorStop(1,'#b98f57');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(p.x-w/2, p.y-h/2); ctx.lineTo(p.x, p.y); ctx.lineTo(p.x, p.y-wall);
+  ctx.lineTo(p.x-w/2, p.y-h/2-wall); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f3ddb6';
+  ctx.beginPath();
+  ctx.moveTo(p.x+w/2, p.y-h/2); ctx.lineTo(p.x, p.y); ctx.lineTo(p.x, p.y-wall);
+  ctx.lineTo(p.x+w/2, p.y-h/2-wall); ctx.closePath(); ctx.fill();
+  // سقف
+  ctx.fillStyle = '#c2452e';
+  diamond(p.x, p.y-h/2-wall-4*sc, w, h); ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.2)'; ctx.lineWidth=Math.max(1,sc); ctx.stroke();
+  // باب
+  ctx.fillStyle='#7a4a20';
+  ctx.fillRect(p.x-5*sc, p.y-wall+6*sc, 10*sc, 12*sc);
+  // أيقونة
+  ctx.font = Math.round(13*sc)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(def[2], p.x, p.y-h/2-wall-4*sc);
+  ctx.restore();
+}
+function drawAnimals(hid, pos){
+  var list = S.animals.filter(function(a){return a.home===hid;});
+  var p = P(pos.c, pos.r), sc = SCALE;
+  list.forEach(function(a, i){
+    var def = ANIMALS.find(function(x){return x[0]===a.id;});
+    if(!def) return;
+    var ang = (i/Math.max(1,list.length))*Math.PI*2 + Date.now()/2600;
+    var ax = p.x + Math.cos(ang)*20*sc, ay = p.y + 6*sc + Math.sin(ang)*9*sc;
+    drawShadow(ax, ay+3*sc, 6*sc, 3*sc);
+    ctx.save();
+    ctx.font = Math.round(18*sc)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(def[2], ax, ay-4*sc);
+    if(a.t1 && nowSec() >= a.t1){
+      var by = ay - 20*sc + Math.sin(Date.now()/380)*2*sc;
+      ctx.fillStyle='rgba(255,255,255,.95)'; ctx.strokeStyle='#e0a020'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(ax, by, 8*sc, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle='#8a5a00'; ctx.font='bold '+Math.round(10*sc)+'px Tahoma';
+      ctx.fillText('✓', ax, by+.5*sc);
+    } else if(!a.t1 && (a.hunger||0) > 0.5){
+      ctx.font=Math.round(10*sc)+'px serif'; ctx.fillText('😋', ax+10*sc, ay-14*sc);
+    }
+    ctx.restore();
+  });
+}
+function drawMachine(m, idx){
+  var s = machineSlot(idx), p = P(s.c, s.r), sc = SCALE;
+  var def = MACHINES.find(function(x){return x[0]===m.id;});
+  if(!def) return;
+  var w = 40*sc, h = 22*sc, wall = 30*sc;
+  drawShadow(p.x, p.y+4*sc, w*0.7, h*0.6);
+  ctx.save();
+  ctx.fillStyle = '#8d9aa6';
+  ctx.beginPath();
+  ctx.moveTo(p.x-w/2, p.y-h/2); ctx.lineTo(p.x, p.y); ctx.lineTo(p.x, p.y-wall);
+  ctx.lineTo(p.x-w/2, p.y-h/2-wall); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#b6c2cc';
+  ctx.beginPath();
+  ctx.moveTo(p.x+w/2, p.y-h/2); ctx.lineTo(p.x, p.y); ctx.lineTo(p.x, p.y-wall);
+  ctx.lineTo(p.x+w/2, p.y-h/2-wall); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#5c6b78';
+  diamond(p.x, p.y-h/2-wall-3*sc, w, h); ctx.fill();
+  ctx.font = Math.round(13*sc)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(def[2], p.x, p.y-h/2-wall-3*sc);
+  if(m.busy && m.t1 > nowSec()){
+    var prog = 1 - (m.t1-nowSec())/Math.max(1,(m.t1-m.t0));
+    ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(p.x-14*sc, p.y-wall+4*sc, 28*sc, 4*sc);
+    ctx.fillStyle='#7fe05a'; ctx.fillRect(p.x-14*sc, p.y-wall+4*sc, 28*sc*prog, 4*sc);
+  }
+  ctx.restore();
+}
+function drawBuilding(bid, lvl){
+  var s = BUILD_SLOT[bid], p = P(s.c, s.r), sc = SCALE;
+  var def = BUILDINGS.find(function(x){return x[0]===bid;});
+  var w = 38*sc, h = 20*sc, wall = lvl>0?26*sc:8*sc;
+  drawShadow(p.x, p.y+3*sc, w*0.7, h*0.6);
+  ctx.save();
+  if(lvl<=0){
+    ctx.globalAlpha=.45; ctx.setLineDash([4*sc,3*sc]);
+    ctx.strokeStyle='#6b4a1e'; ctx.lineWidth=2*sc;
+    diamond(p.x, p.y, w, h); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha=.8; ctx.font=Math.round(14*sc)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(def[2], p.x, p.y-6*sc);
+    ctx.restore(); return;
+  }
+  ctx.fillStyle = bid==='well' ? '#9fb7c9' : '#d9b073';
+  ctx.beginPath();
+  ctx.moveTo(p.x-w/2, p.y-h/2); ctx.lineTo(p.x, p.y); ctx.lineTo(p.x, p.y-wall);
+  ctx.lineTo(p.x-w/2, p.y-h/2-wall); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = bid==='well' ? '#c3d6e3' : '#f0d8ac';
+  ctx.beginPath();
+  ctx.moveTo(p.x+w/2, p.y-h/2); ctx.lineTo(p.x, p.y); ctx.lineTo(p.x, p.y-wall);
+  ctx.lineTo(p.x+w/2, p.y-h/2-wall); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = bid==='well' ? '#2f8fbf' : '#a3552e';
+  diamond(p.x, p.y-h/2-wall-3*sc, w, h); ctx.fill();
+  ctx.font = Math.round(13*sc)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(def[2], p.x, p.y-h/2-wall-3*sc);
+  // نجمة المستوى
+  ctx.fillStyle='#2b1c0e'; ctx.font='bold '+Math.round(9*sc)+'px Tahoma';
+  ctx.fillText('م'+lvl, p.x, p.y-wall+10*sc);
+  ctx.restore();
+}
+function drawSelection(){
+  if(selected===null || selected.type!=='plot') return;
+  var p = S.plots[selected.idx];
+  if(!p) return;
+  var pos = P(p.c, p.r), sc=SCALE;
+  ctx.save();
+  ctx.strokeStyle='#ffe066'; ctx.lineWidth=Math.max(2,2.5*sc);
+  ctx.shadowColor='#ffe066'; ctx.shadowBlur=8;
+  diamond(pos.x, pos.y, TW*sc, TH*sc); ctx.stroke();
+  ctx.restore();
+}
+function drawParticles(){
+  var t = Date.now();
+  for(var i=fx.length-1;i>=0;i--){
+    var f = fx[i];
+    var age = (t-f.t0)/1000;
+    if(age > 1.4){ fx.splice(i,1); continue; }
+    var a = 1-age/1.4;
+    ctx.save(); ctx.globalAlpha=a;
+    ctx.font='bold '+Math.round(15*SCALE)+'px Tahoma'; ctx.textAlign='center';
+    ctx.fillStyle = f.color||'#ffe066';
+    ctx.strokeStyle='rgba(0,0,0,.55)'; ctx.lineWidth=3*SCALE;
+    var yy = f.y - age*38*SCALE;
+    ctx.strokeText(f.text, f.x, yy); ctx.fillText(f.text, f.x, yy);
+    ctx.restore();
+  }
+}
+function burst(c, r, text, color){
+  var p = P(c, r);
+  fx.push({x:p.x, y:p.y-20*SCALE, text:text, color:color, t0:Date.now()});
+}
+function drawProgressRing(p){
+  if(!p.seed || !p.open) return;
+  var now = nowSec();
+  if(now >= p.t1) return;
+  var pos = P(p.c,p.r), sc=SCALE;
+  var prog = (now-p.t0)/Math.max(1,(p.t1-p.t0));
+  ctx.save();
+  ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.lineWidth=Math.max(2,3*sc);
+  ctx.beginPath(); ctx.arc(pos.x, pos.y+6*sc, 9*sc, 0, 7); ctx.stroke();
+  ctx.strokeStyle='#ffe066';
+  ctx.beginPath(); ctx.arc(pos.x, pos.y+6*sc, 9*sc, -Math.PI/2, -Math.PI/2+prog*Math.PI*2); ctx.stroke();
+  ctx.restore();
+}
+function render(){
+  if(!ctx) return;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawBG();
+  drawGround();
+  drawScenery();
+  var objs = [];
+  S.plots.forEach(function(p){ objs.push({d:p.c+p.r, f:function(){ drawPlot(p); }}); });
+  S.trees.forEach(function(t,i){ var s=treeSlot(i); objs.push({d:s.c+s.r+.1, f:function(){ drawTree(t,i); }}); });
+  Object.keys(HOUSE_SLOT).forEach(function(h){
+    if(S.slots[h]>0){
+      var s=HOUSE_SLOT[h];
+      objs.push({d:s.c+s.r+.1, f:function(){ drawHousing(h,s,1); drawAnimals(h,s); }});
+    } else {
+      var s2=HOUSE_SLOT[h];
+      objs.push({d:s2.c+s2.r+.1, f:function(){
+        var p=P(s2.c,s2.r), sc=SCALE;
+        ctx.save(); ctx.globalAlpha=.4; ctx.setLineDash([4*sc,3*sc]);
+        ctx.strokeStyle='#6b4a1e'; ctx.lineWidth=2*sc;
+        diamond(p.x,p.y,42*sc,24*sc); ctx.stroke(); ctx.setLineDash([]);
+        var def=HOUSINGS.find(function(x){return x[0]===h;});
+        ctx.globalAlpha=.8; ctx.font=Math.round(15*sc)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(def[2], p.x, p.y-4*sc);
+        ctx.restore();
+      }});
+    }
+  });
+  S.machines.forEach(function(m,i){ var s=machineSlot(i); objs.push({d:s.c+s.r+.1, f:function(){ drawMachine(m,i); }}); });
+  Object.keys(BUILD_SLOT).forEach(function(b){
+    var s=BUILD_SLOT[b];
+    objs.push({d:s.c+s.r+.1, f:function(){ drawBuilding(b, S.buildings[b]||0); }});
+  });
+  objs.sort(function(a,b){ return a.d-b.d; });
+  objs.forEach(function(o){ o.f(); });
+  S.plots.forEach(function(p){ drawCrop(p); drawProgressRing(p); });
+  drawSelection();
+  drawParticles();
+}
+/* ديكورات ثابتة */
+function drawScenery(){
+  var sc = SCALE;
+  // بركة مية
+  var pd=P(-2.2,8.4), sc0=SCALE;
+  ctx.save();
+  ctx.fillStyle='#3f8fbf'; diamond(pd.x, pd.y, 120*sc0, 60*sc0); ctx.fill();
+  ctx.fillStyle='#6fc3e8'; diamond(pd.x, pd.y-2*sc0, 92*sc0, 46*sc0); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=2*sc0;
+  ctx.beginPath(); ctx.ellipse(pd.x, pd.y, 30*sc0, 12*sc0, 0, 0, 7); ctx.stroke();
+  ctx.restore();
+  // ممر ترابي من البلاط للمباني
+  ctx.save(); ctx.globalAlpha=.55; ctx.fillStyle='#d8b87a';
+  for(var i=0;i<9;i++){
+    var a=P(-3.2+i*1.5, 6.4+i*0.06);
+    diamond(a.x, a.y, 52*SCALE, 26*SCALE); ctx.fill();
+  }
+  ctx.restore();
+  var spots = [
+    {c:-3.0,r:6.0,type:'hay'},{c:-2.4,r:5.2,type:'hay'},
+    {c:8.4,r:1.0,type:'bush'},{c:8.8,r:3.2,type:'bush'},{c:8.2,r:5.6,type:'bush'},
+    {c:5.6,r:6.2,type:'stones'},{c:7.4,r:6.6,type:'stones'},
+    {c:-3.2,r:2.6,type:'bush'},{c:9.0,r:6.4,type:'hay'},
+    {c:1.0,r:8.2,type:'bush'},{c:3.4,r:8.6,type:'hay'},{c:6.0,r:8.0,type:'bush'},
+    {c:-4.2,r:4.0,type:'stones'},{c:-4.6,r:7.4,type:'bush'},{c:9.6,r:8.4,type:'stones'},
+    {c:0.2,r:-3.2,type:'bush'},{c:3.6,r:-3.6,type:'stones'},{c:6.4,r:-3.0,type:'hay'}
+  ];
+  spots.forEach(function(sp){
+    var p = P(sp.c, sp.r);
+    ctx.save();
+    drawShadow(p.x, p.y+2*sc, 12*sc, 5*sc);
+    if(sp.type==='hay'){
+      ctx.fillStyle='#e0b94f';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y-8*sc, 12*sc, 9*sc, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle='#a8842a'; ctx.lineWidth=Math.max(1,1.2*sc);
+      for(var i=-1;i<=1;i++){ ctx.beginPath(); ctx.ellipse(p.x, p.y-8*sc, 12*sc, 9*sc, 0, 0, 7); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(p.x-12*sc,p.y-8*sc); ctx.lineTo(p.x+12*sc,p.y-8*sc); ctx.stroke();
+    } else if(sp.type==='bush'){
+      ctx.fillStyle='#3f8f2a';
+      ctx.beginPath(); ctx.arc(p.x, p.y-6*sc, 9*sc, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x-7*sc, p.y-2*sc, 7*sc, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x+7*sc, p.y-2*sc, 7*sc, 0, 7); ctx.fill();
+      ctx.fillStyle='#65c23a';
+      ctx.beginPath(); ctx.arc(p.x-3*sc, p.y-10*sc, 5*sc, 0, 7); ctx.fill();
+    } else {
+      ctx.fillStyle='#9aa3a8';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y-3*sc, 8*sc, 5*sc, .3, 0, 7); ctx.fill();
+      ctx.fillStyle='#c3ccd1';
+      ctx.beginPath(); ctx.ellipse(p.x-2*sc, p.y-6*sc, 5*sc, 4*sc, .2, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  });
+  // سياج حوالين البلاط
+  ctx.save(); ctx.strokeStyle='#8a6134'; ctx.lineWidth=Math.max(1,1.6*sc);
+  for(var r=-0.6;r<=ROWS-0.4;r+=1){
+    var a=P(-0.62,r-0.62), b=P(-0.62,r+0.38);
+    ctx.beginPath(); ctx.moveTo(a.x,a.y-6*sc); ctx.lineTo(a.x,a.y+2*sc); ctx.stroke();
+  }
+  ctx.restore();
+}
+/* ============ 5) الواجهة واللمس ============ */
+var panelTab = null;
+function refreshHUD(){
+  var g = document.getElementById('goldVal'), d = document.getElementById('dinarVal');
+  var l = document.getElementById('lvlNum'), f = document.getElementById('xpFill');
+  if(!g) return;
+  g.textContent = fmt(S.gold);
+  d.textContent = fmt(S.dinars);
+  l.textContent = 'م'+S.level;
+  f.style.width = Math.min(100, (S.xp/Math.max(1,xpNeeded(S.level)))*100) + '%';
+  var qd = document.getElementById('questDot');
+  if(qd) qd.classList.toggle('on', questsReady());
+  var badge = document.getElementById('toolbar');
+}
+function openPanel(tab){
+  panelTab = tab;
+  document.getElementById('sheet').classList.add('on');
+  renderPanel();
+}
+function closePanel(){
+  document.getElementById('sheet').classList.remove('on');
+  panelTab = null;
+}
+function setPanelTitle(t){ document.getElementById('panelTitle').textContent = t; }
+function renderPanel(){
+  var body = document.getElementById('panelBody');
+  var tabs = document.getElementById('panelTabs');
+  body.innerHTML = ''; tabs.innerHTML = '';
+  var defs = [
+    ['seeds','🌱 بذور'], ['trees','🌳 شجر'], ['animals','🐔 حيوانات'],
+    ['machines','⚙️ آلات'], ['buildings','🏠 مباني'], ['store','📦 مخزن'],
+    ['expand','🧱 توسيع'], ['quests','📜 مهام'], ['market','💰 بيع']
+  ];
+  defs.forEach(function(d){
+    var b = document.createElement('button');
+    b.className = 'tab' + (panelTab===d[0]?' on':'');
+    b.textContent = d[1];
+    b.onclick = function(){ panelTab = d[0]; renderPanel(); };
+    tabs.appendChild(b);
+  });
+  var fn = PANELS[panelTab];
+  if(fn) fn(body);
+}
+function el(tag, cls, html){
+  var e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(html !== undefined) e.innerHTML = html;
+  return e;
+}
+function showActions(list){
+  var bar = document.getElementById('actionBar');
+  bar.innerHTML = '';
+  if(!list || !list.length){ bar.classList.remove('on'); return; }
+  list.forEach(function(a){
+    var b = el('button','act'+(a.cls?' '+a.cls:''));
+    b.textContent = a.label;
+    if(a.disabled) b.disabled = true;
+    b.onclick = function(ev){ ev.stopPropagation(); a.fn(); };
+    bar.appendChild(b);
+  });
+  bar.classList.add('on');
+}
+function clearSelection(){
+  selected = null;
+  showActions(null);
+}
+function tapWorld(sx, sy){
+  var w = unproject(sx, sy);
+  var c = Math.round(w.c), r = Math.round(w.r);
+  var plot = S.plots.find(function(p){ return p.c===c && p.r===r; });
+  if(plot){ selectPlot(plot.i); return; }
+  // شجر
+  for(var i=0;i<S.trees.length;i++){
+    var s = treeSlot(i);
+    if(Math.abs(s.c-w.c) < .55 && Math.abs(s.r-w.r) < .55){ selectTree(i); return; }
+  }
+  // آلات
+  for(var j=0;j<S.machines.length;j++){
+    var ms = machineSlot(j);
+    if(Math.abs(ms.c-w.c) < .5 && Math.abs(ms.r-w.r) < .6){ selectMachine(j); return; }
+  }
+  // سكن الحيوانات
+  var hk = Object.keys(HOUSE_SLOT);
+  for(var k=0;k<hk.length;k++){
+    var hs = HOUSE_SLOT[hk[k]];
+    if(Math.abs(hs.c-w.c) < .8 && Math.abs(hs.r-w.r) < .8){ selectHousing(hk[k]); return; }
+  }
+  // مباني
+  var bk = Object.keys(BUILD_SLOT);
+  for(var q=0;q<bk.length;q++){
+    var bs = BUILD_SLOT[bk[q]];
+    if(Math.abs(bs.c-w.c) < .6 && Math.abs(bs.r-w.r) < .6){ openPanel('buildings'); return; }
+  }
+  clearSelection();
+}
+function selectPlot(idx){
+  var p = S.plots[idx];
+  selected = {type:'plot', idx:idx};
+  if(!p.open){
+    showActions([{label:'🔒 افتح الأرض', fn:function(){ openPanel('expand'); }}]);
+    return;
+  }
+  if(!p.seed){
+    showActions([{label:'🌱 ازرع', cls:'go', fn:function(){ openPanel('seeds'); }}]);
+  } else if(nowSec() >= p.t1){
+    var cr = CROPS.find(function(c){return c[0]===p.seed;});
+    showActions([
+      {label:'✋ احصد', cls:'go', fn:function(){ harvestPlot(idx); }},
+      {label:'🌱 ازرع تاني', fn:function(){ openPanel('seeds'); }}
+    ]);
+  } else {
+    var left = p.t1 - nowSec();
+    showActions([{label:'⏳ ' + fmtTime(left), disabled:true, fn:function(){}}]);
+  }
+}
+function selectTree(i){
+  var t = S.trees[i];
+  selected = {type:'tree', idx:i};
+  if(nowSec() >= t.t1){
+    showActions([{label:'✋ اجمع', cls:'go', fn:function(){ harvestTree(i); }}]);
+  } else {
+    showActions([{label:'⏳ ' + fmtTime(t.t1-nowSec()), disabled:true, fn:function(){}}]);
+  }
+}
+function selectMachine(i){
+  var m = S.machines[i];
+  selected = {type:'machine', idx:i};
+  var def = MACHINES.find(function(x){return x[0]===m.id;});
+  if(m.busy && m.t1 > nowSec()){
+    showActions([{label:'⚙️ شغّال… ' + fmtTime(m.t1-nowSec()), disabled:true, fn:function(){}}]);
+  } else {
+    showActions([
+      {label:'▶️ شغّل', cls:'go', fn:function(){ startMachine(i); }},
+      {label:'ℹ️ ' + def[1], fn:function(){ openPanel('machines'); }}
+    ]);
+  }
+}
+function selectHousing(h){
+  selected = {type:'house', idx:h};
+  var list = S.animals.filter(function(a){ return a.home===h; });
+  var acts = [];
+  var anyReady = list.some(function(a){ return a.t1 && nowSec() >= a.t1; });
+  if(anyReady) acts.push({label:'🧺 اجمع المنتجات', cls:'go', fn:function(){ collectAll(h); }});
+  var hungry = list.some(function(a){ return !a.t1; });
+  if(hungry) acts.push({label:'🍽️ اطعم الكل', cls:'go', fn:function(){ feedAll(h); }});
+  acts.push({label:'🐾 الحيوانات', fn:function(){ openPanel('animals'); }});
+  showActions(acts);
+}
+function bindInput(){
+  var down = null, moved = false;
+  cv.addEventListener('pointerdown', function(e){
+    down = {x:e.clientX, y:e.clientY, t:Date.now()}; moved = false;
+  });
+  cv.addEventListener('pointermove', function(e){
+    if(!down) return;
+    var dx = e.clientX-down.x, dy = e.clientY-down.y;
+    if(Math.hypot(dx,dy) > 12){
+      moved = true;
+      view.x += dx*0.9; view.y += dy*0.9;
+      down.x = e.clientX; down.y = e.clientY;
+      fitCamera();
+    }
+  });
+  cv.addEventListener('pointerup', function(e){
+    if(down && !moved && Date.now()-down.t < 600) tapWorld(e.clientX, e.clientY);
+    down = null;
+  });
+  cv.addEventListener('pointercancel', function(){ down = null; });
+  document.querySelectorAll('.tbtn[data-open]').forEach(function(b){
+    b.onclick = function(){ openPanel(b.getAttribute('data-open')); };
+  });
+  document.getElementById('panelClose').onclick = closePanel;
+  document.getElementById('sheet').addEventListener('click', function(e){
+    if(e.target.id === 'sheet') closePanel();
+  });
+  document.getElementById('harvestAllBtn').onclick = function(){ harvestAll(); };
+  document.getElementById('chainBtn').onclick = function(){ openChain(); };
+  document.getElementById('chainClose').onclick = function(){ closeChain(); };
+  // تكبير باللمس المزدوج
+  var lastTap = 0;
+  cv.addEventListener('pointerup', function(e){
+    var t = Date.now();
+    if(t-lastTap < 300){ view.zoom = view.zoom >= 1.7 ? 1 : Math.min(1.7, view.zoom+0.35); fitCamera(); }
+    lastTap = t;
+  });
+}
+/* ============ 6) لوحات البيع والشراء ============ */
+function card(emoji, name, lines, btnLabel, btnFn, opts){
+  opts = opts || {};
+  var c = el('div','card' + (opts.locked?' locked':''));
+  var nm = el('div','nm'); nm.innerHTML = '<span>'+emoji+' '+name+'</span>';
+  if(opts.badge) nm.innerHTML += '<span style="font-size:10px;color:#8a5a24">'+opts.badge+'</span>';
+  c.appendChild(nm);
+  lines.forEach(function(l){
+    var r = el('div','row'); r.innerHTML = '<span>'+l[0]+'</span><b>'+l[1]+'</b>'; c.appendChild(r);
+  });
+  if(btnLabel){
+    var b = el('button','buy'+(opts.alt?' alt':''), btnLabel);
+    if(opts.disabled) b.disabled = true;
+    b.onclick = btnFn;
+    c.appendChild(b);
+  }
+  if(opts.btn2){
+    var b2 = el('button','buy alt',opts.btn2);
+    if(opts.disabled2) b2.disabled = true;
+    b2.onclick = opts.fn2;
+    c.appendChild(b2);
+  }
+  return c;
+}
+function firstEmptyPlot(){
+  return S.plots.find(function(p){ return p.open && !p.seed; });
+}
+var PANELS = {};
+PANELS.seeds = function(body){
+  setPanelTitle('🌱 البذور');
+  var target = (selected && selected.type==='plot') ? S.plots[selected.idx] : null;
+  if(target && target.seed){
+    body.appendChild(el('div','qrow','<div class="qt">البلاطة المختارة فيها زرع. اختار بلاطة فاضية أو هنزرع في أول بلاطة فاضية.</div>'));
+    target = null;
+  }
+  CROPS.forEach(function(c){
+    var locked = S.level < c[3];
+    var can = !locked && S.gold >= c[4] && !!(target || firstEmptyPlot());
+    var sell = Math.round(c[6]*sellFactor());
+    var perHr = Math.round((sell-c[4])/(c[5]/3600));
+    var b = card(c[2], c[1], [
+      ['المستوى', 'م'+c[3]],
+      ['سعر البذرة', '🪙 '+fmt(c[4])],
+      ['وقت النمو', fmtTime(c[5])],
+      ['البيع', '🪙 '+fmt(sell)],
+      ['ربح/ساعة', '🪙 '+fmt(perHr)]
+    ], locked ? ('مقفول — مستوى '+c[3]) : (S.gold<c[4] ? 'ذهبك قليل' : 'ازرع'),
+      function(){ plantSeed(c[0], target); },
+      {locked:locked, disabled:!can, btn2:'ازرع الكل', fn2:function(){ plantAll(c[0]); }, disabled2:locked||S.gold<c[4]});
+    body.appendChild(b);
+  });
+};
+PANELS.trees = function(body){
+  setPanelTitle('🌳 الشجر');
+  body.appendChild(el('div','qrow','<div class="qt">الشجر بيتجمع كل شوية من غير ما تزرعه تاني. عندك '+S.trees.length+' من 15 مكان.</div>'));
+  TREES.forEach(function(t){
+    var locked = S.level < t[3];
+    var price = t[5]==='dinar' ? t[4]+' 💎' : '🪙 '+fmt(t[4]);
+    var canPay = t[5]==='dinar' ? S.dinars>=t[4] : S.gold>=t[4];
+    var full = S.trees.length >= 15;
+    var b = card(t[2], t[1], [
+      ['المستوى','م'+t[3]],
+      ['السعر', price],
+      ['كل', fmtTime(t[6])],
+      ['الحبة','🪙 '+fmt(Math.round(t[7]*sellFactor()))],
+      ['المحصول','×'+t[8]+' = 🪙 '+fmt(Math.round(t[7]*t[8]*sellFactor()))]
+    ], locked?'مقفول':(full?'الأماكن مليانة':(!canPay?'فلوسك قليلة':'اشتري')),
+      function(){ buyTree(t[0]); }, {locked:locked, alt:t[5]==='dinar', disabled:locked||full||!canPay});
+    body.appendChild(b);
+  });
+};
+PANELS.animals = function(body){
+  setPanelTitle('🐔 الحيوانات والسكن');
+  HOUSINGS.forEach(function(h){
+    var owned = (S.slots[h[0]]||0) > 0;
+    var price = h[3] + ' 🪙 + ' + h[4] + ' أجزاء';
+    var partsHave = S.parts||0;
+    var b = card(h[2], h[1], [
+      ['المستوى','م'+h[6]],
+      ['السعر','🪙 '+fmt(h[3])],
+      ['أجزاء مطلوبة', h[4]+' (عندك '+partsHave+')'],
+      ['السعة', h[5]+' حيوانات'],
+      ['الحالة', owned?'مبني ✅':'مش مبني']
+    ], owned?'مبني':(S.level<h[6]?'مقفول':(S.gold>=h[3]&&partsHave>=h[4]?'ابنيه':'ناقص فلوس أو أجزاء')),
+      function(){ buyHousing(h[0]); }, {locked:S.level<h[6], disabled:owned||S.level<h[6]||S.gold<h[3]||partsHave<h[4]});
+    body.appendChild(b);
+  });
+  var partBtn = card('🔩','أجزاء البناء',[['عندك',(S.parts||0)+' قطعة'],['سعر القطعة','🪙 120'],['طريقة تانية','مكافآت المهام']],
+    'اشتري قطعة', function(){ buyPart(); }, {disabled:S.gold<120});
+  body.appendChild(partBtn);
+  ANIMALS.forEach(function(a){
+    var home = a[3];
+    var has = (S.slots[home]||0) > 0;
+    var inHome = S.animals.filter(function(x){ return x.home===home; }).length;
+    var cap = (HOUSINGS.find(function(x){return x[0]===home;})||[0,0,0,0,0,4])[5];
+    var full = inHome >= cap;
+    var feedInfo = itemInfo(a[6]);
+    var prod = itemInfo(a[9]);
+    var b = card(a[2], a[1], [
+      ['المستوى','م'+a[4]],
+      ['السعر','🪙 '+fmt(a[5])],
+      ['ياكل', feedInfo.emoji+' '+feedInfo.name+' ×'+a[7]],
+      ['ينتج', prod.emoji+' '+prod.name+' ×'+a[10]],
+      ['المدة', fmtTime(a[8])],
+      ['السكن', (has? 'جاهز':'مش مبني')+' ('+inHome+'/'+cap+')']
+    ], !has?'ابني السكن الأول':(full?'السكن مليان':(S.level<a[4]?'مقفول':(S.gold<a[5]?'ذهبك قليل':'اشتري'))),
+      function(){ buyAnimal(a[0]); }, {locked:!has||S.level<a[4], disabled:!has||full||S.level<a[4]||S.gold<a[5]});
+    body.appendChild(b);
+  });
+};
+PANELS.machines = function(body){
+  setPanelTitle('⚙️ الآلات');
+  var owned = S.machines.map(function(m){ return m.id; });
+  MACHINES.forEach(function(m){
+    var have = owned.indexOf(m[0]) >= 0;
+    var inCost = m[5].reduce(function(s,r){ return s + itemInfo(r[0]).sell*r[1]; }, 0);
+    var outVal = itemInfo(m[6][0]).sell*m[6][1];
+    var b = card(m[2], m[1], [
+      ['المستوى','م'+m[3]],
+      ['السعر','🪙 '+fmt(m[4])],
+      ['المدخلات', m[5].map(function(r){ var it=itemInfo(r[0]); return it.emoji+'×'+r[1]; }).join(' + ')],
+      ['المخرج', itemInfo(m[6][0]).emoji+' '+itemInfo(m[6][0]).name+' ×'+m[6][1]],
+      ['قيمة السوق', '🪙 '+fmt(Math.round(outVal*sellFactor()))],
+      ['الهامش', '🪙 '+fmt(Math.round((outVal-inCost)*sellFactor()))]
+    ], have?'اشتري تاني':'اشتري', function(){ buyMachine(m[0]); },
+      {locked:S.level<m[3], disabled:S.level<m[3]||S.gold<m[4]});
+    body.appendChild(b);
+  });
+  if(S.machines.length){
+    body.appendChild(el('div','qrow','<div class="qt"><b>آلاتك:</b> ' + S.machines.map(function(m){
+      var d = MACHINES.find(function(x){return x[0]===m.id;});
+      return d[1]+(m.busy&&m.t1>nowSec()?' (شغال)':' (فاضي)');
+    }).join(' • ') + '</div>'));
+  }
+};
+PANELS.buildings = function(body){
+  setPanelTitle('🏠 المباني');
+  BUILDINGS.forEach(function(b){
+    var lvl = S.buildings[b[0]]||0;
+    var cost = Math.round(b[4]*Math.pow(1.9, lvl));
+    var label = lvl===0 ? 'ابنيه' : 'طوّر للمستوى '+(lvl+1);
+    var c = card(b[2], b[1], [
+      ['المستوى','م'+b[3]],
+      ['مستواك الحالي', lvl===0?'مش مبني':'م'+lvl],
+      ['التكلفة','🪙 '+fmt(cost)],
+      ['الفايدة', b[6]]
+    ], S.level<b[3]?'مقفول':label, function(){ upgradeBuilding(b[0]); },
+      {locked:S.level<b[3], disabled:S.level<b[3]||S.gold<cost});
+    body.appendChild(c);
+  });
+  body.appendChild(el('div','qrow','<div class="qt">سعة المخزن: '+usedSpace()+' / '+capacity()+' • خصم النمو: '+Math.round((1-growFactor())*100)+'% • زيادة البيع: '+Math.round((sellFactor()-1)*100)+'%</div>'));
+};
+PANELS.store = function(body){
+  setPanelTitle('📦 المخزن — ' + usedSpace() + '/' + capacity());
+  var keys = Object.keys(S.inv).filter(function(k){ return S.inv[k] > 0; });
+  if(!keys.length){
+    body.appendChild(el('div','qrow','<div class="qt">المخزن فاضي. احصد أو اجمع منتجات الأول.</div>'));
+    return;
+  }
+  keys.sort();
+  keys.forEach(function(k){
+    var it = itemInfo(k);
+    var qty = S.inv[k];
+    var price = Math.round(it.sell*sellFactor());
+    var c = card(it.emoji, it.name, [
+      ['الكمية', qty],
+      ['سعر الحبة','🪙 '+fmt(price)],
+      ['القيمة','🪙 '+fmt(price*qty)]
+    ], price>0?('بيع الكل — '+fmt(price*qty)):'مش للبيع', function(){ sellItem(k, qty); },
+      {disabled:price<=0});
+    body.appendChild(c);
+  });
+};
+PANELS.market = function(body){
+  setPanelTitle('💰 بيع المحصول');
+  var total = 0, rows = [];
+  Object.keys(S.inv).forEach(function(k){
+    var it = itemInfo(k), q = S.inv[k], p = Math.round(it.sell*sellFactor());
+    if(p>0 && q>0){ total += p*q; rows.push([it.emoji+' '+it.name, q+' × '+fmt(p)]); }
+  });
+  body.appendChild(el('div','qrow','<div class="qt">إجمالي اللي في المخزن: <b>🪙 '+fmt(total)+'</b></div>'));
+  rows.slice(0,12).forEach(function(r){
+    var d = el('div','row'); d.style.gridColumn='1/-1';
+    d.innerHTML = '<span>'+r[0]+'</span><b>🪙 '+r[1]+'</b>';
+    body.appendChild(d);
+  });
+  var b = el('button','buy','بيع كل حاجة — 🪙 '+fmt(total));
+  b.style.gridColumn = '1/-1';
+  b.disabled = total<=0;
+  b.onclick = function(){ sellAll(); };
+  body.appendChild(b);
+};
+/* ============ 7) أفعال اللعب ============ */
+function spaceLeft(){ return capacity() - usedSpace(); }
+function gain(amount){
+  S.gold += amount;
+  S.stats.earned += amount;
+  refreshHUD();
+}
+function plantSeed(id, target){
+  var crop = CROPS.find(function(c){ return c[0]===id; });
+  if(!crop) return;
+  if(S.level < crop[3]) { toast('لازم توصل مستوى '+crop[3]); return; }
+  var plot = target || firstEmptyPlot();
+  if(!plot){ toast('مفيش أرض فاضية. وسّع مزرعتك أو احصد الأول'); return; }
+  if(plot.seed){ toast('البلاطة دي فيها زرع'); return; }
+  if(S.gold < crop[4]){ toast('ذهبك مش كفاية'); return; }
+  S.gold -= crop[4];
+  plot.seed = id; plot.t0 = nowSec();
+  plot.t1 = plot.t0 + Math.round(crop[5]*growFactor());
+  S.stats.planted++; S.stats.bought++;
+  qProg('plant', 1);
+  addXP(1);
+  save(); refreshHUD();
+  burst(plot.c, plot.r, '-'+crop[4]+' 🪙', '#ffd166');
+  toast('زرعت '+crop[1]+' — يجهز بعد '+fmtTime(plot.t1-nowSec()));
+  if(panelTab) renderPanel();
+  if(selected && selected.type==='plot') selectPlot(selected.idx);
+}
+function harvestPlot(idx){
+  var p = S.plots[idx];
+  if(!p || !p.seed) return;
+  if(nowSec() < p.t1){ toast('لسه بدري: '+fmtTime(p.t1-nowSec())); return; }
+  var crop = CROPS.find(function(c){ return c[0]===p.seed; });
+  var qty = 1;
+  if(spaceLeft() < qty){ toast('المخزن مليان — وسّعه أو بيع'); return; }
+  addItem(p.seed, qty);
+  p.seed = null; p.t0 = 0; p.t1 = 0;
+  S.stats.harvested++;
+  qProg('harvest', 1);
+  addXP(crop[7]||1);
+  save(); refreshHUD();
+  burst(p.c, p.r, '+1 '+crop[2], '#c6f56b');
+  if(panelTab) renderPanel();
+  if(selected && selected.type==='plot') selectPlot(idx);
+}
+function harvestTree(i){
+  var t = S.trees[i];
+  if(!t) return;
+  if(nowSec() < t.t1){ toast('لسه '+fmtTime(t.t1-nowSec())); return; }
+  var def = TREES.find(function(x){ return x[0]===t.id; });
+  var qty = def[8];
+  if(spaceLeft() < qty){ toast('المخزن مليان'); return; }
+  addItem(t.id, qty);
+  t.t1 = nowSec() + Math.round(def[6]*growFactor());
+  S.stats.harvested++;
+  qProg('harvest', 1);
+  addXP(def[9]);
+  save(); refreshHUD();
+  var s = treeSlot(i);
+  burst(s.c, s.r, '+'+qty+' '+def[2], '#c6f56b');
+  if(selected && selected.type==='tree') selectTree(i);
+}
+function buyTree(id){
+  var def = TREES.find(function(x){ return x[0]===id; });
+  if(!def) return;
+  if(S.trees.length >= 15){ toast('مفيش مكان للشجر'); return; }
+  if(S.level < def[3]){ toast('لازم مستوى '+def[3]); return; }
+  if(def[5]==='dinar'){
+    if(S.dinars < def[4]){ toast('محتاج '+def[4]+' دينار'); return; }
+    S.dinars -= def[4];
+  } else {
+    if(S.gold < def[4]){ toast('ذهبك مش كفاية'); return; }
+    S.gold -= def[4];
+  }
+  S.trees.push({id:id, t0:nowSec(), t1:nowSec()+Math.round(def[6]*growFactor())});
+  S.stats.bought++;
+  addXP(3);
+  save(); refreshHUD(); renderPanel();
+  toast('زرعت '+def[1]+' 🌳');
+}
+function buyHousing(hid){
+  var def = HOUSINGS.find(function(x){ return x[0]===hid; });
+  if(!def) return;
+  if(S.level < def[6]){ toast('لازم مستوى '+def[6]); return; }
+  if(S.gold < def[3]){ toast('ذهبك مش كفاية'); return; }
+  if((S.parts||0) < def[4]){ toast('ناقص أجزاء: محتاج '+def[4]); return; }
+  S.gold -= def[3]; S.parts -= def[4]; S.slots[hid] = 1;
+  addXP(10); save(); refreshHUD(); renderPanel();
+  toast('اتبنى '+def[1]+' 🎉');
+}
+function buyPart(){
+  if(S.gold < 120){ toast('ذهبك مش كفاية'); return; }
+  S.gold -= 120; S.parts = (S.parts||0)+1;
+  save(); refreshHUD(); renderPanel();
+  toast('اشتريت قطعة بناء 🔩 ('+S.parts+')');
+}
+function buyAnimal(id){
+  var def = ANIMALS.find(function(x){ return x[0]===id; });
+  if(!def) return;
+  if(S.level < def[4]){ toast('لازم مستوى '+def[4]); return; }
+  if(S.gold < def[5]){ toast('ذهبك مش كفاية'); return; }
+  if(!S.slots[def[3]]){ toast('ابني السكن الأول'); return; }
+  var cap = HOUSINGS.find(function(x){ return x[0]===def[3]; })[5];
+  var count = S.animals.filter(function(a){ return a.home===def[3]; }).length;
+  if(count >= cap){ toast('السكن مليان'); return; }
+  S.gold -= def[5];
+  S.animals.push({id:id, home:def[3], t1:0, fed:0});
+  S.stats.bought++;
+  addXP(4); save(); refreshHUD(); renderPanel();
+  toast('اشتريت '+def[1]+' '+def[2]);
+}
+function feedAnimal(a, cropId){
+  var def = ANIMALS.find(function(x){ return x[0]===a.id; });
+  var feed = cropId || def[6];
+  var need = def[7];
+  if((S.inv[feed]||0) < need){ return false; }
+  takeItem(feed, need);
+  a.t1 = nowSec() + def[8];
+  a.fed = nowSec();
+  S.stats.fed++;
+  qProg('feed', 1);
+  addXP(1);
+  return true;
+}
+function feedAll(home){
+  var list = S.animals.filter(function(a){ return a.home===home && !a.t1; });
+  var done = 0;
+  list.forEach(function(a){ if(feedAnimal(a)) done++; });
+  if(done){ save(); refreshHUD(); toast('اطعمت '+done+' حيوان'); }
+  else toast('محتاج أكل في المخزن ('+list.map(function(a){
+    var d=ANIMALS.find(function(x){return x[0]===a.id;}); var it=itemInfo(d[6]); return it.name;
+  }).join('، ')+')');
+  if(panelTab) renderPanel();
+  if(selected && selected.type==='house') selectHousing(home);
+}
+function collectAll(home){
+  var list = S.animals.filter(function(a){ return a.home===home && a.t1 && nowSec()>=a.t1; });
+  var got = 0, xp = 0;
+  list.forEach(function(a){
+    var d = ANIMALS.find(function(x){ return x[0]===a.id; });
+    var it = itemInfo(d[9]);
+    if(spaceLeft() < d[10]) return;
+    addItem(d[9], d[10]);
+    a.t1 = 0; a.fed = 0;
+    got++; xp += d[11];
+    S.stats.collected++;
+    qProg('collect', 1);
+    var s = HOUSE_SLOT[home];
+    burst(s.c, s.r, '+'+d[10]+' '+it.emoji, '#a8e6ff');
+  });
+  if(got){ addXP(xp); save(); refreshHUD(); toast('جمعت '+got+' منتج 🧺'); }
+  else toast('مفيش منتجات جاهزة');
+  if(panelTab) renderPanel();
+  if(selected && selected.type==='house') selectHousing(home);
+}
+function buyMachine(id){
+  var def = MACHINES.find(function(x){ return x[0]===id; });
+  if(!def) return;
+  if(S.level < def[3]){ toast('لازم مستوى '+def[3]); return; }
+  if(S.gold < def[4]){ toast('ذهبك مش كفاية'); return; }
+  S.gold -= def[4];
+  S.machines.push({id:id, busy:false, t0:0, t1:0});
+  S.stats.bought++;
+  addXP(8); save(); refreshHUD(); renderPanel();
+  toast('اشتريت '+def[1]+' '+def[2]);
+}
+function startMachine(i){
+  var m = S.machines[i];
+  var def = MACHINES.find(function(x){ return x[0]===m.id; });
+  if(!def) return;
+  if(m.busy && m.t1 > nowSec()){ toast('الآلة شغالة'); return; }
+  if(!hasItems(def[5])){
+    toast('محتاج: ' + def[5].map(function(r){ var it=itemInfo(r[0]); return it.emoji+' '+it.name+'×'+r[1]; }).join(' + '));
+    return;
+  }
+  def[5].forEach(function(r){ takeItem(r[0], r[1]); });
+  m.busy = true; m.t0 = nowSec(); m.t1 = nowSec() + def[7];
+  save(); refreshHUD();
+  toast('الآلة بدأت — تخلص بعد '+fmtTime(def[7]));
+  if(selected && selected.type==='machine') selectMachine(i);
+}
+function collectMachine(i){
+  var m = S.machines[i];
+  var def = MACHINES.find(function(x){ return x[0]===m.id; });
+  if(!m.busy || nowSec() < m.t1) return false;
+  if(spaceLeft() < def[6][1]){ toast('المخزن مليان'); return false; }
+  addItem(def[6][0], def[6][1]);
+  m.busy = false; m.t0 = 0; m.t1 = 0;
+  S.stats.made++;
+  qProg('produce', 1);
+  addXP(3);
+  save(); refreshHUD();
+  var s = machineSlot(i);
+  burst(s.c, s.r, '+'+def[6][1]+' '+itemInfo(def[6][0]).emoji, '#c6f56b');
+  return true;
+}
+function sellItem(k, qty){
+  var it = itemInfo(k);
+  var price = Math.round(it.sell*sellFactor());
+  if(price <= 0){ toast('الحاجة دي مش للبيع'); return; }
+  qty = Math.min(qty, S.inv[k]||0);
+  if(qty <= 0) return;
+  takeItem(k, qty);
+  var total = price*qty;
+  gain(total);
+  S.stats.sold += qty;
+  qProg('sell', qty);
+  qProg('earn', total);
+  addXP(Math.max(1, Math.round(qty/2)));
+  save(); refreshHUD(); renderPanel();
+  toast('بعت '+qty+' '+it.name+' بـ 🪙 '+fmt(total));
+}
+function sellAll(){
+  var total = 0, count = 0;
+  Object.keys(S.inv).forEach(function(k){
+    var it = itemInfo(k), q = S.inv[k], p = Math.round(it.sell*sellFactor());
+    if(p>0 && q>0){ total += p*q; count += q; takeItem(k, q); }
+  });
+  if(!total){ toast('مفيش حاجة تتباع'); return; }
+  gain(total);
+  S.stats.sold += count;
+  qProg('sell', count);
+  qProg('earn', total);
+  addXP(Math.max(1, Math.round(count/2)));
+  save(); refreshHUD(); renderPanel();
+  toast('بعت '+count+' حاجة بـ 🪙 '+fmt(total));
+}
+function upgradeBuilding(id){
+  var def = BUILDINGS.find(function(x){ return x[0]===id; });
+  var lvl = S.buildings[id]||0;
+  var cost = Math.round(def[4]*Math.pow(1.9, lvl));
+  if(S.level < def[3]){ toast('لازم مستوى '+def[3]); return; }
+  if(S.gold < cost){ toast('ذهبك مش كفاية'); return; }
+  S.gold -= cost; S.buildings[id] = lvl+1;
+  addXP(6); save(); refreshHUD(); renderPanel();
+  toast(def[1]+' بقى مستوى '+(lvl+1));
+}
+
+function plantAll(id){
+  var crop = CROPS.find(function(c){ return c[0]===id; });
+  if(!crop) return;
+  if(S.level < crop[3]){ toast('لازم مستوى '+crop[3]); return; }
+  var empty = S.plots.filter(function(p){ return p.open && !p.seed; });
+  if(!empty.length){ toast('مفيش أرض فاضية'); return; }
+  var n = 0;
+  empty.forEach(function(p){
+    if(S.gold < crop[4]) return;
+    S.gold -= crop[4];
+    p.seed = id; p.t0 = nowSec();
+    p.t1 = p.t0 + Math.round(crop[5]*growFactor());
+    n++;
+  });
+  if(!n){ toast('ذهبك مش كفاية'); return; }
+  S.stats.planted += n; S.stats.bought += n;
+  qProg('plant', n);
+  addXP(n);
+  save(); refreshHUD();
+  toast('زرعت '+n+' بلاطة '+crop[1]+' 🌱');
+  if(panelTab) renderPanel();
+}
+function harvestAll(){
+  var n = 0, xp = 0;
+  S.plots.forEach(function(p){
+    if(!p.seed || nowSec() < p.t1) return;
+    if(spaceLeft() < 1) return;
+    var crop = CROPS.find(function(c){ return c[0]===p.seed; });
+    addItem(p.seed, 1);
+    p.seed = null; p.t0 = 0; p.t1 = 0;
+    n++; xp += (crop[7]||1);
+  });
+  if(!n){ toast('مفيش محصول جاهز'); return; }
+  S.stats.harvested += n;
+  qProg('harvest', n);
+  addXP(xp);
+  save(); refreshHUD();
+  toast('حصّدت '+n+' محصول 🌾');
+  if(panelTab) renderPanel();
+}
+/* ============ 8) المهام اليومية والتوسيع ============ */
+var QUEST_POOL = [
+  {id:'plant5', type:'plant', target:5, title:'ازرع 5 بذور', gold:150, xp:8},
+  {id:'harv5', type:'harvest', target:5, title:'احصد 5 محاصيل', gold:200, xp:10},
+  {id:'sell3', type:'sell', target:3, title:'بيع 3 منتجات', gold:120, xp:6},
+  {id:'earn300', type:'earn', target:300, title:'اكسب 300 ذهب من البيع', gold:220, xp:12},
+  {id:'feed2', type:'feed', target:2, title:'اطعم حيوانين', gold:180, xp:9},
+  {id:'collect2', type:'collect', target:2, title:'اجمع منتجين من الحيوانات', gold:200, xp:10},
+  {id:'produce1', type:'produce', target:1, title:'شغّل آلة وطلّع منتج', gold:250, xp:14, part:1},
+  {id:'harv10', type:'harvest', target:10, title:'احصد 10 محاصيل', gold:380, xp:18},
+  {id:'plant10', type:'plant', target:10, title:'ازرع 10 بذور', gold:300, xp:15, part:1}
+];
+function hashStr(s){ var h=0; for(var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))%100000; return h; }
+function newQuests(){
+  var day = todayKey(), h = hashStr(day), list = [], used = {};
+  for(var i=0;i<3;i++){
+    var idx = (h + i*7) % QUEST_POOL.length, guard=0;
+    while(used[idx] && guard++ < 20) idx = (idx+1)%QUEST_POOL.length;
+    used[idx] = 1;
+    var q = QUEST_POOL[idx];
+    list.push({id:q.id, type:q.type, target:q.target, title:q.title, gold:q.gold, xp:q.xp, part:q.part||0, prog:0, claimed:false});
+  }
+  return {day:day, list:list};
+}
+function ensureQuests(){
+  if(!S.quests || !S.quests.list || !S.quests.list.length || S.quests.day !== todayKey()){
+    S.quests = newQuests();
+    save();
+  }
+}
+function qProg(type, n){
+  ensureQuests();
+  S.quests.list.forEach(function(q){ if(q.type===type && !q.claimed) q.prog = Math.min(q.target, q.prog+n); });
+}
+function questsReady(){
+  if(!S.quests || !S.quests.list) return false;
+  return S.quests.list.some(function(q){ return !q.claimed && q.prog >= q.target; });
+}
+function claimQuest(id){
+  var q = S.quests.list.find(function(x){ return x.id===id; });
+  if(!q || q.claimed || q.prog < q.target) return;
+  q.claimed = true;
+  S.gold += q.gold;
+  if(q.part) S.parts = (S.parts||0)+q.part;
+  addXP(q.xp);
+  save(); refreshHUD(); renderPanel();
+  toast('مهمة خلصت! +🪙 '+q.gold+(q.part?' +🔩':''));
+}
+PANELS.quests = function(body){
+  setPanelTitle('📜 مهام النهارده');
+  ensureQuests();
+  S.quests.list.forEach(function(q){
+    var row = el('div','qrow');
+    var pct = Math.min(100, q.prog/q.target*100);
+    row.innerHTML = '<div class="qt"><b>'+q.title+'</b><div class="qbar"><i style="width:'+pct+'%"></i></div>'+
+      '<div style="font-size:11px;color:#6b4a1e">'+q.prog+' / '+q.target+' • مكافأة 🪙 '+q.gold+(q.part?' + 🔩':'')+'</div></div>';
+    var b = el('button','act'+(q.prog>=q.target&&!q.claimed?' go':''), q.claimed?'خلصت ✓':'استلم');
+    b.disabled = q.claimed || q.prog < q.target;
+    b.onclick = function(){ claimQuest(q.id); };
+    row.appendChild(b);
+    body.appendChild(row);
+  });
+  body.appendChild(el('div','qrow','<div class="qt">المهام بتتغير كل يوم. سلسلة الدخول: <b>'+S.streak+' / 7</b> يوم — كل 7 أيام بتاخد 5 دنانير 💎</div>'));
+};
+function unlockCost(n){
+  // n = عدد البلاطات المفتوحة حالياً
+  var gold = Math.round(150*Math.pow(1.45, n-6));
+  var lvl = 1 + Math.floor((n-6)/2);
+  var dinars = (n % 4 === 0) ? 2 : 0;
+  return {gold:gold, lvl:lvl, dinars:dinars};
+}
+function nextLockedPlot(){
+  return S.plots.find(function(p){ return !p.open; });
+}
+PANELS.expand = function(body){
+  setPanelTitle('🧱 وسّع مزرعتك');
+  var open = S.plots.filter(function(p){ return p.open; }).length;
+  var nxt = nextLockedPlot();
+  body.appendChild(el('div','qrow','<div class="qt">عندك <b>'+open+'</b> بلاطة من '+S.plots.length+'. كل بلاطة زيادة = محصول أكتر في نفس الوقت.</div>'));
+  if(!nxt){ body.appendChild(el('div','qrow','<div class="qt">مزرعتك كبرت خلاص 🎉</div>')); return; }
+  var c = unlockCost(open);
+  var canGold = S.level>=c.lvl && S.gold>=c.gold;
+  var canDinar = c.dinars>0 && S.level>=c.lvl && S.dinars>=c.dinars;
+  var card1 = card('🪙','بلاطة جديدة بالذهب',[
+    ['التكلفة','🪙 '+fmt(c.gold)],
+    ['المستوى المطلوب','م'+c.lvl],
+    ['البلاطات','بعدها '+(open+1)]
+  ], canGold?'افتحها':'مش كفاية', function(){ expandWith('gold'); }, {disabled:!canGold});
+  body.appendChild(card1);
+  if(c.dinars>0){
+    body.appendChild(card('💎','بلاطة جديدة بالدنانير',[
+      ['التكلفة',c.dinars+' 💎'],
+      ['المستوى','م'+c.lvl],
+      ['ملاحظة','أرخص من الذهب']
+    ], canDinar?'افتحها':'ناقص دنانير', function(){ expandWith('dinar'); }, {alt:true, disabled:!canDinar}));
+  } else {
+    body.appendChild(card('👥','بلاطة بالجيران',[
+      ['الحالة','هتتاح قريب'],
+      ['ليه','زيارة الجيران والمساعدة هتيجي في التحديث الجاي']
+    ], 'قريباً', function(){}, {disabled:true}));
+  }
+  body.appendChild(el('div','qrow','<div class="qt">في التحديث الجاي: الجيران يزوروا مزرعتك ويساعدوك تفتح أرض جديدة بالمجان.</div>'));
+};
+function expandWith(currency){
+  var open = S.plots.filter(function(p){ return p.open; }).length;
+  var c = unlockCost(open);
+  var nxt = nextLockedPlot();
+  if(!nxt) return;
+  if(S.level < c.lvl){ toast('لازم مستوى '+c.lvl); return; }
+  if(currency==='gold'){
+    if(S.gold < c.gold){ toast('ذهبك مش كفاية'); return; }
+    S.gold -= c.gold;
+  } else {
+    if(S.dinars < c.dinars){ toast('ناقص دنانير'); return; }
+    S.dinars -= c.dinars;
+  }
+  nxt.open = 1;
+  addXP(15); save(); refreshHUD(); renderPanel();
+  toast('فتحت بلاطة جديدة 🧱 ('+ (open+1) +')');
+}
+/* سلسلة الدخول اليومية */
+function checkDaily(){
+  var today = todayKey();
+  if(S.lastDay !== today){
+    var diff = dayDiff(S.lastDay, today);
+    if(diff === 1) S.streak = (S.streak||0) + 1;
+    else S.streak = 1;
+    S.lastDay = today;
+    if(S.streak % 7 === 0){
+      S.dinars += 5;
+      toast('🎉 سلسلة 7 أيام! +5 دنانير 💎');
+    } else {
+      toast('أهلاً بيك تاني 🌞 يوم '+(S.streak%7||7)+' في السلسلة');
+    }
+    save();
+  }
+  ensureQuests();
+}
+function offlineReport(){
+  var gap = (Date.now() - (S.lastSeen||Date.now()))/1000;
+  if(gap < 120) return;
+  var ready = S.plots.filter(function(p){ return p.seed && nowSec()>=p.t1; }).length;
+  var trees = S.trees.filter(function(t){ return nowSec()>=t.t1; }).length;
+  var anim = S.animals.filter(function(a){ return a.t1 && nowSec()>=a.t1; }).length;
+  var mach = S.machines.filter(function(m){ return m.busy && nowSec()>=m.t1; }).length;
+  var parts = [];
+  if(ready) parts.push(ready+' محصول جاهز');
+  if(trees) parts.push(trees+' شجرة جاهزة');
+  if(anim) parts.push(anim+' حيوان جاهز');
+  if(mach) parts.push(mach+' آلة خلصت');
+  var txt = 'غيبت '+fmtTime(gap);
+  txt += parts.length ? ' — ' + parts.join('، ') : ' — كل حاجة زي ما هي';
+  setTimeout(function(){ toast(txt); }, 600);
+}
+/* ============ 9) خط الإنتاج (المرحلة التانية) ============ */
+var CHAIN_DEFS = [
+  {id:'farm', name:'مزرعة الألبان', emoji:'🐄', base:400, lvlReq:1, desc:'تنتج لبن خام'},
+  {id:'pack', name:'خط التعبئة', emoji:'🥛', base:700, lvlReq:3, desc:'يحوّل اللبن لعبوات'},
+  {id:'cash', name:'الكاشير', emoji:'🧾', base:1200, lvlReq:5, desc:'يبيع العبوات للعربيات'},
+  {id:'road', name:'الطريق', emoji:'🛣️', base:2000, lvlReq:7, desc:'عربيات أكتر = بيع أسرع'},
+  {id:'bridge', name:'الكوبري', emoji:'🌉', base:3200, lvlReq:9, desc:'يضاعف سعر البيع'}
+];
+var chainOpen = false, chainRAF = 0, chainCv = null, chainCtx = null;
+function chainCost(i){
+  var lvl = S.chain.links[i]||0;
+  return Math.round(CHAIN_DEFS[i].base * Math.pow(1.65, lvl));
+}
+function chainRates(){
+  var L = S.chain.links;
+  return {
+    milk: 0.07 * L[0],
+    pack: L[1] ? 0.06 * L[1] : 0,
+    cars: L[2] ? 0.05 * L[2] * (1 + 0.3*L[3]) : 0,
+    price: 2.4 * (1 + 0.5*L[4]),
+    milkCap: 40 + 20*L[0],
+    cartCap: 30 + 18*L[1]
+  };
+}
+function chainSim(dt){
+  var r = chainRates();
+  if(!S.chain.milk) S.chain.milk = 0;
+  if(!S.chain.cartons) S.chain.cartons = 0;
+  var left = dt;
+  while(left > 0){
+    var step = Math.min(left, 120);
+    S.chain.milk = Math.min(r.milkCap, S.chain.milk + r.milk*step);
+    var packed = Math.min(S.chain.milk, r.pack*step, r.cartCap - S.chain.cartons);
+    if(packed > 0){ S.chain.milk -= packed; S.chain.cartons += packed; }
+    var sold = Math.min(S.chain.cartons, r.cars*step);
+    if(sold > 0){ S.chain.cartons -= sold; S.chain.cash += sold * r.price; }
+    left -= step;
+  }
+  var whole = Math.floor(S.chain.cash);
+  if(whole > 0){
+    S.chain.cash -= whole;
+    S.gold += whole;
+    S.chain.total += whole;
+    refreshHUD();
+  }
+}
+function openChain(){
+  document.getElementById('toast').style.top='auto';
+  document.getElementById('toast').style.bottom='48%';
+  chainOpen = true;
+  document.getElementById('chainWrap').classList.add('on');
+  chainCv = document.getElementById('ccv');
+  chainCtx = chainCv.getContext('2d');
+  resizeChain();
+  var gap = (Date.now() - (S.chain.lastTick||Date.now()))/1000;
+  if(gap > 5) chainSim(Math.min(gap, 8*3600));
+  S.chain.lastTick = Date.now();
+  buildChainUI();
+  save();
+  chainLoop();
+}
+function closeChain(){
+  document.getElementById('toast').style.top='96px';
+  document.getElementById('toast').style.bottom='auto';
+  chainOpen = false;
+  document.getElementById('chainWrap').classList.remove('on');
+  cancelAnimationFrame(chainRAF);
+  S.chain.lastTick = Date.now();
+  save(); refreshHUD();
+}
+function resizeChain(){
+  if(!chainCv) return;
+  var box = document.getElementById('chainCanvas');
+  var w = box.clientWidth, h = box.clientHeight;
+  chainCv.width = Math.round(w*DPR); chainCv.height = Math.round(h*DPR);
+  chainCv.style.width = w+'px'; chainCv.style.height = h+'px';
+}
+function buildChainUI(){
+  var ui = document.getElementById('chainUI');
+  ui.innerHTML = '';
+  var r = chainRates();
+  var top = document.createElement('div');
+  top.innerHTML = '<div class="cstat"><span>لبن مخزون</span><b><span dir="ltr">'+Math.floor(S.chain.milk)+' / '+r.milkCap+'</span></b></div>'+
+    '<div class="cstat"><span>عبوات مخزونة</span><b><span dir="ltr">'+Math.floor(S.chain.cartons)+' / '+r.cartCap+'</span></b></div>'+
+    '<div class="cstat"><span>إنتاج اللبن</span><b>'+r.milk.toFixed(1)+' / ث</b></div>'+
+    '<div class="cstat"><span>بيع العبوات</span><b>'+r.cars.toFixed(1)+' / ث × '+Math.round(r.price)+' 🪙</b></div>'+
+    '<div class="cstat"><span>أرباح المرحلة</span><b>🪙 '+fmt(S.chain.total)+'</b></div>'+
+    '<div class="cstat"><span>الدخل الحالي</span><b>'+ (Math.min(r.pack, r.cars)*r.price).toFixed(1) +' 🪙 / ث</b></div>';
+  ui.appendChild(top);
+  CHAIN_DEFS.forEach(function(d, i){
+    var lvl = S.chain.links[i]||0;
+    var cost = chainCost(i);
+    var locked = S.level < d.lvlReq;
+    var b = document.createElement('button');
+    b.className = 'cbuy';
+    b.textContent = d.emoji + ' ' + d.name + ' — م' + lvl +
+      (locked ? ' • يفتح في مستوى ' + d.lvlReq : ' • طوّر بـ 🪙 ' + fmt(cost));
+    b.disabled = locked || S.gold < cost;
+    b.onclick = function(){ upgradeChain(i); };
+    ui.appendChild(b);
+  });
+}
+function upgradeChain(i){
+  var cost = chainCost(i);
+  if(S.level < CHAIN_DEFS[i].lvlReq){ toast('لازم مستوى '+CHAIN_DEFS[i].lvlReq); return; }
+  if(S.gold < cost){ toast('ذهبك مش كفاية'); return; }
+  S.gold -= cost;
+  S.chain.links[i] = (S.chain.links[i]||0) + 1;
+  if(i===0 && S.chain.links[1]===0) S.chain.links[1] = 1;
+  addXP(10); save(); refreshHUD(); buildChainUI();
+  toast(CHAIN_DEFS[i].name+' بقى مستوى '+S.chain.links[i]);
+}
+function chainLoop(){
+  if(!chainOpen) return;
+  var t = Date.now();
+  chainSim(0.05);
+  drawChain(t);
+  chainRAF = requestAnimationFrame(function(){
+    setTimeout(chainLoop, 50);
+  });
+}
+function drawChain(t){
+  if(!chainCtx) return;
+  var c = chainCtx, w = chainCv.width/DPR, h = chainCv.height/DPR;
+  c.setTransform(DPR,0,0,DPR,0,0);
+  c.clearRect(0,0,w,h);
+  var s = Math.min(w/390, h/430);
+  var sky = c.createLinearGradient(0,0,0,h);
+  sky.addColorStop(0,'#0b1c2c'); sky.addColorStop(.55,'#1b3b52'); sky.addColorStop(1,'#2d5a44');
+  c.fillStyle = sky; c.fillRect(0,0,w,h);
+  c.fillStyle='rgba(255,255,255,.55)';
+  for(var i=0;i<26;i++){ c.fillRect((i*137)%w, (i*61)%(h*0.35), 1.6, 1.6); }
+  // تلال بعيدة
+  c.fillStyle='#17364a';
+  c.beginPath(); c.moveTo(0,h*0.5);
+  for(var hx=0;hx<=w;hx+=40) c.lineTo(hx, h*0.5 - 26*Math.sin(hx/90)-10);
+  c.lineTo(w,h); c.lineTo(0,h); c.fill();
+  var gy = h*0.60;
+  c.fillStyle='#2f5b3a'; c.fillRect(0,gy,w,h-gy);
+  var L = S.chain.links;
+  // مبنى المتجر
+  var bx = w*0.16, bw = 92*s, bh = 76*s;
+  c.fillStyle='#8a5a2b'; c.fillRect(bx-bw/2, gy-bh, bw, bh);
+  c.fillStyle='#c2452e';
+  c.beginPath(); c.moveTo(bx-bw/2-8*s, gy-bh); c.lineTo(bx, gy-bh-30*s); c.lineTo(bx+bw/2+8*s, gy-bh); c.closePath(); c.fill();
+  c.fillStyle='#ffe9a8'; c.fillRect(bx-bw/2+8*s, gy-bh+12*s, bw-16*s, 18*s);
+  c.fillStyle='#5b3410'; c.font='bold '+(11*s)+'px Tahoma'; c.textAlign='center';
+  c.fillText('متجر المزرعة', bx, gy-bh+25*s);
+  c.font=(22*s)+'px serif'; c.fillText('🥛', bx, gy-bh+58*s);
+  // بقرة
+  c.font=(30*s)+'px serif'; c.fillText('🐄', bx+bw*0.8, gy-10*s);
+  c.font='bold '+(10*s)+'px Tahoma'; c.fillStyle='#bfe9ff';
+  c.fillText('م'+L[0], bx+bw*0.8, gy+16*s);
+  // سير التعبئة
+  var sx0 = bx+bw*0.55, sx1 = w*0.58, sy = gy-26*s;
+  c.fillStyle='#3d5566'; c.fillRect(sx0, sy, sx1-sx0, 12*s);
+  c.strokeStyle='#8fb3c9'; c.lineWidth=2*s;
+  c.beginPath(); c.moveTo(sx0,sy); c.lineTo(sx1,sy); c.stroke();
+  if(L[1]){
+    var span = sx1-sx0;
+    var off = (t/22)%(28*s);
+    for(var k=0;k<Math.floor(span/(28*s))+1;k++){
+      var cx3 = sx0 + ((k*28*s + off) % (span-14*s));
+      c.fillStyle='#eaf6ff'; c.fillRect(cx3, sy-14*s, 12*s, 15*s);
+      c.fillStyle='#7fd0ef'; c.fillRect(cx3, sy-14*s, 12*s, 4*s);
+    }
+  }
+  c.fillStyle='#bfe9ff'; c.font='bold '+(10*s)+'px Tahoma';
+  c.fillText('م'+L[1], (sx0+sx1)/2, sy+26*s);
+  // الكاشير
+  var kx = w*0.68;
+  c.fillStyle='#d9b073'; c.fillRect(kx-26*s, gy-52*s, 52*s, 52*s);
+  c.fillStyle='#a3552e'; c.fillRect(kx-30*s, gy-56*s, 60*s, 8*s);
+  c.font=(20*s)+'px serif'; c.fillStyle='#fff'; c.fillText('🧾', kx, gy-26*s);
+  c.font='bold '+(10*s)+'px Tahoma'; c.fillStyle='#bfe9ff'; c.fillText('م'+L[2], kx, gy+16*s);
+  // الطريق
+  var roadY = Math.min(h-70*s, gy + 96*s), roadH = 46*s;
+  c.fillStyle='#3a3f45'; c.fillRect(0, roadY, w, roadH);
+  c.strokeStyle='#f2d98b'; c.lineWidth=2*s; c.setLineDash([12*s,10*s]);
+  c.beginPath(); c.moveTo(0,roadY+roadH/2); c.lineTo(w,roadY+roadH/2); c.stroke(); c.setLineDash([]);
+  if(L[3]){
+    var carN = Math.min(7, L[3]+1);
+    for(var m=0;m<carN;m++){
+      var cx2 = ((t/14 + m*140*s) % (w+90*s)) - 45*s;
+      c.font=(20*s)+'px serif'; c.textAlign='center';
+      c.fillText(m%2? '🚙':'🚗', cx2, roadY+roadH*0.62);
+    }
+  } else {
+    c.fillStyle='rgba(255,255,255,.75)'; c.font=(11*s)+'px Tahoma'; c.textAlign='center';
+    c.fillText('ابني الطريق عشان العربيات تيجي', w/2, roadY+roadH*0.62);
+  }
+  // كوبري
+  if(L[4]){
+    c.strokeStyle='#b0764a'; c.lineWidth=7*s;
+    c.beginPath(); c.moveTo(w*0.72, roadY-4*s); c.quadraticCurveTo(w*0.86, roadY-52*s, w*0.99, roadY-4*s); c.stroke();
+    c.font=(18*s)+'px serif'; c.fillText('🚙', w*0.86, roadY-40*s);
+  }
+  c.textAlign='right'; c.fillStyle='rgba(255,255,255,.8)'; c.font=(10*s)+'px Tahoma';
+  c.fillText('الأرباح بتتحول لمزرعتك كل لحظة', w-8, 16*s);
+}
+/* ============ 10) التشغيل ============ */
+function loop(){
+  render();
+  requestAnimationFrame(loop);
+}
+function boot(){
+  initCanvas();
+  var d = load();
+  if(d){ S = d; }
+  else {
+    S = freshState();
+    setTimeout(function(){ toast('أهلاً في مزرعة البركة 🌾 عندك 600 ذهب. ازرع أول بذرة!'); }, 500);
+  }
+  if(!S.chain) S.chain = {links:[1,0,0,0,0], milk:0, cartons:0, cash:0, total:0, lastTick:Date.now()};
+  if(!S.chain.lastTick) S.chain.lastTick = Date.now();
+  checkDaily();
+  bindInput();
+  refreshHUD();
+  offlineReport();
+  save();
+  loop();
+  setInterval(save, 5000);
+  setInterval(function(){
+    var ready = S.plots.some(function(p){ return p.seed && nowSec()>=p.t1; });
+    var btn = document.getElementById('harvestAllBtn');
+    if(btn) btn.classList.toggle('on', ready);
+  }, 1000);
+  setInterval(function(){
+    if(chainOpen) return;
+    var gap = (Date.now() - S.chain.lastTick)/1000;
+    if(gap > 3){
+      chainSim(Math.min(gap, 8*3600));
+      S.chain.lastTick = Date.now();
+    }
+  }, 4000);
+  window.addEventListener('beforeunload', save);
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden){ save(); S.chain.lastTick = Date.now(); }
+  });
+}
+// للاختبار الآلي
+window.__game = {
+  get S(){ return S; }, save:function(){ save(); },
+  plant:function(id){ plantSeed(id, null); }, harvest:function(i){ harvestPlot(i); },
+  plantAll:plantAll, harvestAll:harvestAll, sellItem:sellItem, upgradeChain:upgradeChain, chainSim:chainSim,
+  sellAll:sellAll, feedAll:feedAll, collectAll:collectAll,
+  startMachine:startMachine, collectMachine:collectMachine,
+  buyAnimal:buyAnimal, buyHousing:buyHousing, buyPart:buyPart,
+  buyTree:buyTree, buyMachine:buyMachine, upgradeBuilding:upgradeBuilding,
+  expandWith:expandWith, claimQuest:claimQuest, openPanel:openPanel,
+  tick:function(sec){ S.plots.forEach(function(p){ if(p.seed && p.t1>nowSec()) p.t1-=sec; });
+    S.trees.forEach(function(t){ t.t1-=sec; });
+    S.animals.forEach(function(a){ if(a.t1) a.t1-=sec; });
+    S.machines.forEach(function(m){ if(m.busy) m.t1-=sec; });
+  },
+  state:function(){ return JSON.parse(JSON.stringify(S)); }
+};
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
