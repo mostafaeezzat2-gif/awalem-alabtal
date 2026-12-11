@@ -8760,9 +8760,9 @@ function rebuild(){
     }
     if(pc.helmet){
       var hm=new THREE.Mesh(new THREE.SphereGeometry(.185*f,14,10,0,Math.PI*2,0,Math.PI*.58),M(colOf(pc.helmet)));
-      hm.position.set(0,1.72*f,0);hm.castShadow=true;add(hm);
+      hm.position.set(0,2.09*f,0);hm.castShadow=true;add(hm);
       var nose=new THREE.Mesh(new THREE.BoxGeometry(.04*f,.10*f,.03*f),M(colOf(pc.helmet)));
-      nose.position.set(0,1.64*f,.18*f);add(nose);
+      nose.position.set(0,2.00*f,.18*f);add(nose);
     }
     if(pc.legs){
       [-1,1].forEach(function(sd){
@@ -9291,6 +9291,7 @@ try{
     }
     setInterval(function(){
       try{
+        if(window.__v121)return;
         var fp=farmPos();if(!fp)return;
         if(typeof player==='undefined'||!player)return;
         if(Math.hypot(player.position.x-fp.x,player.position.z-fp.z)>70)return;
@@ -9308,6 +9309,209 @@ try{
     window.__farmMonsters=function(){return mm.filter(function(m){return m&&m.parent}).length};
   }
 }catch(e){window.__v120err4=String(e&&e.message||e)}
+})();
+
+
+/* ===== v121: إصلاحات المزرعة — الحارس والبياع والوحوش والخوذة ولوحة الإعلانات ===== */
+(function(){
+if(window.__v121)return;window.__v121=1;
+var F=window.FARM;
+var GUARD_MS=10*60*1000,GUARD_FEE=100;
+if(F){F.guardUntil=F.guardUntil||0}
+function guarded(){return Date.now()<((F&&F.guardUntil)||0)}
+function minsLeft(){return Math.max(0,Math.ceil((((F&&F.guardUntil)||0)-Date.now())/60000))}
+function farmPos(){
+  try{
+    if(F&&F.x!=null&&F.z!=null)return {x:F.x,z:F.z};
+    var c=CITIES[0];var fx=c.x+c.gx*(c.r+48),fz=c.z+c.gz*(c.r+48);
+    if(F){F.x=fx;F.z=fz}
+    return {x:fx,z:fz};
+  }catch(e){return null}
+}
+function payGuard(){
+  try{
+    if(P.gold<GUARD_FEE){log('أجر الحارس '+GUARD_FEE+' ذهب — معك '+P.gold);return false}
+    P.gold-=GUARD_FEE;
+    F.guardUntil=Math.max(Date.now(),F.guardUntil||0)+GUARD_MS;
+    F.guards=(F.guards||0)+1;
+    try{hud()}catch(e){}
+    log('دفعت للحارس '+GUARD_FEE+' ذهب — مأمّن لحد '+minsLeft()+' دقيقة');
+    return true;
+  }catch(e){return false}
+}
+/* 1) لوحة المزرعة: نحول زرار الحارس القديم لدفع كل 10 دقايق + سطر حالة */
+setInterval(function(){
+  try{
+    var title=document.getElementById('shopTitle');
+    if(!title||title.textContent!=='المزرعة')return;
+    var l=document.getElementById('shopList');if(!l)return;
+    var row=l.querySelector('#guardRow');
+    if(!row){
+      row=document.createElement('div');row.className='row';row.id='guardRow';
+      l.insertBefore(row,l.firstChild?l.firstChild.nextSibling:null);
+    }
+    row.innerHTML='<b>حارس المزرعة</b><span>'+(guarded()?('مدفوع — فاضل '+minsLeft()+' دقيقة'):'مش مدفوع — الفلاح واقف')+'</span>';
+    var btns=l.querySelectorAll('button');
+    for(var i=0;i<btns.length;i++){
+      var t=btns[i].textContent||'';
+      if(t.indexOf('استأجر حارس')>=0||t.indexOf('ادفع للحارس')>=0){
+        btns[i].textContent='ادفع للحارس 10 دقايق — '+GUARD_FEE+' ذهب';
+        btns[i].disabled=false;btns[i].style.opacity=1;
+        if(!btns[i].__fix){btns[i].__fix=1;btns[i].onclick=function(){payGuard()}}
+        break;
+      }
+    }
+  }catch(e){window.__v121err1=String(e&&e.message||e)}
+},800);
+/* 2) حارس واقف جنب الفلاح طول ما الأجر مدفوع */
+var guardMesh=null;
+setInterval(function(){
+  try{
+    if(typeof scene==='undefined'||!scene.add)return;
+    if(guarded()&&!guardMesh){
+      var fp=farmPos();if(!fp)return;
+      guardMesh=makeNPC('human',0x3a4a6b,'sword');
+      guardMesh.position.set(fp.x-3,0,fp.z+6);guardMesh.rotation.y=Math.PI*.8;
+      scene.add(guardMesh);try{npcs.push(guardMesh)}catch(e){}
+      try{var gl=labelSprite('حارس المزرعة','#9be7ff');gl.scale.set(6,1,1);gl.position.y=2.9;guardMesh.add(gl)}catch(e){}
+      window.__guardMesh=guardMesh;
+    } else if(!guarded()&&guardMesh){
+      try{scene.remove(guardMesh)}catch(e){}
+      try{var ix=npcs.indexOf(guardMesh);if(ix>=0)npcs.splice(ix,1)}catch(e){}
+      guardMesh=null;window.__guardMesh=null;
+    }
+  }catch(e){window.__v121err2=String(e&&e.message||e)}
+},1200);
+/* 3) بياع المستلزمات — يظهر وزراه يشتغل */
+var vendor=null;
+setInterval(function(){
+  try{
+    if(typeof scene==='undefined'||!scene.add)return;
+    var fp=farmPos();if(!fp)return;
+    if(!vendor){
+      vendor=makeNPC('human',0x2f5d3a,'satchel');
+      vendor.position.set(fp.x-4,0,fp.z+8);vendor.rotation.y=Math.PI;
+      scene.add(vendor);try{npcs.push(vendor)}catch(e){}
+      try{var lb=labelSprite('بياع المستلزمات','#ffd166');lb.scale.set(7,1.2,1);lb.position.y=2.9;vendor.add(lb)}catch(e){}
+      window.__vendorNPC=vendor;
+    }
+  }catch(e){window.__v121err3=String(e&&e.message||e)}
+},1200);
+setInterval(function(){
+  try{
+    var fp=farmPos();if(!fp)return;
+    if(typeof player==='undefined'||!player)return;
+    var d=Math.hypot(player.position.x-(fp.x-4),player.position.z-(fp.z+8));
+    var b=document.getElementById('farmShopBtn');
+    if(d<9&&!b){b=document.createElement('button');b.id='farmShopBtn';b.textContent='مستلزمات المزرعة';
+      b.style.cssText='position:fixed;left:6px;top:438px;z-index:13;width:auto;padding:6px 9px;border-radius:10px;border:1px solid #3a5a3a;background:rgba(18,36,20,.94);color:#a9e34b;font:11px Tahoma;display:inline-block';
+      b.onclick=function(){try{window.__farmShop.panel()}catch(e){}};document.body.appendChild(b)}
+    else if(d>=9&&b){b.remove()}
+  }catch(e){}
+},800);
+/* 4) وحوش المزرعة تفضل على الأرض */
+var mm=[];
+setInterval(function(){
+  try{
+    var fp=farmPos();if(!fp)return;
+    if(typeof player==='undefined'||!player)return;
+    if(Math.hypot(player.position.x-fp.x,player.position.z-fp.z)>70)return;
+    mm=mm.filter(function(m){return m&&m.parent});
+    if(mm.length>=2)return;
+    var g=makeMonster('goblin',0x4a8a3a,1.0,1);
+    try{addBar(g)}catch(e){}
+    var a=Math.random()*6.283,r=6+Math.random()*6;
+    g.position.set(fp.x+Math.cos(a)*r,0,fp.z+Math.sin(a)*r);
+    g.userData={hp:70,maxhp:70,atk:9,lv:4,name:'وحش المزرعة',color:0x4a8a3a,dying:0,atkCd:0,slow:0,speed:2.6,kind:'goblin',boss:false};
+    scene.add(g);monsters.push(g);mm.push(g);
+  }catch(e){window.__v121err4=String(e&&e.message||e)}
+},7000);
+setInterval(function(){
+  try{
+    var fp=farmPos();if(!fp)return;
+    mm=mm.filter(function(m){return m&&m.parent});
+    mm.forEach(function(m){
+      var dx=m.position.x-fp.x,dz=m.position.z-fp.z,d=Math.hypot(dx,dz);
+      if(d>17){
+        var k=12/d;
+        m.position.set(fp.x+dx*k,0,fp.z+dz*k);
+      }
+    });
+  }catch(e){}
+},1200);
+window.__farmMonsters=function(){return mm.filter(function(m){return m&&m.parent}).length};
+window.__farmGuard={guarded:guarded,minsLeft:minsLeft,pay:payGuard,monsters:function(){return mm.filter(function(m){return m&&m.parent}).length},npc:function(){return !!window.__guardMesh}};
+/* 5) لوحة الإعلانات — لوحة واحدة بحقل كتابة، بدون زراير قديمة */
+try{
+  if(window.NOTICE){
+    var panelNew=function(){
+      try{
+        var t=document.getElementById('shopTitle');if(t)t.textContent='لوحة إعلانات الدولة';
+        var l=document.getElementById('shopList');if(!l)return;
+        l.innerHTML='';
+        var h=document.createElement('div');h.className='row';
+        h.innerHTML='<b>ذهبك</b><span>'+P.gold+' | القراءة مجانا</span>';
+        l.appendChild(h);
+        var posts=window.NOTICE.posts||[];
+        for(var i=posts.length-1;i>=0;i--){
+          var p=posts[i],r=document.createElement('div');r.className='row';
+          var tag=p.k==='guild'?'نقابة':(p.k==='job'?'مطلوب':(p.k==='legend'?'تحدي':'إعلان'));
+          r.innerHTML='<div><b>'+tag+': '+p.t+'</b><br><span>'+p.by+'</span></div>';
+          l.appendChild(r);
+        }
+        var wrap=document.createElement('div');wrap.className='row';
+        wrap.innerHTML='<b>اكتب إعلانك</b>';
+        var inp=document.createElement('input');inp.type='text';inp.maxLength=60;inp.placeholder='نص الإعلان — 20 ذهب';
+        inp.style.cssText='flex:1;min-width:120px;background:#0e1526;color:#e8f0ff;border:1px solid #3a4a7a;border-radius:8px;padding:5px;font:11px Tahoma';
+        wrap.appendChild(inp);l.appendChild(wrap);
+        function send(kind,fee,label){
+          var b=document.createElement('button');b.className='actBtn';b.style.margin='4px 0';
+          b.textContent=label+' — الرسوم '+fee+' ذهب';
+          b.onclick=function(){
+            var txt=(inp.value||'').trim();
+            if(!txt)return log('اكتب نص الإعلان الأول');
+            if(P.gold<fee)return log('الرسوم '+fee+' ذهب — معك '+P.gold);
+            P.gold-=fee;
+            window.NOTICE.posts.push({k:kind,t:txt.slice(0,60),by:P.name||'لاعب'});
+            try{window.__notice.refresh()}catch(e){}
+            try{hud()}catch(e){}
+            log('اتنشر إعلانك في لوحة الدولة — دفعت '+fee+' ذهب');
+            panelNew();
+          };
+          l.appendChild(b);
+        }
+        send('ad',20,'انشر إعلان');
+        send('job',30,'اطلب عامل/حارس');
+        var c=document.createElement('button');c.className='actBtn';c.style.marginTop='6px';c.textContent='اقفل';
+        c.onclick=function(){togglePanel(null,true)};l.appendChild(c);
+        togglePanel('shop');
+      }catch(e){window.__v121err5=String(e&&e.message||e)}
+    };
+    window.__notice.panel=panelNew;
+    var ob=document.getElementById('noticeBtn');
+    if(ob)ob.onclick=function(){panelNew()};
+  }
+}catch(e){}
+/* 6) الخوذة على الراس */
+try{
+  var __rb=updateArmorVisuals;
+  updateArmorVisuals=function(){
+    var r=__rb.apply(this,arguments);
+    try{
+      var ex=window.__v114extra||[];
+      var pc=(P&&P.equipped&&P.equipped.pieces)||{};
+      if(pc.helmet){
+        ex.forEach(function(m){
+          if(!m)return;
+          if(m.geometry&&m.geometry.type==='SphereGeometry'&&m.geometry.parameters&&m.geometry.parameters.phiLength&&m.position.y>1.6&&m.position.y<1.85){m.position.y=2.09}
+          if(m.geometry&&m.geometry.type==='BoxGeometry'&&m.geometry.parameters&&m.geometry.parameters.height<0.2&&m.position.y>1.55&&m.position.y<1.75){m.position.y=2.00}
+        });
+      }
+    }catch(e){}
+    return r;
+  };
+  window.updateArmorVisuals=updateArmorVisuals;
+}catch(e){}
 })();
 
 </script>
