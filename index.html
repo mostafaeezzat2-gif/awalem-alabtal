@@ -10069,7 +10069,7 @@ if(window.__v126)return;window.__v126=1;
 var ray=null,dir=null,dirv=null,tmpv=null;
 var lastCheck=0,lastDist=99;
 var O=window.OCCLUSION={dist:99,z:-0.95,hidden:false};
-window.__occEnabled=false;
+window.__occEnabled=true;
 function inHands(o){
   try{
     var p=o;
@@ -10095,17 +10095,28 @@ function check(){
       try{
         var e=o.matrixWorld.elements;
         var ox=e[12]-org.x,oy=e[13]-org.y,oz=e[14]-org.z;
-        if(ox*ox+oy*oy+oz*oz>36)continue;
-        if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
-        var bs=o.geometry.boundingSphere;if(!bs)continue;
-        var cx=tmpv.copy(bs.center);o.localToWorld(cx);
-        var vx=cx.x-org.x,vy=cx.y-org.y,vz=cx.z-org.z;
-        var t=vx*dirv.x+vy*dirv.y+vz*dirv.z;
-        if(t<0.05||t>1.6)continue;
-        var perp2=(vx*vx+vy*vy+vz*vz)-t*t;
-        var r=bs.radius*Math.max(o.scale.x,0.01);
-        if(r>4)continue;
-        if(perp2<=r*r){var dd=Math.max(0.05,t-r);if(dd<dmin)dmin=dd}
+        if(ox*ox+oy*oy+oz*oz>100)continue;
+        if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+        var bb=o.geometry.boundingBox;if(!bb)continue;
+        var sc=Math.max(Math.abs(o.scale.x),0.01);
+        var hx=(bb.max.x-bb.min.x)/2*sc, hy=(bb.max.y-bb.min.y)/2*sc, hz=(bb.max.z-bb.min.z)/2*sc;
+        var cx=e[12]+(bb.max.x+bb.min.x)/2*sc, cy=e[13]+(bb.max.y+bb.min.y)/2*sc, cz=e[14]+(bb.max.z+bb.min.z)/2*sc;
+        var tmin=-1e9,tmax=1e9,ok=true;
+        var axes=[[cx-hx,cx+hx,org.x,dirv.x],[cy-hy,cy+hy,org.y,dirv.y],[cz-hz,cz+hz,org.z,dirv.z]];
+        for(var a=0;a<3;a++){
+          var lo=axes[a][0],hi=axes[a][1],oo=axes[a][2],dd=axes[a][3];
+          if(Math.abs(dd)<1e-6){if(oo<lo||oo>hi){ok=false;break}continue}
+          var t1=(lo-oo)/dd,t2=(hi-oo)/dd;
+          if(t1>t2){var tt=t1;t1=t2;t2=tt}
+          if(t1>tmin)tmin=t1;
+          if(t2<tmax)tmax=t2;
+          if(tmin>tmax){ok=false;break}
+        }
+        if(!ok)continue;
+        if(tmax<0||tmin>2.2)continue;
+        if(tmin<0.12)continue;
+        var dd2=tmin;
+        if(dd2<dmin){dmin=dd2;O.hit=(o.name||o.type||'mesh')+' t'+Math.round(dd2*100)/100}
       }catch(err){}
     }
     lastDist=dmin;O.dist=Math.round(dmin*100)/100;
