@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v152</title>
+<title>عوالم الأبطال 3D — v153</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v152 — إصلاحات المهارات والمغارات المخفية والأرض</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v153 — معركة المغارة بقت شغالة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -11615,6 +11615,7 @@ setInterval(function(){
   }catch(e){}
 },60);
 
+window.__DUN_HALF=HALF-10;
 window.__dungeon={
   state:function(){
     var f=(window.DUN&&window.DUN.floor)||0;
@@ -11628,6 +11629,36 @@ window.__dungeon={
   exit:function(){exit();return true},
   slot:slot
 };
+})();
+
+/* ===== v153: الموت جوه المغارة ما يفضّيش القاعة ===== */
+(function(){
+if(window.__v153)return;window.__v153=1;
+try{
+  var _rp2=resetPlayer;
+  resetPlayer=function(){
+    try{
+      if(window.DUN&&window.DUN.active){
+        try{if(typeof dropItems==='function')dropItems()}catch(e){}
+        try{buffs={};shieldT=0;dashT=0}catch(e){}
+        var goldLost=Math.min(P.gold,Math.floor(P.gold*0.15)+20);
+        var xpLost=Math.floor(P.xp*0.25);
+        P.gold=Math.max(0,P.gold-goldLost);
+        P.xp=Math.max(0,P.xp-xpLost);
+        try{P.hp=maxHP();P.mp=maxMP()}catch(e){P.hp=P.maxhp||100}
+        var s=(window.DUNX&&window.DUNX.slots&&window.DUNX.slots[window.DUN.floor])||null;
+        if(s)player.position.set(s.x,0,s.z+(window.__DUN_HALF||55));
+        else player.position.set(0,0,55);
+        try{log('💀 متت جوه المغارة — خسرت '+goldLost+' ذهب ورجعت لمدخل القاعة. الوحوش لسه مكانها')}catch(e){}
+        try{updateTopStats()}catch(e){}
+        window.__dunDeaths=(window.__dunDeaths||0)+1;
+        return;
+      }
+    }catch(e){}
+    return _rp2.apply(this,arguments);
+  };
+  window.resetPlayer=resetPlayer;
+}catch(e){window.__v153err=String(e&&e.message||e)}
 })();
 
 /* ===== v136: مخزون الباعة محدود — كل صنف له كمية وبيرجع بعد وقت ===== */
