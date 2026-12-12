@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v151</title>
+<title>عوالم الأبطال 3D — v152</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v151 — إصلاحات المعاينة والمهارات والمغارات المخفية</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v152 — إصلاحات المهارات والمغارات المخفية والأرض</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -12107,7 +12107,24 @@ function buildKnightDun(color,S){
   return g;
 }
 
+function ensureLimbs(g,S){
+  if(!g)return g;
+  if(!g.limbs)g.limbs={};
+  ['aL','aR','lL','lR'].forEach(function(k){
+    if(!g.limbs[k]){
+      var o=new THREE.Object3D();
+      o.position.set(k.charAt(1)==='R'?S*.3:-S*.3,(k.charAt(0)==='a'?S*1.3:S*.8),0);
+      g.add(o);g.limbs[k]=o;
+    }
+  });
+  return g;
+}
 function build(kind,color,S){
+  var _g=_build(kind,color,S);
+  if(_g)ensureLimbs(_g,S);
+  return _g;
+}
+function _build(kind,color,S){
   switch(kind){
     case 'slime':return buildSlime(color,S);
     case 'spider':return buildSpider(color,S);
@@ -12720,11 +12737,34 @@ function buildSpot(s){
 function build(){
   if(H.built)return true;
   if(typeof scene==='undefined'||!scene||!scene.add)return false;
-  SPOTS.forEach(function(s){try{buildSpot(s);H.spots.push(s)}catch(e){}});
+  SPOTS.forEach(function(s){
+    try{
+      var plat=new THREE.Mesh(new THREE.CylinderGeometry(16,16,.6,24),new THREE.MeshStandardMaterial({color:0x6a6252,roughness:.95}));
+      plat.position.set(s.x,.3,s.z);plat.receiveShadow=true;plat.userData.noChunk=1;scene.add(plat);
+      buildSpot(s);H.spots.push(s);
+    }catch(e){}
+  });
   H.built=true;window.__v143built=1;
   return true;
 }
-(function(){var n=0;var t=setInterval(function(){n++;if(build()||n>70)clearInterval(t)},700)})();
+function tryBuild(){try{if(!H.built)build()}catch(e){}}
+try{
+  var _sg4=startGame;
+  startGame=function(){var r=_sg4.apply(this,arguments);setTimeout(tryBuild,400);setTimeout(tryBuild,2500);setTimeout(tryBuild,6000);return r};
+  window.startGame=startGame;
+}catch(e){}
+setInterval(tryBuild,1500);
+setInterval(function(){
+  try{
+    if(!H.built||!player)return;
+    if(window.DUN&&window.DUN.active)return;
+    var near=false;
+    for(var i=0;i<H.spots.length;i++){
+      if(Math.hypot(player.position.x-H.spots[i].x,player.position.z-H.spots[i].z)<60){near=true;break}
+    }
+    window.__dryZone=near?1:0;
+  }catch(e){}
+},300);
 function reward(s){
   try{
     if(s.reward==='gold'){P.gold+=s.amount;log('💰 '+s.name+': لقيت '+s.amount+' ذهب مخبّي')}
@@ -13005,13 +13045,32 @@ function build(){
       var rk=new THREE.Mesh(new THREE.IcosahedronGeometry(.6+Math.random(),0),mat(0x33333c));
       rk.position.set((Math.random()-.5)*9,.4,(Math.random()-.5)*7);g.add(rk);
     }
+    var plat=new THREE.Mesh(new THREE.CylinderGeometry(22,22,.7,26),new THREE.MeshStandardMaterial({color:0x3a3a44,roughness:.96}));
+    plat.position.set(s.x,.35,s.z);plat.receiveShadow=true;plat.userData.noChunk=1;scene.add(plat);
     g.position.set(s.x,0,s.z);g.userData.noChunk=1;scene.add(g);
     s.mesh=g;s.label=null;
   });
   HD.built=true;window.__v147built=1;
   return true;
 }
-(function(){var n=0;var t=setInterval(function(){n++;if(build()||n>70)clearInterval(t)},700)})();
+function tryBuild2(){try{if(!HD.built)build()}catch(e){}}
+try{
+  var _sg5=startGame;
+  startGame=function(){var r=_sg5.apply(this,arguments);setTimeout(tryBuild2,400);setTimeout(tryBuild2,2500);setTimeout(tryBuild2,6000);return r};
+  window.startGame=startGame;
+}catch(e){}
+setInterval(tryBuild2,1500);
+setInterval(function(){
+  try{
+    if(!HD.built||!player)return;
+    if(window.DUN&&window.DUN.active)return;
+    var near=false;
+    for(var i=0;i<SPOTS.length;i++){
+      if(Math.hypot(player.position.x-SPOTS[i].x,player.position.z-SPOTS[i].z)<70){near=true;break}
+    }
+    if(near)window.__dryZone=1;
+  }catch(e){}
+},300);
 var btn=null,cur=null;
 setInterval(function(){
   try{
@@ -13268,7 +13327,7 @@ try{
 function offFieldBox(){
   try{
     var l=document.getElementById('skillList');
-    if(!l||!P||l.style.display==='none')return;
+    if(!l||!P)return;
     if(document.getElementById('offFieldBox'))return;
     var m=mine(),names=[],seen={};
     try{
@@ -13291,6 +13350,15 @@ function offFieldBox(){
   }catch(e){}
 }
 setInterval(offFieldBox,1200);
+try{
+  var _rs=renderSkills;
+  renderSkills=function(){
+    var r=_rs.apply(this,arguments);
+    try{offFieldBox()}catch(e){}
+    return r;
+  };
+  window.renderSkills=renderSkills;
+}catch(e){window.__v150err4=String(e&&e.message||e)}
 
 /* علامة على المهارات المحدودة في لوحة المهارات */
 setInterval(function(){
