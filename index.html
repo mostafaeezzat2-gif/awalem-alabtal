@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v153</title>
+<title>عوالم الأبطال 3D — v154</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v153 — معركة المغارة بقت شغالة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v154 — الموت جوه المغارة بقى اختيار</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -11659,6 +11659,115 @@ try{
   };
   window.resetPlayer=resetPlayer;
 }catch(e){window.__v153err=String(e&&e.message||e)}
+})();
+
+/* ===== v154: الموت جوه المغارة — اختيار اللاعب ===== */
+(function(){
+if(window.__v154)return;window.__v154=1;
+var DEAD={open:false,x:0,z:0,yaw:0,cost:null};
+function el(id){return document.getElementById(id)}
+function build(){
+  if(el('deathPanel'))return;
+  var d=document.createElement('div');
+  d.id='deathPanel';
+  d.style.cssText='position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(6,4,12,.86);padding:14px;direction:rtl';
+  d.innerHTML=''+
+    '<div style="width:min(420px,96vw);background:#160f22;border:2px solid #a78bfa;border-radius:16px;padding:14px;text-align:center;box-shadow:0 12px 50px rgba(0,0,0,.7)">'+
+      '<div style="font-size:26px">💀</div>'+
+      '<b style="display:block;color:#ff8787;font-size:17px;margin:2px 0 4px">متت جوه المغارة</b>'+
+      '<div id="deathCost" style="font-size:12px;color:#ffd166;background:rgba(255,209,102,.1);border:1px solid #6b5a2a;border-radius:10px;padding:8px;margin:8px 0;line-height:1.7"></div>'+
+      '<div style="font-size:11px;color:#9fb0d8;margin-bottom:8px">الوحوش فضلت مكانها في القاعة — اختار ترجع فين:</div>'+
+      '<button type="button" id="dchEntrance" style="width:100%;min-height:56px;margin:6px 0;border:0;border-radius:12px;background:#51cf66;color:#101828;font-size:15px;font-weight:bold">🚪 مدخل الدور</button>'+
+      '<button type="button" id="dchSpot" style="width:100%;min-height:56px;margin:6px 0;border:0;border-radius:12px;background:#4dabf7;color:#08121f;font-size:15px;font-weight:bold">📍 مكان ما متت</button>'+
+      '<button type="button" id="dchCity" style="width:100%;min-height:56px;margin:6px 0;border:0;border-radius:12px;background:#2b3a63;color:#fff;font-size:15px;font-weight:bold">🏙️ اطلع من المغارة للمدينة</button>'+
+    '</div>';
+  document.body.appendChild(d);
+  el('dchEntrance').onclick=function(){choose('entrance')};
+  el('dchSpot').onclick=function(){choose('spot')};
+  el('dchCity').onclick=function(){choose('city')};
+}
+function open(px,pz,goldLost,xpLost){
+  build();
+  DEAD.open=true;DEAD.x=px;DEAD.z=pz;
+  window.__deathPause=1;
+  try{shieldT=999;shieldMul=0;shieldAbs=0}catch(e){}
+  try{joyVec.x=0;joyVec.y=0}catch(e){}
+  var c=el('deathCost');
+  if(c){
+    var parts='العقوبة: <b>-'+goldLost+' ذهب</b>';
+    if(xpLost>0)parts+=' و <b>-'+xpLost+' خبرة</b>';
+    parts+='<br><span style="font-size:11px;color:#cfe8d4">اتخصمت مرة واحدة بس — اختيارك مش بيغيرها</span>';
+    c.innerHTML=parts;
+  }
+  var p=el('deathPanel');
+  if(p)p.style.display='flex';
+  window.__deathShown=(window.__deathShown||0)+1;
+}
+function choose(kind){
+  try{
+    var p=el('deathPanel');
+    if(p)p.style.display='none';
+    DEAD.open=false;window.__deathPause=0;
+    try{shieldT=0;shieldMul=1;shieldAbs=0}catch(e){}
+    var s=(window.DUNX&&window.DUNX.slots&&window.DUN&&window.DUNX.slots[window.DUN.floor])||null;
+    if(kind==='entrance'){
+      if(s)player.position.set(s.x,0,s.z+(window.__DUN_HALF||55));
+      try{log('🚪 رجعت لمدخل الدور '+((window.DUN&&window.DUN.floor)||''))}catch(e){}
+    }else if(kind==='spot'){
+      player.position.set(DEAD.x,0,DEAD.z);
+      try{log('📍 رجعت لنفس مكان ما متت')}catch(e){}
+    }else{
+      try{exitDungeon()}catch(e){}
+      try{log('🏙️ طلعت من المغارة ورجعت المدينة')}catch(e){}
+    }
+    try{P.hp=Math.max(1,Math.round((P.maxhp||100)*0.6));P.mp=maxMP()}catch(e){}
+    try{save&&save()}catch(e){}
+    window.__deathChoice=kind;
+  }catch(e){window.__deathErr=String(e&&e.message||e)}
+}
+setInterval(function(){
+  try{
+    if(!window.__deathPause)return;
+    joyVec.x=0;joyVec.y=0;
+    shieldT=999;shieldMul=0;
+    if(P&&P.hp<1)P.hp=1;
+  }catch(e){}
+},120);
+
+try{
+  var _rp3=resetPlayer;
+  resetPlayer=function(){
+    try{
+      if(window.DUN&&window.DUN.active){
+        if(window.__deathPause||DEAD.open)return;
+        var px=player.position.x,pz=player.position.z;
+        try{if(typeof dropItems==='function')dropItems()}catch(e){}
+        try{buffs={};shieldT=0;dashT=0}catch(e){}
+        var goldLost=Math.min(P.gold,Math.floor(P.gold*0.15)+20);
+        var xpLost=Math.floor(P.xp*0.25);
+        P.gold=Math.max(0,P.gold-goldLost);
+        P.xp=Math.max(0,P.xp-xpLost);
+        P.hp=Math.max(1,P.maxhp||100);
+        DEAD.cost={gold:goldLost,xp:xpLost};
+        window.__dunDeaths=(window.__dunDeaths||0)+1;
+        open(px,pz,goldLost,xpLost);
+        try{updateTopStats()}catch(e){}
+        return;
+      }
+    }catch(e){}
+    return _rp3.apply(this,arguments);
+  };
+  window.resetPlayer=resetPlayer;
+  window.__v154wired=1;
+}catch(e){window.__v154err=String(e&&e.message||e)}
+window.__deathChoiceUI={
+  open:open,choose:choose,
+  state:function(){return {open:DEAD.open,pause:!!window.__deathPause,shown:window.__deathShown||0,
+    lastChoice:window.__deathChoice||null,deaths:window.__dunDeaths||0,
+    panel:!!el('deathPanel'),visible:!!(el('deathPanel')&&el('deathPanel').style.display==='flex'),
+    buttons:['dchEntrance','dchSpot','dchCity'].filter(function(i){return !!el(i)}).length,
+    cost:DEAD.cost}}
+};
 })();
 
 /* ===== v136: مخزون الباعة محدود — كل صنف له كمية وبيرجع بعد وقت ===== */
