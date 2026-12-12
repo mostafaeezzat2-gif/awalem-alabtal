@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v140</title>
+<title>عوالم الأبطال 3D — v150</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v140 — اختيار بطل، فلاح واقعي، دنيا مليانة مناظر، ومغارات 100 دور</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v150 — اختيار بطل بنقاط وسلاح، مهام مخفية، درع مانا، مغارات ومتاهة، وخريطة أكبر</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -11461,9 +11461,11 @@ function showWorld(){
 /* ---------- الدخول والخروج ---------- */
 function enter(d){
   if(window.DUN&&window.DUN.active)return;
-  window.DUN={active:true,city:d.city,floor:1,origin:{x:player.position.x,y:player.position.y,z:player.position.z,yaw:camYaw},monstersSpawned:0,cleared:false};
+  var f0=(d&&d.startFloor)||1;
+  if(f0<1)f0=1;if(f0>DUN_MAX)f0=DUN_MAX;
+  window.DUN={active:true,city:(d&&d.city)|0,floor:f0,origin:{x:player.position.x,y:player.position.y,z:player.position.z,yaw:camYaw},monstersSpawned:0,cleared:false};
   clearDungeonMonsters();
-  var s=buildRoom(1);
+  var s=buildRoom(f0);
   hideWorld();
   player.position.set(s.x,0,s.z+HALF-10);
   camYaw=0;camPitch=0;
@@ -11477,9 +11479,9 @@ function enter(d){
     dh.style.background='rgba(16,8,26,.92)';
   }
   var cs=$('caveSign');if(cs)cs.style.display='none';
-  spawnFloorMonsters(1);
+  spawnFloorMonsters(f0);
   updateHud();
-  try{log('⛏️ دخلت مغارة '+(CITIES[d.city].n)+' — الدور 1: قاعة '+ROOM+'×'+ROOM+' متر')}catch(e){}
+  try{log('⛏️ دخلت مغارة '+((CITIES[d.city]&&CITIES[d.city].n)||'مخفية')+' — الدور '+f0+': قاعة '+ROOM+'×'+ROOM+' متر')}catch(e){}
 }
 function exit(){
   if(!window.DUN||!window.DUN.active)return;
@@ -12408,6 +12410,803 @@ window.__selfTest=function(){
   try{o.labyrinth=window.__labyrinth?window.__labyrinth.state():null}catch(e){o.labyrinth='err'}
   try{o.defPath=window.__defPath?window.__defPath.state():null}catch(e){o.defPath='err'}
   return o;
+};
+})();
+
+/* ===== v142: نقاط البداية + منيو الأسلحة بالصور ===== */
+(function(){
+if(window.__v142)return;window.__v142=1;
+var ALLOC={hp:0,mp:0,atk:0,def:0,pool:10};
+window.__alloc=ALLOC;
+var WEAPONS=[
+  {k:'daggers',n:'خناجر مزدوجة',d:'سريعة — ضربات كتير وقريبة'},
+  {k:'greatsword',n:'سيف عظيم',d:'بطيء لكن ضربته تقيلة'},
+  {k:'hammer',n:'مطرقة حرب',d:'أقوى ضربة في اللعبة'},
+  {k:'bow',n:'قوس',d:'قتال من بعيد'},
+  {k:'staff',n:'عصا سحرية',d:'سحر ومانا عالية'},
+  {k:'spear',n:'رمح',d:'مدى أطول من السيف'},
+  {k:'katana',n:'كاتانا',d:'قطع سريع ودقيق'},
+  {k:'axe',n:'فأس',d:'ضربات عريضة'}
+];
+window.__startWeapon='daggers';
+var THUMBS={};
+
+/* رسم صورة السلاح على كانفس 2D */
+function drawWeapon(cv,kind){
+  var x=cv.getContext('2d'),W=cv.width,H=cv.height;
+  x.clearRect(0,0,W,H);
+  var cx=W/2,cy=H/2;
+  var g=x.createRadialGradient(cx,cy,4,cx,cy,W*.6);
+  g.addColorStop(0,'rgba(120,160,230,.25)');g.addColorStop(1,'rgba(10,15,30,0)');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.save();x.translate(cx,cy);x.rotate(-Math.PI/5);
+  x.lineCap='round';
+  function steel(w){x.strokeStyle='#cfd8e6';x.lineWidth=w;x.shadowColor='#9fb6ff';x.shadowBlur=6}
+  function wood(w){x.strokeStyle='#8a5a2a';x.lineWidth=w;x.shadowBlur=0}
+  function gold(w){x.strokeStyle='#ffd166';x.lineWidth=w;x.shadowBlur=4}
+  if(kind==='daggers'){
+    [-1,1].forEach(function(s){
+      x.save();x.rotate(s*0.5);
+      wood(6);x.beginPath();x.moveTo(0,26);x.lineTo(0,4);x.stroke();
+      steel(8);x.beginPath();x.moveTo(0,4);x.lineTo(0,-26);x.stroke();
+      gold(5);x.beginPath();x.moveTo(-9,4);x.lineTo(9,4);x.stroke();
+      x.restore();
+    });
+  }else if(kind==='greatsword'){
+    wood(8);x.beginPath();x.moveTo(0,34);x.lineTo(0,14);x.stroke();
+    gold(10);x.beginPath();x.moveTo(-16,14);x.lineTo(16,14);x.stroke();
+    steel(13);x.beginPath();x.moveTo(0,12);x.lineTo(0,-38);x.stroke();
+  }else if(kind==='hammer'){
+    wood(8);x.beginPath();x.moveTo(0,34);x.lineTo(0,-8);x.stroke();
+    x.fillStyle='#a8b2c0';x.shadowColor='#9fb6ff';x.shadowBlur=6;
+    x.fillRect(-20,-26,40,26);
+    x.strokeStyle='#6f7885';x.lineWidth=3;x.strokeRect(-20,-26,40,26);
+  }else if(kind==='bow'){
+    x.strokeStyle='#b98b4a';x.lineWidth=7;x.shadowBlur=0;
+    x.beginPath();x.arc(0,0,30,-1.1,1.1);x.stroke();
+    x.strokeStyle='#e8eef8';x.lineWidth=2;
+    x.beginPath();x.moveTo(13,-27);x.lineTo(13,27);x.stroke();
+    steel(4);x.beginPath();x.moveTo(-14,0);x.lineTo(30,0);x.stroke();
+  }else if(kind==='staff'){
+    wood(8);x.beginPath();x.moveTo(0,36);x.lineTo(0,-18);x.stroke();
+    var gg=x.createRadialGradient(0,-28,2,0,-28,16);
+    gg.addColorStop(0,'#cfe3ff');gg.addColorStop(1,'rgba(80,140,255,0)');
+    x.fillStyle=gg;x.beginPath();x.arc(0,-28,16,0,7);x.fill();
+    x.fillStyle='#74c0fc';x.beginPath();x.arc(0,-28,7,0,7);x.fill();
+  }else if(kind==='spear'){
+    wood(7);x.beginPath();x.moveTo(0,40);x.lineTo(0,-22);x.stroke();
+    steel(10);x.beginPath();x.moveTo(0,-22);x.lineTo(0,-40);x.stroke();
+    gold(6);x.beginPath();x.moveTo(-8,-18);x.lineTo(8,-18);x.stroke();
+  }else if(kind==='katana'){
+    x.strokeStyle='#2a2a32';x.lineWidth=6;
+    x.beginPath();x.moveTo(0,30);x.lineTo(0,12);x.stroke();
+    gold(9);x.beginPath();x.arc(0,10,9,0,Math.PI);x.stroke();
+    steel(8);x.beginPath();x.quadraticCurveTo(6,-6,0,-40);x.stroke();
+  }else{
+    wood(8);x.beginPath();x.moveTo(0,34);x.lineTo(0,-6);x.stroke();
+    x.fillStyle='#b8c2d0';x.shadowColor='#9fb6ff';x.shadowBlur=6;
+    x.beginPath();x.moveTo(0,-6);x.quadraticCurveTo(22,-18,20,-34);x.lineTo(-16,-30);x.closePath();x.fill();
+  }
+  x.restore();
+}
+
+function addSections(){
+  var screen=document.getElementById('charScreen');
+  if(!screen)return false;
+  var scroll=document.getElementById('csScroll');
+  if(!scroll)return false;
+  if(document.getElementById('csAlloc'))return true;
+  /* 4) نقاط البداية */
+  var a=document.createElement('div');
+  a.id='csAlloc';
+  a.innerHTML='<div class="csStep">4) نقاط البداية — وزّعها زي ما تحب</div>'+
+    '<div id="csPool" style="font-size:11px;color:#8ce99a;margin-bottom:4px"></div>'+
+    '<div id="csAllocRows"></div>';
+  scroll.appendChild(a);
+  /* 5) السلاح */
+  var w=document.createElement('div');
+  w.id='csWeapons';
+  w.innerHTML='<div class="csStep">5) سلاحك — كل سلاح بشكله</div><div id="csWeaponGrid" class="classes"></div>';
+  scroll.appendChild(w);
+  renderAlloc();
+  renderWeapons();
+  return true;
+}
+function renderAlloc(){
+  var box=document.getElementById('csAllocRows');
+  var poolEl=document.getElementById('csPool');
+  if(!box)return;
+  box.innerHTML='';
+  if(poolEl)poolEl.textContent='فاضل لك '+ALLOC.pool+' نقطة';
+  var ROWS=[['hp','الصحة','+8 صحة للنقطة','#e5484d'],['mp','المانا','+5 مانا','#4c8dff'],['atk','الهجوم','+1 هجوم','#ffd166'],['def','الدفاع','+2 دفاع','#8ce99a']];
+  ROWS.forEach(function(r){
+    var row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:6px;margin:3px 0;font-size:11px';
+    row.innerHTML='<span style="flex:1;color:#cdd7ef">'+r[1]+' <small style="color:#7d8bab">'+r[2]+'</small></span>'+
+      '<button type="button" data-k="'+r[0]+'" data-d="-1" style="width:30px;height:30px;border-radius:8px;padding:0;background:#2b3a63;color:#fff;font-weight:bold">−</button>'+
+      '<b id="alv_'+r[0]+'" style="width:26px;text-align:center;color:'+r[3]+'">'+ALLOC[r[0]]+'</b>'+
+      '<button type="button" data-k="'+r[0]+'" data-d="1" style="width:30px;height:30px;border-radius:8px;padding:0;background:#51cf66;color:#101828;font-weight:bold">+</button>';
+    box.appendChild(row);
+  });
+  box.querySelectorAll('button').forEach(function(b){
+    b.onclick=function(){
+      var k=b.dataset.k,d=parseInt(b.dataset.d,10);
+      if(d>0&&ALLOC.pool<=0)return;
+      if(d<0&&ALLOC[k]<=0)return;
+      ALLOC[k]+=d;ALLOC.pool-=d;
+      renderAlloc();updatePreviewStats();
+    };
+  });
+}
+function renderWeapons(){
+  var grid=document.getElementById('csWeaponGrid');
+  if(!grid)return;
+  grid.innerHTML='';
+  WEAPONS.forEach(function(w){
+    var card=document.createElement('div');
+    card.className='cls'+(window.__startWeapon===w.k?' sel':'');
+    var cv=document.createElement('canvas');
+    cv.width=110;cv.height=110;
+    cv.style.cssText='width:100%;max-width:92px;height:auto;display:block;margin:0 auto 3px';
+    drawWeapon(cv,w.k);
+    card.appendChild(cv);
+    var b=document.createElement('b');b.textContent=w.n;card.appendChild(b);
+    var sp=document.createElement('span');sp.textContent=w.d;card.appendChild(sp);
+    card.onclick=function(){
+      window.__startWeapon=w.k;
+      grid.querySelectorAll('.cls').forEach(function(x){x.classList.remove('sel')});
+      card.classList.add('sel');
+      try{window.__charSel&&window.__charSel.pick&&window.__charSel.pick(selectedClass,selectedRace,selectedProf)}catch(e){}
+    };
+    grid.appendChild(card);
+  });
+}
+function updatePreviewStats(){
+  var st=document.getElementById('csStats');
+  if(!st)return;
+  try{
+    var cls=CLASSES[selectedClass]||CLASSES.ninja,rc=RACES[selectedRace]||RACES.human;
+    var hp=Math.round(cls.hp*(rc.hp||1))+ALLOC.hp*8;
+    var mp=Math.round(cls.mp*(rc.mp||1))+ALLOC.mp*5;
+    var atk=Math.round((cls.atk*(rc.atk||1)+ALLOC.atk)*10)/10;
+    var def=ALLOC.def*2+((rc.def)||0);
+    st.innerHTML='صحة '+hp+' • مانا '+mp+' • هجوم '+atk+' • دفاع '+def+' • سلاح '+(WEAPONS.filter(function(w){return w.k===window.__startWeapon})[0]||{n:''}).n;
+  }catch(e){}
+}
+/* تطبيق النقاط والسلاح عند بدء البطل الجديد */
+function applyStart(){
+  try{
+    if(!P||P.allocDone)return;
+    if(P.lv!==1)return;
+    P.allocDone=1;
+    P.alloc={hp:ALLOC.hp,mp:ALLOC.mp,atk:ALLOC.atk,def:ALLOC.def};
+    P.maxhp=(P.maxhp||100)+ALLOC.hp*8;P.hp=P.maxhp;
+    P.maxmp=(P.maxmp||50)+ALLOC.mp*5;P.mp=P.maxmp;
+    P.atk=(P.atk||10)+ALLOC.atk;
+    P.weapon=window.__startWeapon||P.weapon;
+    try{
+      var base={daggers:'خنجر حديدي',greatsword:'سيف فولاذي',hammer:'فأس حديدي',bow:'قوس خشبي',staff:'عصا سحرية عادية',spear:'رمح البحّار',katana:'كاتانا الغروب',axe:'فأس حديدي'}[P.weapon];
+      var it=null;
+      try{it=SHOP.filter(function(s){return s.n===base})[0]}catch(e){}
+      if(it){
+        var copy=JSON.parse(JSON.stringify(it));copy.uid=uid();copy.qty=1;
+        P.inventory=P.inventory||[];P.inventory.push(copy);P.equipped.weapon=copy;
+      }
+    }catch(e){}
+    try{log('⚔️ بطل جديد: '+(ALLOC.hp+ALLOC.mp+ALLOC.atk+ALLOC.def)+' نقطة موزّعة — وسلاحك '+(WEAPONS.filter(function(w){return w.k===window.__startWeapon})[0]||{n:''}).n)}catch(e){}
+  }catch(e){window.__v142err=String(e&&e.message||e)}
+}
+try{
+  var _sg2=startGame;
+  startGame=function(){
+    try{applyStart()}catch(e){}
+    return _sg2.apply(this,arguments);
+  };
+  window.startGame=startGame;
+}catch(e){}
+/* دفاع النقاط */
+try{
+  var _td2=totalDef;
+  totalDef=function(){
+    var v=_td2.apply(this,arguments);
+    try{if(P&&P.alloc&&P.alloc.def)v+=P.alloc.def*2}catch(e){}
+    return Math.round(v);
+  };
+  window.totalDef=totalDef;
+}catch(e){}
+setInterval(function(){if(!document.getElementById('csAlloc'))addSections()},700);
+setTimeout(addSections,600);
+
+window.__startBuild={
+  alloc:function(){return ALLOC},
+  weapons:function(){return WEAPONS.map(function(w){return w.k})},
+  state:function(){return {pool:ALLOC.pool,alloc:{hp:ALLOC.hp,mp:ALLOC.mp,atk:ALLOC.atk,def:ALLOC.def},weapon:window.__startWeapon,
+    sections:{alloc:!!document.getElementById('csAlloc'),weapons:!!document.getElementById('csWeaponGrid'),
+      cards:document.querySelectorAll('#csWeaponGrid .cls').length,
+      canvases:document.querySelectorAll('#csWeaponGrid canvas').length}}},
+  give:function(k,n){ALLOC[k]=(ALLOC[k]||0)+(n||1);ALLOC.pool-=n||1;renderAlloc();return ALLOC}
+};
+})();
+
+/* ===== v143: مهام مخفية — مكتوبة في مكانش، مكافأتها وبس ===== */
+(function(){
+if(window.__v143)return;window.__v143=1;
+var H=window.HIDDEN={done:{},spots:[],found:0};
+var SPOTS=[
+  {id:'shrine',x:420,z:-260,kind:'shrine',name:'مقام قديم',reward:'gold',amount:800},
+  {id:'chest',x:-360,z:520,kind:'chest',name:'صندوق مدفون',reward:'weapon'},
+  {id:'traveler',x:760,z:180,kind:'traveler',name:'مسافر جريح',reward:'skill'},
+  {id:'circle',x:-520,z:-640,kind:'circle',name:'دايرة حجرية',reward:'shield'},
+  {id:'boat',x:210,z:900,kind:'boat',name:'مركب غرقان',reward:'demon'},
+  {id:'tree',x:-880,z:-140,kind:'tree',name:'شجرة قديمة',reward:'alloc',amount:4}
+];
+function mat(c,r,m,e){var o=new THREE.MeshStandardMaterial({color:c,roughness:(r==null?.9:r),metalness:m||0,flatShading:true});if(e){o.emissive=e;o.emissiveIntensity=.8}return o}
+function buildSpot(s){
+  var g=new THREE.Group();
+  if(s.kind==='shrine'){
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.8,.8,8),mat(0x9a9080)));
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,.3,8),mat(0xb0a898)));
+    var col=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,3.4,8),mat(0xc8c0b0));col.position.y=2;g.add(col);
+    var gl=new THREE.Mesh(new THREE.SphereGeometry(.4,10,8),mat(0xffe9a8,.2,0,0xffc84a));gl.position.y=4;g.add(gl);
+  }else if(s.kind==='chest'){
+    var b=new THREE.Mesh(new THREE.BoxGeometry(1.6,1,1.2),mat(0x7a4a1a));b.position.y=.5;g.add(b);
+    var l=new THREE.Mesh(new THREE.BoxGeometry(1.7,.4,1.3),mat(0xc9a227,.4,.7));l.position.y=1.05;g.add(l);
+    for(var i=0;i<5;i++){var d=new THREE.Mesh(new THREE.SphereGeometry(.4,6,6),mat(0x5a3f24));d.position.set((Math.random()-.5)*2.2,.2,(Math.random()-.5)*2.2);d.scale.y=.4;g.add(d)}
+  }else if(s.kind==='traveler'){
+    var n=makeNPC('human',0x6a5a4a,'satchel');n.position.y=0;n.rotation.z=.2;g.add(n);
+    var bag=new THREE.Mesh(new THREE.BoxGeometry(.6,.4,.4),mat(0x8a6a3a));bag.position.set(.6,.3,.2);g.add(bag);
+  }else if(s.kind==='circle'){
+    for(var k=0;k<7;k++){var a=k/7*Math.PI*2;
+      var st=new THREE.Mesh(new THREE.BoxGeometry(.9,2.4+Math.random(),.7),mat(0x8a8a92));
+      st.position.set(Math.cos(a)*3.4,1.2,Math.sin(a)*3.4);st.rotation.y=-a;g.add(st)}
+  }else if(s.kind==='boat'){
+    var hull=new THREE.Mesh(new THREE.BoxGeometry(4,.9,1.8),mat(0x5a4a3a));hull.position.y=.4;hull.rotation.z=.3;g.add(hull);
+    var mast=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,3.6,6),mat(0x4a3a2a));mast.position.set(0,2,-.2);mast.rotation.z=.35;g.add(mast);
+    var sail=new THREE.Mesh(new THREE.PlaneGeometry(2,2.2),mat(0xd8d0c0,.9,0));sail.position.set(.3,2.4,-.3);sail.rotation.z=.3;sail.material.side=THREE.DoubleSide;g.add(sail);
+  }else{
+    var tr=new THREE.Mesh(new THREE.CylinderGeometry(.6,.9,5,8),mat(0x4a3520));tr.position.y=2.5;g.add(tr);
+    var lf=new THREE.Mesh(new THREE.SphereGeometry(2.6,10,8),mat(0x2f6d34));lf.position.y=5.6;g.add(lf);
+    var lf2=new THREE.Mesh(new THREE.SphereGeometry(1.9,10,8),mat(0x3a7d3f));lf2.position.set(1.4,6.4,.6);g.add(lf2);
+  }
+  g.position.set(s.x,0,s.z);
+  g.userData.noChunk=1;
+  scene.add(g);
+  s.mesh=g;
+  return g;
+}
+function build(){
+  if(H.built)return true;
+  if(typeof scene==='undefined'||!scene||!scene.add)return false;
+  SPOTS.forEach(function(s){try{buildSpot(s);H.spots.push(s)}catch(e){}});
+  H.built=true;window.__v143built=1;
+  return true;
+}
+(function(){var n=0;var t=setInterval(function(){n++;if(build()||n>70)clearInterval(t)},700)})();
+function reward(s){
+  try{
+    if(s.reward==='gold'){P.gold+=s.amount;log('💰 '+s.name+': لقيت '+s.amount+' ذهب مخبّي')}
+    else if(s.reward==='weapon'){
+      var pool=['خنجر أسطوري','سيف أسطوري','قوس أسطوري','عصا الكريستال اللامعة','مطرقة ثقيلة'];
+      var nm=pool[Math.floor(Math.random()*pool.length)];
+      var it=SHOP.filter(function(x){return x.n===nm})[0];
+      if(it){var c=JSON.parse(JSON.stringify(it));c.uid=uid();c.qty=1;P.inventory.push(c);log('⚔️ '+s.name+': طلع سلاح نادر — '+nm)}
+    }
+    else if(s.reward==='skill'){
+      var mine=(window.__skillField&&window.__skillField.mine)?window.__skillField.mine():null;
+      var cands=SB.filter(function(b){
+        if((P.learned||[]).includes(b[0]))return false;
+        if(!mine)return true;
+        var f=window.__skillField.fieldOf(b[0]);
+        return !f||f===mine;
+      });
+      if(!cands.length)cands=SB.filter(function(b){return !(P.learned||[]).includes(b[0])});
+      if(cands.length){
+        var b=cands[Math.floor(Math.random()*cands.length)];
+        P.learned=P.learned||[];P.learned.push(b[0]);
+        P.inventory.push({n:'لفافة: '+b[0],type:'skill_scroll',skill:b[0],cost:b[3],cd:b[4],desc:'من مهمة مخفية',uid:uid(),qty:1});
+        log('📜 '+s.name+': اتعلمت مهارة «'+b[0]+'» — مش هتلاقيها في أي متجر');
+      }else{P.gold+=500;log('📜 '+s.name+': +500 ذهب')}
+    }
+    else if(s.reward==='points'){P.skillPoints=(P.skillPoints||0)+s.amount;log('⭐ '+s.name+': +'+s.amount+' نقطة مهارة')}
+    else if(s.reward==='shield'){
+      P.manaShield=1;
+      try{window.__manaShield&&window.__manaShield.grant&&window.__manaShield.grant()}catch(e){}
+      log('🔵 '+s.name+': اتعلمت «درع المانا» — مهارة بتحمي بالمانا بدل صحتك');
+    }
+    else if(s.reward==='demon'){P.demon=1;log('😈 '+s.name+': اتعلمت التحول الشيطاني — زرار التحول ظهر في الأزرار');try{window.__demon&&window.__demon.refresh&&window.__demon.refresh()}catch(e){}}
+    else if(s.reward==='alloc'){
+      try{
+        var A=window.__alloc||{};
+        A.pool=(A.pool||0)+s.amount;
+        if(typeof P.alloc==='object'&&P.alloc){P.maxhp+=s.amount*8;P.hp=P.maxhp}
+        else{P.maxhp+=s.amount*8;P.hp=P.maxhp}
+        log('💪 '+s.name+': +'+s.amount+' نقطة تتوزع على صفاتك');
+      }catch(e){}
+    }
+    H.done[s.id]=Date.now();
+    P.hiddenDone=P.hiddenDone||{};P.hiddenDone[s.id]=1;
+    try{save&&save()}catch(e){}
+    try{shockRing(player.position,0xffd166)}catch(e){}
+  }catch(e){window.__v143err=String(e&&e.message||e)}
+}
+var btn=null,cur=null;
+setInterval(function(){
+  try{
+    if(!H.built||!player)return;
+    if(P.hiddenDone)Object.keys(P.hiddenDone).forEach(function(k){H.done[k]=H.done[k]||1});
+    cur=null;
+    for(var i=0;i<H.spots.length;i++){
+      var s=H.spots[i];
+      if(H.done[s.id])continue;
+      if(Math.hypot(player.position.x-s.x,player.position.z-s.z)<7){cur=s;break}
+    }
+    if(cur&&!btn){
+      btn=document.createElement('button');
+      btn.id='hiddenBtn';
+      btn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:220px;z-index:14;width:auto;padding:8px 14px;border-radius:12px;border:2px solid #ffd166;background:rgba(30,24,10,.94);color:#ffd166;font:12px Tahoma';
+      document.body.appendChild(btn);
+    }
+    if(cur&&btn){
+      btn.textContent='✨ '+cur.name+' — اضغط';
+      btn.onclick=function(){if(cur&&!H.done[cur.id]){H.found++;reward(cur);btn.remove();btn=null}};
+    }else if(!cur&&btn){btn.remove();btn=null}
+  }catch(e){}
+},700);
+window.__hidden={
+  spots:function(){return SPOTS.map(function(s){return {id:s.id,name:s.name,x:s.x,z:s.z,reward:s.reward}})},
+  state:function(){return {built:!!H.built,count:SPOTS.length,done:Object.keys(H.done).length,found:H.found,promptVisible:!!btn}},
+  take:function(id){
+    var s=SPOTS.filter(function(x){return x.id===id})[0];
+    if(!s)return 'no-spot';
+    if(H.done[s.id])return 'already';
+    H.found++;reward(s);return 'done';
+  }
+};
+})();
+
+/* ===== v144: النجاة من ضربة قاتلة — مرة كل يوم ===== */
+(function(){
+if(window.__v144)return;window.__v144=1;
+var used=null;
+function today(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+try{
+  var _rp=resetPlayer;
+  resetPlayer=function(){
+    try{
+      if(P&&P.lastStand!==today()){
+        P.lastStand=today();
+        P.hp=1;used=Date.now();
+        try{log('🕯️ ضربة كانت هتقتلك — فضلت واقف على 1 صحة (مرة واحدة كل يوم)')}catch(e){}
+        try{shockRing(player.position,0xffd166);sfx(700,.35,'sine',.25)}catch(e){}
+        try{save&&save()}catch(e){}
+        return;
+      }
+    }catch(e){}
+    return _rp.apply(this,arguments);
+  };
+  window.resetPlayer=resetPlayer;
+}catch(e){window.__v144err=String(e&&e.message||e)}
+window.__lastStand={
+  state:function(){return {usedToday:!!(P&&P.lastStand===today()),lastUsed:used}},
+  reset:function(){if(P)delete P.lastStand;return 'reset'},
+  simulate:function(){if(!P)return 'no-P';resetPlayer();return {hp:P.hp,used:!!(P.lastStand===today())}}
+};
+})();
+
+/* ===== v145: درع المانا — مهارة بتتكسب، بتحمي بالمانا ===== */
+(function(){
+if(window.__v145)return;window.__v145=1;
+var SP={on:false,t:0,pool:0,lastPool:0,drained:0,uses:0,ball:null};
+function ensureBtn(){
+  try{
+    if(!P||!P.manaShield)return;
+    if(document.getElementById('manaBtn'))return;
+    var b=document.createElement('button');
+    b.id='manaBtn';b.textContent='🔵';
+    b.title='درع المانا';
+    b.style.cssText='position:fixed;right:74px;bottom:126px;width:52px;height:52px;border-radius:50%;background:rgba(12,24,48,.94);color:#8fd3ff;border:2px solid #4dabf7;font-size:20px;z-index:14;touch-action:none';
+    b.onclick=function(){cast()};
+    document.body.appendChild(b);
+  }catch(e){}
+}
+function cast(){
+  try{
+    if(!P.manaShield)return log('درع المانا مهارة بتتكسب من مهمة مخفية — لسه ما اتعلمتهاش');
+    if(SP.on)return log('درع المانا شغال بالفعل');
+    if(P.mp<30)return log('محتاج 30 مانا على الأقل');
+    P.mp-=30;
+    SP.on=true;SP.t=12;SP.pool=Math.max(40,Math.round(P.mp*2));SP.lastPool=SP.pool;SP.uses++;
+    if(!SP.ball){
+      var geo=new THREE.SphereGeometry(2.3,20,14);
+      var m=new THREE.MeshStandardMaterial({color:0x4dabf7,transparent:true,opacity:.3,emissive:0x1a4a90,emissiveIntensity:.9,side:THREE.DoubleSide,roughness:.15,metalness:.2});
+      SP.ball=new THREE.Mesh(geo,m);
+      player.add(SP.ball);SP.ball.position.y=1.2;
+    }
+    SP.ball.visible=true;
+    shieldT=12;shieldAbs=SP.pool;shieldMul=1;
+    log('🔵 درع المانا شغال — الضرر بيتخصم من المانا بدل صحتك');
+    sfx(620,.3,'sine',.2);
+  }catch(e){window.__v145err=String(e&&e.message||e)}
+}
+function stop(){
+  SP.on=false;shieldT=0;shieldAbs=0;shieldMul=1;
+  if(SP.ball)SP.ball.visible=false;
+}
+setInterval(function(){
+  ensureBtn();
+  try{
+    if(!SP.on)return;
+    SP.t-=0.2;
+    if(SP.t<=0||P.mp<=0||SP.pool<=0){stop();log('🔵 درع المانا خلص');return}
+    /* سحب المانا بقدر اللي اتخصم */
+    var used=Math.max(0,SP.lastPool-shieldAbs);
+    if(used>0){P.mp=Math.max(0,P.mp-used/2);SP.drained+=used;SP.lastPool=shieldAbs}
+    shieldAbs=SP.pool=Math.max(0,Math.round(P.mp*2));
+    shieldT=Math.max(shieldT,1);
+    if(SP.ball)SP.ball.rotation.y+=0.02;
+  }catch(e){}
+},200);
+window.__manaShield={
+  cast:cast,stop:stop,
+  grant:function(){if(P){P.manaShield=1;ensureBtn()}return !!(P&&P.manaShield)},
+  state:function(){return {has:!!(P&&P.manaShield),on:SP.on,left:Math.round(SP.t*10)/10,pool:SP.pool,drained:Math.round(SP.drained),uses:SP.uses,btn:!!document.getElementById('manaBtn'),mana:Math.round((P&&P.mp)||0)}}
+};
+})();
+
+/* ===== v146: التحول الشيطاني — مكافأة مهمة مش مهارة عامة ===== */
+(function(){
+if(window.__v146)return;window.__v146=1;
+var D={on:false,t:0,cd:0,uses:0};
+function ensureBtn(){
+  try{
+    if(!P||!P.demon)return;
+    if(document.getElementById('demonBtn'))return;
+    var b=document.createElement('button');
+    b.id='demonBtn';b.textContent='😈';
+    b.style.cssText='position:fixed;right:136px;bottom:126px;width:52px;height:52px;border-radius:50%;background:rgba(40,10,20,.92);color:#ff8787;border:2px solid #e03131;font-size:20px;z-index:14;touch-action:none';
+    b.onclick=function(){cast()};
+    document.body.appendChild(b);
+  }catch(e){}
+}
+function cast(){
+  try{
+    if(!P.demon)return log('التحول الشيطاني مكافأة مهمة مخفية — لسه ما كسبتهوش');
+    if(D.on)return;
+    if(D.cd>0)return log('التحول بيرجع بعد '+Math.ceil(D.cd)+' ثانية');
+    D.on=true;D.t=20;D.cd=90;D.uses++;
+    buff('atk',0.8,20);buff('spd',0.4,20);
+    if(player&&player.traverse)player.traverse(function(o){if(o.isMesh&&o.material&&o.material.emissive&&!o.userData.noDemon){o.userData.noDemon=1;o.userData.oldEm=o.material.emissive.getHex();o.material.emissive.setHex(0x6a0010);o.material.emissiveIntensity=.9}});
+    log('😈 التحول الشيطاني! هجوم +80% وسرعة +40% لمدة 20 ثانية');
+    sfx(140,.5,'sawtooth',.3);
+  }catch(e){window.__v146err=String(e&&e.message||e)}
+}
+setInterval(function(){
+  ensureBtn();
+  try{
+    if(D.cd>0)D.cd=Math.max(0,D.cd-0.2);
+    if(!D.on)return;
+    D.t-=0.2;
+    if(D.t<=0){
+      D.on=false;
+      if(player&&player.traverse)player.traverse(function(o){if(o.isMesh&&o.userData.oldEm!=null&&o.material&&o.material.emissive){o.material.emissive.setHex(o.userData.oldEm);o.userData.oldEm=null}});
+      log('😈 التحول خلص');
+    }
+  }catch(e){}
+},200);
+window.__demon={
+  refresh:ensureBtn,
+  cast:cast,
+  state:function(){return {has:!!(P&&P.demon),on:D.on,left:Math.round(D.t*10)/10,cd:Math.round(D.cd),uses:D.uses,btn:!!document.getElementById('demonBtn')}},
+  grant:function(){if(P){P.demon=1;ensureBtn()}return !!(P&&P.demon)}
+};
+})();
+
+/* ===== v147: مغارات مخفية — أكتر من واحدة على الخريطة ===== */
+(function(){
+if(window.__v147)return;window.__v147=1;
+var HD=window.HIDDENDUN={list:[],built:false,found:{}};
+var SPOTS=[
+  {id:'hd1',x:-1500,z:1500,start:30,name:'مغارة النسيان'},
+  {id:'hd2',x:1450,z:-1550,start:55,name:'مغارة العظام'},
+  {id:'hd3',x:-1500,z:-1600,start:80,name:'مغارة النهاية'}
+];
+function mat(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:(r==null?.9:r),metalness:m||0,flatShading:true})}
+function build(){
+  if(HD.built)return true;
+  if(typeof scene==='undefined'||!scene||!scene.add)return false;
+  SPOTS.forEach(function(s){
+    var g=new THREE.Group();
+    var stone=mat(0x2a2a34);
+    [-1,1].forEach(function(sd){
+      var p=new THREE.Mesh(new THREE.BoxGeometry(2.6,9,2.6),stone);p.position.set(sd*3.2,4.5,0);g.add(p);
+      var t=new THREE.Mesh(new THREE.ConeGeometry(2.2,3,6),mat(0x1a1a22));t.position.set(sd*3.2,10.5,0);g.add(t);
+    });
+    var l=new THREE.Mesh(new THREE.BoxGeometry(9,1.6,2.8),stone);l.position.y=9.2;g.add(l);
+    var dark=new THREE.Mesh(new THREE.PlaneGeometry(4.6,7),new THREE.MeshBasicMaterial({color:0x05050a}));
+    dark.position.set(0,3.6,.6);g.add(dark);
+    for(var i=0;i<6;i++){
+      var rk=new THREE.Mesh(new THREE.IcosahedronGeometry(.6+Math.random(),0),mat(0x33333c));
+      rk.position.set((Math.random()-.5)*9,.4,(Math.random()-.5)*7);g.add(rk);
+    }
+    g.position.set(s.x,0,s.z);g.userData.noChunk=1;scene.add(g);
+    s.mesh=g;s.label=null;
+  });
+  HD.built=true;window.__v147built=1;
+  return true;
+}
+(function(){var n=0;var t=setInterval(function(){n++;if(build()||n>70)clearInterval(t)},700)})();
+var btn=null,cur=null;
+setInterval(function(){
+  try{
+    if(!HD.built||!player)return;
+    cur=null;
+    for(var i=0;i<SPOTS.length;i++){
+      var s=SPOTS[i];
+      var d=Math.hypot(player.position.x-s.x,player.position.z-s.z);
+      if(d<26&&!s.label){
+        s.label=labelSprite('❓ '+s.name,'#c4b5fd');
+        s.label.position.set(s.x,13,s.z);s.label.scale.set(12,2.2,1);scene.add(s.label);
+        HD.found[s.id]=1;
+        try{log('❓ لقيت مكان غريب: '+s.name+' — اضغط عشان تنزل')}catch(e){}
+      }
+      if(d<9)cur=s;
+    }
+    if(cur&&!btn){
+      btn=document.createElement('button');btn.id='hdBtn';
+      btn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:270px;z-index:14;width:auto;padding:8px 14px;border-radius:12px;border:2px solid #a78bfa;background:rgba(20,12,30,.94);color:#c4b5fd;font:12px Tahoma';
+      document.body.appendChild(btn);
+    }
+    if(cur&&btn){
+      btn.textContent='⛏️ '+cur.name+' — اضغط للدخول (من الدور '+cur.start+')';
+      btn.onclick=function(){enter(cur)};
+    }else if(!cur&&btn){btn.remove();btn=null}
+  }catch(e){}
+},700);
+function enter(s){
+  try{
+    if(window.DUN&&window.DUN.active)return;
+    var ci=0;
+    window.enterDungeon({city:ci,x:s.x,z:s.z,startFloor:s.start});
+    log('⛏️ نزلت '+s.name+' — بتبدأ من الدور '+s.start);
+  }catch(e){window.__v147err=String(e&&e.message||e)}
+}
+window.__hiddenDungeons={
+  state:function(){return {built:!!HD.built,count:SPOTS.length,found:Object.keys(HD.found).length,
+    spots:SPOTS.map(function(s){return {id:s.id,name:s.name,x:s.x,z:s.z,start:s.start,discovered:!!s.label}})}},
+  enter:function(id){var s=SPOTS.filter(function(x){return x.id===id})[0];if(!s)return 'no';enter(s);return 'ok'}
+};
+})();
+
+/* ===== v148: خريطة أكبر ومدن جديدة ===== */
+(function(){
+if(window.__v148)return;window.__v148=1;
+try{
+  if(typeof CITIES==='undefined')return;
+  var NEWC=[
+    {x:1800,z:-1200,r:100,n:'مدينة الأجراس',floor:0xd8c8a0,guild:'نقابة قرّعي الأجراس',wall:0xc8b890,roofC:0x8a5a20,flag:0xd8a020},
+    {x:-1750,z:-1350,r:100,n:'مدينة الرمل الأحمر',floor:0xd8a878,guild:'نقابة ركّاب الرمال',wall:0xc09060,roofC:0xa04020,flag:0xd05020},
+    {x:1600,z:1500,r:100,n:'مدينة الزهور',floor:0x9ac878,guild:'نقابة حرّاس الزهور',wall:0xb8d098,roofC:0x2a7a3a,flag:0x40c060},
+    {x:-1600,z:1400,r:100,n:'مدينة الحجر الأخضر',floor:0x6a9a6a,guild:'نقابة نحّاتي الحجر',wall:0x8aa88a,roofC:0x3a6a4a,flag:0x60a070},
+    {x:0,z:-1900,r:100,n:'مدينة الثلج الأبدي',floor:0xe8f0ff,guild:'نقابة صيّادي الثلج',wall:0xd0e0f0,roofC:0x6a9ac0,flag:0x90c0f0},
+    {x:2000,z:300,r:100,n:'مدينة الفولاذ',floor:0x9aa0a8,guild:'نقابة حدّادي الفولاذ',wall:0x8a9098,roofC:0x4a5058,flag:0xb0b8c0}
+  ];
+  var added=0;
+  NEWC.forEach(function(c){
+    var dup=false;
+    for(var i=0;i<CITIES.length;i++){if(Math.hypot(CITIES[i].x-c.x,CITIES[i].z-c.z)<360){dup=true;break}}
+    if(dup)return;
+    var len=Math.hypot(c.x,c.z)||1;
+    c.gx=-c.x/len;c.gz=-c.z/len;
+    CITIES.push(c);
+    added++;
+    if(typeof TH!=='undefined'){
+      TH.push({wall:c.wall,wh:11,top:'box',tw:'cone',roofC:c.roofC,flag:c.flag,roof:'cone',
+        pal:[[c.wall,c.roofC],[0xb8a888,0x6a4a2a],[0xd8c8a8,0x8a5a30]],ground:c.floor,
+        guild:c.guild,g:['human',c.flag,'greatsword'],veg:0x3a7a4a});
+    }
+  });
+  window.__v148added=added;
+  window.__mapBigger={cities:function(){return CITIES.length},added:added,extent:function(){
+    var m=0;CITIES.forEach(function(c){m=Math.max(m,Math.hypot(c.x,c.z))});return Math.round(m)}};
+}catch(e){window.__v148err=String(e&&e.message||e)}
+})();
+
+/* توسيع الفحص الذاتي */
+(function(){
+var _st=window.__selfTest;
+window.__selfTest=function(){
+  var o=_st?_st():{};
+  try{o.startBuild=window.__startBuild?window.__startBuild.state():null}catch(e){}
+  try{o.hidden=window.__hidden?window.__hidden.state():null}catch(e){}
+  try{o.lastStand=window.__lastStand?window.__lastStand.state():null}catch(e){}
+  try{o.sphere=window.__sphere?window.__sphere.state():null}catch(e){}
+  try{o.demon=window.__demon?window.__demon.state():null}catch(e){}
+  try{o.hiddenDungeons=window.__hiddenDungeons?window.__hiddenDungeons.state():null}catch(e){}
+  try{o.map=window.__mapBigger?{cities:window.__mapBigger.cities(),added:window.__mapBigger.added,extent:window.__mapBigger.extent()}:null}catch(e){}
+  return o;
+};
+})();
+
+/* ===== v149: مباني المدن الجديدة (أسوار + بوابات + بيوت) ===== */
+(function(){
+if(window.__v149)return;window.__v149=1;
+var BUILT={};
+function mat(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:(r==null?.9:r),metalness:m||0,flatShading:true})}
+function buildCity(c,idx){
+  if(BUILT[idx])return true;
+  var g=new THREE.Group();
+  var R=c.r||100;
+  var fl=new THREE.Mesh(new THREE.CylinderGeometry(R,R,.35,44),mat(c.floor||0x9a9a9a,.97,0));
+  fl.position.y=.18;fl.receiveShadow=true;g.add(fl);
+  var wallC=0x8a8a92;
+  var seg=Math.round(R*2*Math.PI/13);
+  var gateA=Math.atan2(c.gx||0,c.gz||1);
+  for(var i=0;i<seg;i++){
+    var a=i/seg*Math.PI*2;
+    var da=Math.abs(((a-gateA+Math.PI*3)%(Math.PI*2))-Math.PI);
+    if(da>Math.PI-0.16)continue;
+    var x=Math.cos(a)*R,z=Math.sin(a)*R;
+    var w=new THREE.Mesh(new THREE.BoxGeometry(13,11,3),mat(c.wall||wallC,.92,0));
+    w.position.set(x,5.5,z);w.rotation.y=-a+Math.PI/2;w.castShadow=true;g.add(w);
+    var top=new THREE.Mesh(new THREE.BoxGeometry(13.6,1.2,4),mat(0x6a6a72,.9,0));
+    top.position.set(x,11.4,z);top.rotation.y=-a+Math.PI/2;g.add(top);
+  }
+  /* بوابة */
+  var gx=Math.cos(gateA)*R, gz=Math.sin(gateA)*R;
+  [-1,1].forEach(function(sd){
+    var px=gx+Math.cos(gateA+Math.PI/2)*sd*6, pz=gz+Math.sin(gateA+Math.PI/2)*sd*6;
+    var tw=new THREE.Mesh(new THREE.BoxGeometry(5,15,5),mat(c.wall||wallC,.9,0));
+    tw.position.set(px,7.5,pz);tw.rotation.y=-gateA;g.add(tw);
+    var rf=new THREE.Mesh(new THREE.ConeGeometry(4.2,5,4),mat(c.roofC||0x8b3a2a,.85,0));
+    rf.position.set(px,17.5,pz);rf.rotation.y=Math.PI/4;g.add(rf);
+  });
+  var lin=new THREE.Mesh(new THREE.BoxGeometry(12,2.2,4.6),mat(c.roofC||0x8b3a2a,.85,0));
+  lin.position.set(gx,15,gz);lin.rotation.y=-gateA+Math.PI/2;g.add(lin);
+  /* بيوت حوالين الساحة */
+  for(var h=0;h<9;h++){
+    var ha=(h/9)*Math.PI*2+0.4;
+    var hr=R*0.55;
+    var hx=Math.cos(ha)*hr, hz=Math.sin(ha)*hr;
+    var ww=9+Math.random()*4, hh=6+Math.random()*3, dd=8+Math.random()*3;
+    var b=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,dd),mat(c.wall||0xc8c0b0,.92,0));
+    b.position.set(hx,hh/2,hz);b.rotation.y=-ha;b.castShadow=true;g.add(b);
+    var roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(ww,dd)*.75,3.4,4),mat(c.roofC||0x8b3a2a,.85,0));
+    roof.position.set(hx,hh+1.7,hz);roof.rotation.y=-ha+Math.PI/4;g.add(roof);
+    var door=new THREE.Mesh(new THREE.BoxGeometry(1.8,3.2,.3),mat(0x4a3520,.9,0));
+    door.position.set(hx+Math.cos(ha)*dd/2,1.6,hz+Math.sin(ha)*dd/2);door.rotation.y=-ha;g.add(door);
+    try{HOUSE_COLLIDERS.push({x:c.x+hx,z:c.z+hz,hw:ww/2+1,hd:dd/2+1})}catch(e){}
+  }
+  /* بير + مصابيح */
+  var well=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,1.4,16),mat(0x8a8a92,.9,0));
+  well.position.set(0,.7,0);g.add(well);
+  for(var l=0;l<6;l++){
+    var la=(l/6)*Math.PI*2;
+    var post=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,4.6,8),mat(0x3a3a44,.9,0));
+    post.position.set(Math.cos(la)*R*0.3,2.3,Math.sin(la)*R*0.3);g.add(post);
+    var lamp=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),mat(0xffe9a8,.3,0,0xffc84a));
+    lamp.position.set(Math.cos(la)*R*0.3,4.8,Math.sin(la)*R*0.3);g.add(lamp);
+  }
+  g.position.set(c.x,0,c.z);
+  g.userData.noChunk=1;
+  scene.add(g);
+  BUILT[idx]=1;
+  window.__v149built=(window.__v149built||0)+1;
+  return true;
+}
+(function(){
+  var n=0;
+  var t=setInterval(function(){
+    n++;
+    try{
+      if(typeof scene==='undefined'||!scene||!scene.add||typeof CITIES==='undefined'){if(n>90)clearInterval(t);return}
+      for(var i=0;i<CITIES.length;i++){
+        var c=CITIES[i];
+        if(!c||!c.guild)continue;
+        if(i<30)continue;   /* المدن القديمة مبنية أصلًا */
+        buildCity(c,i);
+      }
+      if(n>40)clearInterval(t);
+    }catch(e){window.__v149err=String(e&&e.message||e)}
+    if(n>60)clearInterval(t);
+  },600);
+})();
+window.__newCities={
+  built:function(){return Object.keys(BUILT).length},
+  list:function(){return Object.keys(BUILT).map(function(i){return CITIES[i]&&CITIES[i].n})},
+  build:function(i){return buildCity(CITIES[i],i)}
+};
+})();
+
+/* ===== v150: كل صنف ومهاراته — المهارات البعيدة عن مجالك محدودة ===== */
+(function(){
+if(window.__v150)return;window.__v150=1;
+var MAP={};
+function nm(s){try{return (typeof s==='string')?s:(s&&s.n?s.n:null)}catch(e){return null}}
+function buildMap(){
+  var CLS2F={assassin:'rogue',ninja:'rogue',bandit:'rogue',mage_fire:'mage',mage_water:'mage',mage_wind:'mage',mage_earth:'mage',mage_light:'mage',necromancer:'mage',summoner:'mage',healer:'healer',paladin:'warrior',swordsman:'warrior',berserker:'warrior',monk:'warrior',dragonknight:'warrior',blacksmith:'merchant',archer:'archer',bard:'archer'};
+  try{
+    Object.keys(CLASSES).forEach(function(c){
+      var f=CLS2F[c]||'warrior';
+      (CLASSES[c].skills||[]).forEach(function(s){var n=nm(s);if(n&&!MAP[n])MAP[n]=f});
+    });
+  }catch(e){window.__v150err1=String(e&&e.message||e)}
+  try{
+    Object.keys(PROF_SKILLS).forEach(function(f){
+      (PROF_SKILLS[f]||[]).forEach(function(s){var n=nm(s);if(n&&!MAP[n])MAP[n]=f});
+    });
+  }catch(e){window.__v150err2=String(e&&e.message||e)}
+  try{
+    if(typeof SB!=='undefined'){
+      var TYPES={execute:'warrior',buff:'warrior',aoe:'mage',multi:'archer',proj:'archer',heal:'healer',shield:'healer',summon:'mage',slow:'rogue',steal:'rogue',dash:'rogue',basic:null};
+      SB.forEach(function(b){
+        var n=nm(b);if(!n||MAP[n])return;
+        var fx=(typeof TB!=='undefined'&&TB[n])?TB[n]:null;
+        var t=fx&&fx[0]?TYPES[fx[0]]:null;
+        if(t)MAP[n]=t;
+      });
+    }
+  }catch(e){window.__v150err3=String(e&&e.message||e)}
+}
+buildMap();
+function mine(){
+  try{return (window.profOf&&P)?window.profOf(P):'warrior'}catch(e){return 'warrior'}
+}
+function fieldOf(n){return MAP[n]||null}
+var FARN={warrior:'المحارب',archer:'الرامي',mage:'الساحر',healer:'المعالج',rogue:'الظل',merchant:'التاجر'};
+function applyLimits(){
+  try{
+    if(!P||!P.skills)return 0;
+    var m=mine(),n=0;
+    P.skills.forEach(function(s){
+      if(!s)return;
+      var f=fieldOf(s.n);
+      if(f&&f!==m){
+        if(!s.limited){s.limited=1;s.baseCost=s.baseCost||s.cost;s.cost=Math.round((s.cost||10)*1.5);n++}
+      }else if(s.limited&&f===m){
+        s.limited=0;if(s.baseCost!=null)s.cost=s.baseCost;
+      }
+    });
+    window.__v150applied=(window.__v150applied||0)+1;
+    return n;
+  }catch(e){return -1}
+}
+try{
+  var _sg3=startGame;
+  startGame=function(){
+    var r=_sg3.apply(this,arguments);
+    setTimeout(applyLimits,1200);
+    return r;
+  };
+  window.startGame=startGame;
+}catch(e){}
+/* علامة على المهارات المحدودة في لوحة المهارات */
+setInterval(function(){
+  try{
+    var l=document.getElementById('skillList');
+    if(!l||!P||!P.skills)return;
+    var rows=l.children;
+    for(var i=0;i<rows.length;i++){
+      var r=rows[i];
+      if(!r||r.querySelector('.limTag'))continue;
+      var s=P.skills[i];
+      if(s&&s.limited){
+        var t=document.createElement('span');
+        t.className='limTag';
+        t.style.cssText='display:block;font-size:10px;color:#ffa94d;margin-top:2px';
+        t.textContent='⚠️ بعيدة عن مجالك ('+(FARN[mine()]||'')+') — بتاخد مانا أكتر';
+        r.appendChild(t);
+      }
+    }
+  }catch(e){}
+},1500);
+window.__skillField={
+  fieldOf:fieldOf,mine:mine,apply:applyLimits,
+  names:function(){return Object.keys(MAP).length},
+  state:function(){
+    var m=mine(),out={mine:m,label:FARN[m]||m,limited:[],ok:[]};
+    try{(P&&P.skills||[]).forEach(function(s){if(!s)return;(s.limited?out.limited:out.ok).push(s.n)})}catch(e){}
+    return out;
+  }
 };
 })();
 
