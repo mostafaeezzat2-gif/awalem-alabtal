@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v154</title>
+<title>عوالم الأبطال 3D — v155</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v154 — الموت جوه المغارة بقى اختيار</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v155 — حماية 3 ثواني بعد الرجوع لمكان الموت</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -11715,7 +11715,17 @@ function choose(kind){
       try{log('🚪 رجعت لمدخل الدور '+((window.DUN&&window.DUN.floor)||''))}catch(e){}
     }else if(kind==='spot'){
       player.position.set(DEAD.x,0,DEAD.z);
-      try{log('📍 رجعت لنفس مكان ما متت')}catch(e){}
+      window.__graceUntil=performance.now()+3000;
+      try{shieldT=999;shieldMul=0;shieldAbs=0}catch(e){}
+      try{
+        monsters.forEach(function(m){
+          if(!m||!m.userData||m.userData.dying>0||!m.userData.dungeon)return;
+          var dx=m.position.x-player.position.x,dz=m.position.z-player.position.z;
+          var d=Math.hypot(dx,dz);
+          if(d<6&&d>0.01){m.position.x+=dx/d*4;m.position.z+=dz/d*4}
+        });
+      }catch(e){}
+      try{log('📍 رجعت لنفس مكان ما متت — عندك 3 ثواني حماية، اتحرك')}catch(e){}
     }else{
       try{exitDungeon()}catch(e){}
       try{log('🏙️ طلعت من المغارة ورجعت المدينة')}catch(e){}
@@ -11725,6 +11735,16 @@ function choose(kind){
     window.__deathChoice=kind;
   }catch(e){window.__deathErr=String(e&&e.message||e)}
 }
+setInterval(function(){
+  try{
+    if(window.__graceUntil&&performance.now()>window.__graceUntil){
+      window.__graceUntil=0;
+      if(!window.__absDef){try{shieldT=0;shieldMul=1;shieldAbs=0}catch(e){}}
+      try{log('⌛ خلصت الحماية — خد بالك')}catch(e){}
+    }
+    if(window.__graceUntil){try{shieldT=999;shieldMul=0}catch(e){}}
+  }catch(e){}
+},100);
 setInterval(function(){
   try{
     if(!window.__deathPause)return;
