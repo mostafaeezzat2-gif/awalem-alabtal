@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v150</title>
+<title>عوالم الأبطال 3D — v151</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v150 — اختيار بطل بنقاط وسلاح، مهام مخفية، درع مانا، مغارات ومتاهة، وخريطة أكبر</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v151 — إصلاحات المعاينة والمهارات والمغارات المخفية</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -599,7 +599,8 @@ window.onerror=function(m,s,l){const e=document.getElementById('err');e.style.di
 // Zoom controls
 // ضبط حجم الشاشة حسب الاتجاه بدون ما يبوظ اللعبة
 function adjustForOrientation(){
-  if(!camera3) return;
+ try{
+  if(typeof camera3==='undefined'||!camera3) return;
   const isPortrait = window.innerHeight > window.innerWidth;
   if(isPortrait){
     // رأسي: يصغر (FOV أكبر = تشوف أكتر = العالم يبدو أصغر)
@@ -610,6 +611,7 @@ function adjustForOrientation(){
   }
   camera3.updateProjectionMatrix();
   if(typeof log === 'function') log(isPortrait ? 'وضع رأسي — الشاشة اتظبطت' : 'وضع أفقي — الشاشة اتظبطت');
+ }catch(e){}
 }
 window.addEventListener('orientationchange', ()=>setTimeout(adjustForOrientation, 250));
 window.addEventListener('resize', ()=>setTimeout(adjustForOrientation, 200));
@@ -4687,7 +4689,7 @@ if(player.limbs){
   if(!(window.__jy>0.001)) player.position.y = (player.position.y<-0.01?player.position.y:0) + (player.position.y>=-0.01?bob:0);
 }
 // ذراع FPS
-if(attackAnim<=0 && hurtAnim<=0){armR.rotation.x*=0.88;armR.rotation.z*=0.9}
+if(attackAnim<=0 && hurtAnim<=0 && armR){armR.rotation.x*=0.88;armR.rotation.z*=0.9}
 }else{
   if(window.RZMV&&RZMV.lengthSq()>1e-6){RZMV.multiplyScalar(Math.max(0,1-dt*11));player.position.add(RZMV)}
   if(player.limbs){
@@ -4696,7 +4698,7 @@ if(attackAnim<=0 && hurtAnim<=0){armR.rotation.x*=0.88;armR.rotation.z*=0.9}
     if(player.limbs.lL) player.limbs.lL.rotation.x *= 0.85;
     if(player.limbs.lR) player.limbs.lR.rotation.x *= 0.85;
   }
-  if(attackAnim<=0 && hurtAnim<=0) armR.rotation.x *= 0.9;
+  if(attackAnim<=0 && hurtAnim<=0 && armR) armR.rotation.x *= 0.9;
 }
 for(const k in buffs)if(buffs[k][0]>0)buffs[k][0]-=dt;if(shieldT>0)shieldT-=dt;if(hurtAnim>0)hurtAnim-=dt;
 {const abR=armorBonus();const reg=bv('regen')+(abR.regen?abR.regen*maxHP():0);if(reg>0)P.hp=Math.min(maxHP(),P.hp+reg*dt)}
@@ -4820,7 +4822,7 @@ if(!isSleeping && player && window.CITY_ROOMS){
     ss.style.display = 'none';
   }
 }
-renderer.render(scene,camera3)}catch(e){console.error("Animate error:",e);if($("err")){$("err").style.display="block";$("err").textContent="خطأ في الحلقة: "+e.message;}}}
+renderer.render(scene,camera3)}catch(e){try{renderer.render(scene,camera3)}catch(_){}window.__animErrCount=(window.__animErrCount||0)+1;if(!window.__animErrOnce){window.__animErrOnce=1;console.error("Animate error:",e);if($("err")){$("err").style.display="block";$("err").textContent="خطأ في الحلقة: "+e.message;}}}}
 </script>
 
 <div id="questBox"><button id="qFold" type="button" title="طي المهام" aria-label="طي المهام"><span>▾</span></button><b id="qName">مهام المهنة</b><div id="qDesc"></div><div class="qbar"><i id="qFill"></i></div><div class="qrw" id="qProg"></div><div id="qList"></div><button id="qClaim">استلم المكافأة</button></div>
@@ -10662,6 +10664,7 @@ function initPreview(){
   }catch(e){window.__v132err1=String(e&&e.message||e)}
 }
 function rebuild(){
+  updatePlate();
   if(!CS.scene)return;
   if(CS.model){CS.scene.remove(CS.model);try{CS.model.traverse(function(c){if(c.geometry)c.geometry.dispose()})}catch(e){}}
   CS.model=previewModel();
@@ -10852,6 +10855,40 @@ setInterval(hookLogin,800);
 install();
 setTimeout(install,300);setTimeout(install,1200);
 
+function countPixels(){
+  try{
+    if(!CS.renderer||!CS.scene||!CS.model)return -1;
+    CS.renderer.render(CS.scene,CS.cam);
+    var cv=CS.renderer.domElement,gl=CS.renderer.getContext();
+    var w=cv.width,h=cv.height;
+    if(!w||!h)return -3;
+    var px=new Uint8Array(w*h*4);
+    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+    var n=0;for(var i=3;i<px.length;i+=4){if(px[i]>0)n++}
+    return n;
+  }catch(e){return -2}
+}
+
+/* خلّي المعاينة شغالة أيًا كان الطريق اللي فتح الشاشة */
+function ensureLive(){
+  var sc=el('charScreen');
+  if(!sc)return false;
+  var vis=false;
+  try{vis=sc.style.display!=='none'&&getComputedStyle(sc).display!=='none'}catch(e){vis=sc.style.display!=='none'}
+  if(!vis)return false;
+  CS.open=true;
+  if(typeof THREE==='undefined')return false;
+  if(!CS.renderer)initPreview();
+  if(CS.renderer&&!CS.model)rebuild();
+  if(CS.renderer&&!CS.raf)loop();
+  updatePlate();
+  var qs=el('quickStartBtn');if(qs)qs.style.display='none';
+  window.__csLive=(window.__csLive||0)+1;
+  return !!CS.renderer;
+}
+setInterval(ensureLive,400);
+window.__charSelLive=ensureLive;
+
 /* واجهة قياس */
 window.__charSel={
   shown:function(){return !!window.__csShown},
@@ -10861,7 +10898,10 @@ window.__charSel={
     if(cls&&CLASSES[cls]){selectedClass=cls;window.selectedClass=cls}
     if(race&&RACES[race]){selectedRace=race;window.selectedRace=race}
     if(prof&&PROFESSIONS[prof]){selectedProf=prof}
-    install();fillRaces();fillProfs();fillClasses();rebuild();
+    install();fillRaces();fillProfs();fillClasses();
+    try{updatePlate()}catch(e){}
+    rebuild();
+    try{ensureLive()}catch(e){}
     return {cls:selectedClass,race:selectedRace,prof:selectedProf};
   },
   resume:function(){resume()},
@@ -10873,6 +10913,8 @@ window.__charSel={
              classes:(el('classes')||{children:[]}).children.length},
       previewFrames:CS.frames,
       previewModel:!!CS.model,
+      previewPixels:countPixels(),
+      canvasSize:(function(){try{var cv=el('csCanvas');return {w:cv.width,h:cv.height,cw:cv.clientWidth,ch:cv.clientHeight}}catch(e){return null}})(),
       resumeAvailable:!!CS.resume,
       selected:{cls:selectedClass,race:selectedRace,prof:selectedProf}
     };
@@ -11158,6 +11200,7 @@ function place(type,x,z,ry){
   g.rotation.y=ry;
   g.userData.noChunk=0;
   g.userData.scenery=type;
+  try{g.traverse(function(o){if(o.isMesh){o.castShadow=false;o.receiveShadow=false}})}catch(e){}
   scene.add(g);
   S.groups++;S.types[type]=(S.types[type]||0)+1;
   var n=0;g.traverse(function(o){if(o.isMesh)n++});S.meshes+=n;
@@ -11173,13 +11216,13 @@ function build(){
   if(typeof scene==='undefined'||!scene||!scene.add||typeof CITIES==='undefined'||CITIES.length<2)return false;
   var hub=CITIES[0];
   var weak=window.__perf&&window.__perf.weak;
-  var perRoadBase=weak?18:30;
+  var perRoadBase=weak?12:18;
   for(var i=1;i<CITIES.length;i++){
     var c=CITIES[i];
     var dx=c.x-hub.x,dz=c.z-hub.z,len=Math.hypot(dx,dz);
     if(len<60)continue;
     var ux=dx/len,uz=dz/len,nx=-uz,nz=ux;
-    var perRoad=Math.max(perRoadBase,Math.min(weak?40:64,Math.round(len/22)));
+    var perRoad=Math.max(perRoadBase,Math.min(weak?26:40,Math.round(len/26)));
     for(var k=0;k<perRoad;k++){
       var t=(k+.5)/perRoad;
       var px=hub.x+dx*t,pz=hub.z+dz*t;
@@ -11195,7 +11238,7 @@ function build(){
       }
     }
     /* حول المدينة نفسها: حقول وبيوت صغيرة */
-    for(var m=0;m<6;m++){
+    for(var m=0;m<4;m++){
       var a=(m/6)*Math.PI*2+0.3;
       var rr=(c.r||90)+22+Math.random()*16;
       var hx=c.x+Math.cos(a)*rr,hz=c.z+Math.sin(a)*rr;
@@ -12815,7 +12858,7 @@ function cast(){
     if(SP.on)return log('درع المانا شغال بالفعل');
     if(P.mp<30)return log('محتاج 30 مانا على الأقل');
     P.mp-=30;
-    SP.on=true;SP.t=12;SP.pool=Math.max(40,Math.round(P.mp*2));SP.lastPool=SP.pool;SP.uses++;
+    SP.on=true;SP.t=12;SP.pool=Math.max(40,Math.round(P.mp*2));SP.lastPool=SP.pool;SP.lastHp=P.hp;SP.uses++;
     if(!SP.ball){
       var geo=new THREE.SphereGeometry(2.3,20,14);
       var m=new THREE.MeshStandardMaterial({color:0x4dabf7,transparent:true,opacity:.3,emissive:0x1a4a90,emissiveIntensity:.9,side:THREE.DoubleSide,roughness:.15,metalness:.2});
@@ -12823,31 +12866,65 @@ function cast(){
       player.add(SP.ball);SP.ball.position.y=1.2;
     }
     SP.ball.visible=true;
-    shieldT=12;shieldAbs=SP.pool;shieldMul=1;
+    SP.lastHp=P.hp;
     log('🔵 درع المانا شغال — الضرر بيتخصم من المانا بدل صحتك');
     sfx(620,.3,'sine',.2);
   }catch(e){window.__v145err=String(e&&e.message||e)}
 }
 function stop(){
-  SP.on=false;shieldT=0;shieldAbs=0;shieldMul=1;
+  SP.on=false;
   if(SP.ball)SP.ball.visible=false;
 }
 setInterval(function(){
   ensureBtn();
   try{
     if(!SP.on)return;
-    SP.t-=0.2;
-    if(SP.t<=0||P.mp<=0||SP.pool<=0){stop();log('🔵 درع المانا خلص');return}
-    /* سحب المانا بقدر اللي اتخصم */
-    var used=Math.max(0,SP.lastPool-shieldAbs);
-    if(used>0){P.mp=Math.max(0,P.mp-used/2);SP.drained+=used;SP.lastPool=shieldAbs}
-    shieldAbs=SP.pool=Math.max(0,Math.round(P.mp*2));
-    shieldT=Math.max(shieldT,1);
+    SP.t-=0.08;
+    if(SP.lastHp==null)SP.lastHp=P.hp;
+    /* الضرر اللي وصل: يترد للصحة ويتخصم من المانا */
+    if(P.hp<SP.lastHp){
+      var hit=SP.lastHp-P.hp;
+      P.hp=SP.lastHp;
+      var cost=hit*0.5;
+      P.mp=Math.max(0,P.mp-cost);
+      SP.drained+=hit;
+      try{popText(player.position.clone().setY(2.3),'🔵 -'+Math.round(cost)+' مانا','#74c0fc')}catch(e){}
+    }
+    if(P.hp<=0)P.hp=1;
+    SP.lastHp=P.hp;
+    SP.pool=Math.max(0,Math.round(P.mp*2));
+    if(SP.t<=0||P.mp<=0){stop();log('🔵 درع المانا خلص');return}
     if(SP.ball)SP.ball.rotation.y+=0.02;
   }catch(e){}
-},200);
+},80);
+/* يظهر في لوحة المهارات وزرايره زي أي مهارة */
+function ensureSkillEntry(){
+  try{
+    if(!P||!P.manaShield)return;
+    P.skills=P.skills||[];
+    var has=P.skills.some(function(s){return s&&s.n==='درع المانا'});
+    if(has)return;
+    P.skills.push({n:'درع المانا',cost:30,cd:1,type:'mana',fx:['shield',{mul:.5,t:12}],desc:'الضرر بيتخصم من المانا بدل صحتك'});
+    P.skillLv=P.skillLv||[];P.skillLv.push(1);
+    P.skillCd=P.skillCd||[];P.skillCd.push(0);
+    try{buildSkillButtons();updateSkillUI()}catch(e){}
+    log('🔵 «درع المانا» اتضافت لأزرار مهاراتك');
+  }catch(e){window.__v145err2=String(e&&e.message||e)}
+}
+setInterval(ensureSkillEntry,700);
+try{
+  var _us=useSkill;
+  useSkill=function(i){
+    try{
+      var s=P&&P.skills&&P.skills[i];
+      if(s&&s.n==='درع المانا'){cast();return}
+    }catch(e){}
+    return _us.apply(this,arguments);
+  };
+  window.useSkill=useSkill;
+}catch(e){}
 window.__manaShield={
-  cast:cast,stop:stop,
+  cast:cast,stop:stop,ensure:ensureSkillEntry,
   grant:function(){if(P){P.manaShield=1;ensureBtn()}return !!(P&&P.manaShield)},
   state:function(){return {has:!!(P&&P.manaShield),on:SP.on,left:Math.round(SP.t*10)/10,pool:SP.pool,drained:Math.round(SP.drained),uses:SP.uses,btn:!!document.getElementById('manaBtn'),mana:Math.round((P&&P.mp)||0)}}
 };
@@ -12973,7 +13050,15 @@ function enter(s){
 window.__hiddenDungeons={
   state:function(){return {built:!!HD.built,count:SPOTS.length,found:Object.keys(HD.found).length,
     spots:SPOTS.map(function(s){return {id:s.id,name:s.name,x:s.x,z:s.z,start:s.start,discovered:!!s.label}})}},
-  enter:function(id){var s=SPOTS.filter(function(x){return x.id===id})[0];if(!s)return 'no';enter(s);return 'ok'}
+  enter:function(id){
+    var s=null;
+    if(id&&typeof id==='object'&&id.x!=null)s=id;
+    else s=SPOTS.filter(function(x){return x.id===id||x.name===id})[0];
+    if(!s)return 'not-found';
+    if(window.DUN&&window.DUN.active)return 'already-active';
+    enter(s);
+    return (window.DUN&&window.DUN.active)?'ok':'failed';
+  }
 };
 })();
 
@@ -13179,6 +13264,34 @@ try{
   };
   window.startGame=startGame;
 }catch(e){}
+/* قسم مهارات المجالات التانية في لوحة المهارات */
+function offFieldBox(){
+  try{
+    var l=document.getElementById('skillList');
+    if(!l||!P||l.style.display==='none')return;
+    if(document.getElementById('offFieldBox'))return;
+    var m=mine(),names=[],seen={};
+    try{
+      Object.keys(MAP).forEach(function(n){
+        if(MAP[n]===m||seen[n])return;
+        seen[n]=1;names.push(n);
+      });
+    }catch(e){}
+    if(!names.length)return;
+    names=names.slice(0,6);
+    var box=document.createElement('div');
+    box.id='offFieldBox';
+    box.style.cssText='margin-top:10px;padding:8px;border:1px solid #6b5a2a;border-radius:10px;background:rgba(60,45,15,.35)';
+    box.innerHTML='<b style="font-size:12px;color:#ffa94d">مهارات من مجالات تانية — محدودة عندك</b>'+
+      '<div style="font-size:10.5px;color:#cdd7ef;margin-top:4px">مجالك: '+(FARN[m]||m)+'. المهارات البعيدة بتشتغل بس بمانا +50%.</div>'+
+      '<div style="font-size:11px;color:#e9d5ff;margin-top:4px;line-height:1.7">'+names.map(function(n){
+        var f=MAP[n];return '⚠️ '+n+' <small style="color:#9fb0d8">('+(FARN[f]||f)+')</small>';
+      }).join('<br>')+'</div>';
+    l.appendChild(box);
+  }catch(e){}
+}
+setInterval(offFieldBox,1200);
+
 /* علامة على المهارات المحدودة في لوحة المهارات */
 setInterval(function(){
   try{
