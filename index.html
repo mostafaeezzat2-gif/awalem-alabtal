@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v162</title>
+<title>عوالم الأبطال 3D — v163</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v162 — غابات كثيفة، ملتقى العوالم، ديماس أعمق، وحوش جديدة، ومهارات من النقابة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v163 — غابات كثيفة، ملتقى العوالم، ديماس أعمق، وحوش جديدة، ومهارات من النقابة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -14388,6 +14388,36 @@ try{
   window.spawnMonster=spawnMonster;
 }catch(e){window.__v162forestErr0=String(e&&e.message||e)}
 window.__saveGuard={hook:hook,state:function(){var b=document.getElementById('startBtn');return {hooked:!!(b&&b.__v162hooked),save:!!savedNow(),asked:window.__v162asked||0,forceNew:!!window.__v162forceNew,err:window.__v162err||window.__v162err2||null}}};
+})();
+
+/* ===== v163: مفيش اسم "undefined" — اسم افتراضي للبطل ===== */
+(function(){
+if(window.__v163)return;window.__v163=1;
+function bad(n){
+  if(n==null)return true;
+  var s=String(n).trim();
+  return s===''||s==='undefined'||s==='null'||s==='NaN';
+}
+function fixName(){
+  try{
+    if(typeof P==='undefined'||!P)return false;
+    if(!bad(P.name))return false;
+    var n='البطل '+Math.floor(100+Math.random()*900);
+    P.name=n;
+    try{if(window.currentUser&&typeof accounts==='object'&&accounts&&accounts[currentUser]&&accounts[currentUser].player)accounts[currentUser].player.name=n}catch(e){}
+    try{save&&save()}catch(e){}
+    try{var el=document.getElementById('nm');if(el&&bad(el.textContent))el.textContent=n}catch(e){}
+    window.__v163fixed=(window.__v163fixed||0)+1;
+    return true;
+  }catch(e){window.__v163err=String(e&&e.message||e);return false}
+}
+setInterval(fixName,700);
+try{
+  var _sg=startGame;
+  startGame=function(){var r=_sg.apply(this,arguments);setTimeout(fixName,120);setTimeout(fixName,900);return r};
+  window.startGame=startGame;
+}catch(e){window.__v163err2=String(e&&e.message||e)}
+window.__nameGuard={fix:fixName,state:function(){return {name:(typeof P!=='undefined'&&P)?P.name:null,fixed:window.__v163fixed||0,hud:(document.getElementById('nm')||{}).textContent||''}}};
 })();
 
 </script>
