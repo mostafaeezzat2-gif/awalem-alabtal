@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v161</title>
+<title>عوالم الأبطال 3D — v162</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v161 — غابات كثيفة، ملتقى العوالم، ديماس أعمق، وحوش جديدة، ومهارات من النقابة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v162 — غابات كثيفة، ملتقى العوالم، ديماس أعمق، وحوش جديدة، ومهارات من النقابة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -11578,6 +11578,7 @@ try{
   window.exitDungeon=exitDungeon=exit;
   window.nextDungeonFloor=nextDungeonFloor=nextFloor;
   window.updateDunHud=updateDunHud=updateHud;
+  window.spawnFloorMonsters=spawnFloorMonsters;
   window.spawnDungeonFloor=spawnDungeonFloor=function(){if(window.DUN&&window.DUN.active)spawnFloorMonsters(window.DUN.floor)};
   window.__v135wired=1;
 }catch(e){window.__v135err=String(e&&e.message||e)}
@@ -13851,6 +13852,7 @@ var MADE={};
 function mat(c,r,m,e){var o=new THREE.MeshStandardMaterial({color:c,roughness:(r==null?.85:r),metalness:(m==null?0:m),flatShading:true});if(e){o.emissive=e;o.emissiveIntensity=.9}return o}
 function pt(g,geo,c,x,y,z,r,m){var o=new THREE.Mesh(geo,mat(c,r,m));o.position.set(x,y,z);o.castShadow=true;g.add(o);return o}
 function limbs(g,S){
+  if(!g.limbs)g.limbs={};
   ['aL','aR','lL','lR'].forEach(function(k){
     var o=new THREE.Object3D();
     o.position.set(k.charAt(1)==='R'?S*.3:-S*.3,(k.charAt(0)==='a'?S*1.2:S*.7),0);
@@ -14014,7 +14016,7 @@ setInterval(function(){
     g.userData.atk=8+Math.random()*6;g.userData.lv=2;g.userData.name=k;g.userData.dying=0;g.userData.atkCd=0;
     g.userData.speed=2.6+Math.random();g.userData.kind=k;g.userData.beh=beh;
     scene.add(g);monsters.push(g);
-  }catch(e){}
+  }catch(e){window.__v158spawnErr=String(e&&e.message||e)}
 },4000);
 window.__newMonsters={
   kinds:function(){return Object.keys(TABLE)},
@@ -14054,6 +14056,7 @@ function build(){
   return true;
 }
 function priceOf(b){return Math.round((b[1]||100)*G.mult)}
+function reqOf(b){var base=b[1]||100;if(base<=200)return 1;if(base<=300)return 2;return b[2]||3}
 function fieldOf(n){try{return window.__skillField&&window.__skillField.fieldOf?window.__skillField.fieldOf(n):null}catch(e){return null}}
 function mine(){try{return window.__skillField&&window.__skillField.mine?window.__skillField.mine():'warrior'}catch(e){return 'warrior'}}
 function panel(){
@@ -14078,13 +14081,13 @@ function panel(){
       var f=fieldOf(nm), off=(f&&f!==m);
       var cost=priceOf(b);
       var r=document.createElement('div');r.className='row';
-      r.innerHTML='<div><b>'+nm+'</b><br><span>'+b[3]+' مانا | تبريد '+b[4]+'ث | يلزم مستوى '+b[2]+
+      r.innerHTML='<div><b>'+nm+'</b><br><span>'+b[3]+' مانا | تبريد '+b[4]+'ث | يلزم مستوى '+reqOf(b)+
         ' | السعر: <b style="color:#ffd166">'+cost+' ذهب</b>'+
         (off?'<br><span style="color:#ffa94d">⚠️ من مجال '+(FARN[f]||f)+' — هتشتغل عندك بمانا +50%</span>':'')+
         '</span></div>';
       var btn=document.createElement('button');btn.className='buyBtn';btn.textContent='اتعلّم';btn.style.cssText='min-height:48px;min-width:132px;font-size:15px;padding:8px 16px;margin-top:6px';
       btn.onclick=function(){
-        if(P.lv<b[2])return log('محتاج مستوى '+b[2]);
+        if(P.lv<reqOf(b))return log('محتاج مستوى '+reqOf(b));
         if(P.gold<cost)return log('محتاج '+cost+' ذهب — معك '+P.gold);
         if(P.inventory.length>=storageCap())return log('المخزن ممتلئ');
         P.gold-=cost;
@@ -14165,9 +14168,9 @@ try{
 }catch(e){window.__v161err=String(e&&e.message||e)}
 /* 1ب) ضمان إن النوع الجديد يظهر في كل دور */
 try{
-  var _sf=window.spawnFloorMonsters||spawnFloorMonsters;
+  var _sf=window.spawnFloorMonsters;if(typeof _sf!=='function'){window.__v161err6='no-spawnFloorMonsters'}
   var wrap=function(){
-    var made=_sf.apply(this,arguments);
+    var made=(typeof _sf==='function')?_sf.apply(this,arguments):0;
     try{
       var f=(window.DUN&&window.DUN.floor)||1;
       var allowed=Object.keys(NEW).filter(function(k){return f>=NEW[k].minFloor});
@@ -14267,6 +14270,124 @@ window.__newMonstersLive={
     return out;
   }
 };
+})();
+
+/* ===== v162: حماية الحفظ — زر البدء مايمسحش شخصية موجودة ===== */
+(function(){
+if(window.__v162)return;window.__v162=1;
+function savedNow(){
+  try{
+    var sv=(typeof savedPlayer==='function')?savedPlayer():null;
+    if(sv&&(sv.name||sv.cls))return sv;
+  }catch(e){}
+  try{
+    var db=JSON.parse(localStorage.getItem('animeWorld3Dv30')||'{}');
+    var u=(typeof currentUser!=='undefined')?currentUser:null;
+    if(u&&db[u]){
+      var cand=db[u].player||db[u].save||db[u].p||db[u];
+      if(cand&&typeof cand==='object'&&(cand.name||cand.cls||cand.gold!==undefined))return cand;
+    }
+  }catch(e){}
+  try{
+    if(typeof P!=='undefined'&&P&&(P.name||P.cls)&&P.lv)return P;
+  }catch(e){}
+  return null;
+}
+function resumeNow(){
+  try{
+    var s=document.getElementById('charScreen');if(s)s.style.display='none';
+    var u=document.getElementById('ui');if(u)u.style.display='none';
+    try{stopPreview()}catch(e){}
+    try{CS.bypass=true}catch(e){}
+    startGame();
+  }catch(e){window.__v162err=String(e&&e.message||e)}
+}
+function ask(sv){
+  var old=document.getElementById('v162panel');if(old&&old.parentNode)old.parentNode.removeChild(old);
+  var d=document.createElement('div');
+  d.id='v162panel';
+  d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(6,9,16,.93);display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl';
+  var cn=(window.CLASSES&&sv.cls&&CLASSES[sv.cls]&&CLASSES[sv.cls].n)||sv.cn||'بطل';
+  var box=document.createElement('div');
+  box.style.cssText='background:#101725;border:2px solid #ffd166;border-radius:16px;padding:16px;max-width:360px;width:100%;color:#e8f0ff';
+  box.innerHTML='<div style="font-size:18px;font-weight:800;margin-bottom:8px">عندك بطل محفوظ</div>'+
+    '<div style="font-size:14px;line-height:1.8">'+String(sv.name||'')+' — '+cn+' — مستوى '+(sv.lv||1)+'<br>ذهبك: '+(sv.gold||0)+'</div>';
+  var bR=document.createElement('button');
+  bR.textContent='▶ كمّل بالبطل المحفوظ';
+  bR.style.cssText='width:100%;min-height:56px;margin-top:14px;font-size:17px;font-weight:800;border-radius:12px;border:0;background:#2f9e44;color:#fff';
+  bR.onclick=function(){
+    d.parentNode.removeChild(d);
+    try{resumeNow()}catch(e){window.__v162err=String(e&&e.message||e)}
+  };
+  var bN=document.createElement('button');
+  bN.textContent='🔄 ابدأ بطل جديد (هيمسح القديم)';
+  bN.style.cssText='width:100%;min-height:48px;margin-top:10px;font-size:14px;border-radius:12px;border:1px solid #ff8787;background:transparent;color:#ff8787';
+  var armed=0;
+  bN.onclick=function(){
+    if(!armed){armed=1;bN.textContent='متأكد؟ اضغط تاني والقديم هيتمسح';bN.style.background='#7a1f1f';bN.style.color='#fff';return}
+    window.__v162forceNew=1;
+    d.parentNode.removeChild(d);
+    var b=document.getElementById('startBtn');if(b)b.click();
+  };
+  var bC=document.createElement('button');
+  bC.textContent='رجوع';
+  bC.style.cssText='width:100%;min-height:44px;margin-top:10px;font-size:14px;border-radius:12px;border:0;background:#243247;color:#cfe3ff';
+  bC.onclick=function(){d.parentNode.removeChild(d)};
+  box.appendChild(bR);box.appendChild(bN);box.appendChild(bC);
+  d.appendChild(box);document.body.appendChild(d);
+  window.__v162asked=(window.__v162asked||0)+1;
+}
+function hook(){
+  try{
+    var b=document.getElementById('startBtn');
+    if(!b||b.__v162hooked)return false;
+    b.__v162hooked=1;
+    b.addEventListener('click',function(e){
+      if(window.__v162forceNew)return;
+      var sv=savedNow();
+      if(!sv)return;
+      e.preventDefault();e.stopImmediatePropagation();
+      ask(sv);
+    },true);
+    return true;
+  }catch(err){window.__v162err2=String(err&&err.message||err);return false}
+}
+setInterval(hook,600);
+/* وحوش الغابة الجديدة: كل وحش بري بيتولد في غابة بيبقى بنسبة كبيرة من الأنواع الجديدة */
+try{
+  var _smw=spawnMonster;
+  var FKINDS=['boar','bear','treant','wisp'],FCOL={boar:0x6a4a2a,bear:0x4a3a2a,treant:0x2f6d34,wisp:0x9ad0ff};
+  function nearForest(){
+    try{
+      var L=window.__forests&&window.__forests.list?window.__forests.list():[];
+      for(var i=0;i<L.length;i++){if(Math.hypot(player.position.x-L[i].x,player.position.z-L[i].z)<L[i].r+55)return true}
+    }catch(e){}
+    return false;
+  }
+  spawnMonster=function(){
+    var r=_smw.apply(this,arguments);
+    try{
+      if(!player||(window.DUN&&window.DUN.active))return r;
+      if(Math.random()>0.55)return r;
+      if(!nearForest())return r;
+      var k=FKINDS[Math.floor(Math.random()*FKINDS.length)];
+      var g=makeMonster(k,FCOL[k],1.0+Math.random()*.4,3);
+      if(!g)return r;
+      try{addBar(g)}catch(e){}
+      var a=Math.random()*6.28,rr=16+Math.random()*18;
+      g.position.set(player.position.x+Math.cos(a)*rr,0,player.position.z+Math.sin(a)*rr);
+      var beh=g.userData&&g.userData.beh;
+      g.userData={hp:90+Math.random()*60,maxhp:0,atk:8+Math.random()*6,lv:2,name:k,dying:0,atkCd:0,slow:0,
+        speed:2.6+Math.random(),kind:k,beh:beh,forestMob:1};
+      g.userData.maxhp=g.userData.hp;
+      scene.add(g);monsters.push(g);
+      window.__v162forest=(window.__v162forest||0)+1;
+    }catch(e){window.__v162forestErr=String(e&&e.message||e)}
+    return r;
+  };
+  window.spawnMonster=spawnMonster;
+}catch(e){window.__v162forestErr0=String(e&&e.message||e)}
+window.__saveGuard={hook:hook,state:function(){var b=document.getElementById('startBtn');return {hooked:!!(b&&b.__v162hooked),save:!!savedNow(),asked:window.__v162asked||0,forceNew:!!window.__v162forceNew,err:window.__v162err||window.__v162err2||null}}};
 })();
 
 </script>
