@@ -35,7 +35,7 @@
   next();
 })();
 </script>
-<title>عوالم الأبطال 3D — v155</title>
+<title>عوالم الأبطال 3D — v161</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial}
 body{margin:0;overflow:hidden;background:#0b1020;color:#fff;touch-action:manipulation;overscroll-behavior:none}canvas{display:block;touch-action:none}
@@ -257,7 +257,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
   </div>
 </div>
 <div id="ui"><div class="card">
-<h1>⚔️ عوالم الأبطال 3D</h1><p>v155 — حماية 3 ثواني بعد الرجوع لمكان الموت</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
+<h1>⚔️ عوالم الأبطال 3D</h1><p>v161 — غابات كثيفة، ملتقى العوالم، ديماس أعمق، وحوش جديدة، ومهارات من النقابة</p><p>اكتب أي اسم وكلمة مرور ثم اضغط إنشاء أو دخول. أو ادخل كضيف.</p>
 <input id="user" placeholder="اسم المستخدم" autocomplete="username">
 <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button type="button" id="regBtn" onclick="window.__doRegister&&window.__doRegister()">إنشاء حساب جديد</button>
@@ -11605,8 +11605,8 @@ setInterval(function(){
   try{
     if(!window.DUN||!window.DUN.active||!player)return;
     var s=D.slots[window.DUN.floor]||slot(window.DUN.floor);
-    var lim=HALF-3;
-    var cx=Math.max(s.x-lim,Math.min(s.x+lim,player.position.x));
+    var lim=HALF-3, limX=HALF+42;
+    var cx=Math.max(s.x-limX,Math.min(s.x+limX,player.position.x));
     var cz=Math.max(s.z-lim,Math.min(s.z+lim,player.position.z));
     if(cx!==player.position.x||cz!==player.position.z){
       player.position.x=cx;player.position.z=cz;
@@ -13546,6 +13546,724 @@ window.__skillField={
   state:function(){
     var m=mine(),out={mine:m,label:FARN[m]||m,limited:[],ok:[]};
     try{(P&&P.skills||[]).forEach(function(s){if(!s)return;(s.limited?out.limited:out.ok).push(s.n)})}catch(e){}
+    return out;
+  }
+};
+})();
+
+/* ===== v156: غابات كثيفة ===== */
+(function(){
+if(window.__v156)return;window.__v156=1;
+var F={patches:[],trees:0,under:0,built:false,calls:0};
+var SPOTS=[
+  {x:520,z:-620,r:95},{x:-620,z:700,r:100},{x:1050,z:820,r:90},{x:-1000,z:-380,r:95},
+  {x:300,z:1650,r:100},{x:-1500,z:900,r:95},{x:1450,z:-200,r:90},{x:-260,z:-1450,r:95},
+  {x:800,z:-1450,r:85},{x:-1250,z:1600,r:90},{x:1500,z:1200,r:85},{x:-1650,z:-900,r:90},
+  {x:2200,z:-400,r:85},{x:-2100,z:200,r:85},{x:400,z:2300,r:90}
+];
+function nearCity(x,z,pad){
+  for(var i=0;i<CITIES.length;i++){
+    if(Math.hypot(x-CITIES[i].x,z-CITIES[i].z)<(CITIES[i].r||90)+pad)return true;
+  }
+  return false;
+}
+function buildPatch(s){
+  var weak=window.__perf&&window.__perf.weak;
+  var trees=weak?110:170, under=weak?60:110;
+  var trunkG=new THREE.CylinderGeometry(.22,.34,3.2,6);
+  var canA=new THREE.ConeGeometry(1.9,4.2,7);
+  var canB=new THREE.ConeGeometry(1.4,3.0,7);
+  var bushG=new THREE.SphereGeometry(.75,6,5);
+  var trunkM=new THREE.MeshStandardMaterial({color:0x4a3520,roughness:.95,flatShading:true});
+  var leafM=new THREE.MeshStandardMaterial({color:0x2a6a30,roughness:.9,flatShading:true});
+  var leafM2=new THREE.MeshStandardMaterial({color:0x357a3a,roughness:.9,flatShading:true});
+  var bushM=new THREE.MeshStandardMaterial({color:0x24552a,roughness:.95,flatShading:true});
+  var im1=new THREE.InstancedMesh(trunkG,trunkM,trees);
+  var im2=new THREE.InstancedMesh(canA,leafM,trees);
+  var im3=new THREE.InstancedMesh(canB,leafM2,trees);
+  var im4=new THREE.InstancedMesh(bushG,bushM,under);
+  var d=new THREE.Object3D();
+  for(var i=0;i<trees;i++){
+    var a=Math.random()*Math.PI*2, r=Math.pow(Math.random(),.65)*s.r;
+    var x=s.x+Math.cos(a)*r, z=s.z+Math.sin(a)*r;
+    var sc=.8+Math.random()*.7;
+    d.position.set(x,1.6*sc,z);d.rotation.set(0,Math.random()*6.28,0);d.scale.setScalar(sc);d.updateMatrix();
+    im1.setMatrixAt(i,d.matrix);
+    d.position.y=3.4*sc;d.scale.setScalar(sc);d.updateMatrix();im2.setMatrixAt(i,d.matrix);
+    d.position.y=5.2*sc;d.scale.setScalar(sc*.9);d.updateMatrix();im3.setMatrixAt(i,d.matrix);
+  }
+  for(var j=0;j<under;j++){
+    var a2=Math.random()*Math.PI*2, r2=Math.pow(Math.random(),.6)*s.r;
+    d.position.set(s.x+Math.cos(a2)*r2,.35,s.z+Math.sin(a2)*r2);
+    d.rotation.set(0,Math.random()*6.28,0);
+    d.scale.set(.8+Math.random()*.9,.6+Math.random()*.7,.8+Math.random()*.9);
+    d.updateMatrix();im4.setMatrixAt(j,d.matrix);
+  }
+  [im1,im2,im3,im4].forEach(function(im){im.instanceMatrix.needsUpdate=true;im.castShadow=false;im.receiveShadow=false;
+    try{im.computeBoundingSphere()}catch(e){}
+    if(!im.boundingSphere)im.frustumCulled=false;});
+  var g=new THREE.Group();
+  g.add(im1);g.add(im2);g.add(im3);g.add(im4);
+  g.userData.noChunk=1;g.userData.forest=1;
+  scene.add(g);
+  F.patches.push({x:s.x,z:s.z,r:s.r,trees:trees,under:under,g:g});
+  F.trees+=trees;F.under+=under;F.calls+=4;
+}
+function build(){
+  if(F.built)return true;
+  if(typeof scene==='undefined'||!scene||!scene.add||typeof CITIES==='undefined')return false;
+  SPOTS.forEach(function(s){try{if(!nearCity(s.x,s.z,30))buildPatch(s)}catch(e){}});
+  F.built=true;window.__v156built=1;
+  try{if(typeof chunkInit==='function')chunkInit()}catch(e){}
+  try{log('🌲 الغابات اتكثفت: '+F.trees+' شجرة و'+F.under+' شجيرة في '+F.patches.length+' غابة')}catch(e){}
+  return true;
+}
+function tryBuild(){try{if(!F.built)build()}catch(e){}}
+try{var _sg6=startGame;startGame=function(){var r=_sg6.apply(this,arguments);setTimeout(tryBuild,500);setTimeout(tryBuild,3000);return r};window.startGame=startGame}catch(e){}
+setInterval(tryBuild,1500);
+window.__forests={
+  build:build,
+  state:function(){return {built:F.built,patches:F.patches.length,trees:F.trees,under:F.under,drawCalls:F.calls,
+    perPatch:F.patches.length?Math.round(F.trees/F.patches.length):0}},
+  list:function(){return F.patches.map(function(p){return {x:p.x,z:p.z,r:p.r}})},
+  probe:function(x,z,rad){
+    var m=new THREE.Matrix4(),v=new THREE.Vector3(),out={trees:0,under:0,groups:0};
+    F.patches.forEach(function(p){
+      if(!p.g)return;out.groups++;
+      p.g.children.forEach(function(im,idx){
+        var isUnder=(idx===3);
+        for(var i=0;i<im.count;i++){im.getMatrixAt(i,m);v.setFromMatrixPosition(m);
+          if(Math.hypot(v.x-x,v.z-z)<=rad){if(isUnder)out.under++;else out.trees++}}
+      });
+    });
+    return out;
+  }
+};
+})();
+
+/* ===== v157: ملتقى العوالم — منطقة واحدة موصّلة بكل المدن ===== */
+(function(){
+if(window.__v157)return;window.__v157=1;
+var HUB={x:0,z:-2750,r:100,built:false,portals:[],cityPortals:[],cd:0,uses:0};
+function mat(c,r,m,e){var o=new THREE.MeshStandardMaterial({color:c,roughness:(r==null?.9:r),metalness:m||0,flatShading:true});if(e){o.emissive=e;o.emissiveIntensity=.9}return o}
+function arch(x,z,ry,col,name){
+  var g=new THREE.Group();
+  [-1,1].forEach(function(s){
+    var p=new THREE.Mesh(new THREE.BoxGeometry(1.8,9,1.8),mat(0x5a5a6a,.9,0));
+    p.position.set(s*3.4,4.5,0);g.add(p);
+    var cap=new THREE.Mesh(new THREE.BoxGeometry(2.4,.8,2.4),mat(0x7a7a8a,.85,0));
+    cap.position.set(s*3.4,9.2,0);g.add(cap);
+  });
+  var l=new THREE.Mesh(new THREE.BoxGeometry(9,1.6,2),mat(0x7a7a8a,.85,0));
+  l.position.y=10;g.add(l);
+  var pl=new THREE.Mesh(new THREE.PlaneGeometry(6,8),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.42,side:THREE.DoubleSide}));
+  pl.position.set(0,4.6,.4);g.add(pl);
+  g.position.set(x,0,z);g.rotation.y=ry||0;g.userData.noChunk=1;
+  scene.add(g);
+  if(name){
+    try{var lb=labelSprite(name,'#cfe3ff');lb.position.set(x,12.6,z);lb.scale.set(9,1.7,1);scene.add(lb)}catch(e){}
+  }
+  return g;
+}
+function build(){
+  if(HUB.built)return true;
+  if(typeof scene==='undefined'||!scene||!scene.add||typeof CITIES==='undefined'||!CITIES.length)return false;
+  var g=new THREE.Group();
+  var plaza=new THREE.Mesh(new THREE.CylinderGeometry(HUB.r,HUB.r,.8,44),mat(0x8a8272,.95,0));
+  plaza.position.y=.4;plaza.receiveShadow=true;g.add(plaza);
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(HUB.r-6,.6,8,60),mat(0xd8c48a,.5,.5));
+  ring.rotation.x=Math.PI/2;ring.position.y=.9;g.add(ring);
+  /* أوبليسك في النص */
+  var ob=new THREE.Mesh(new THREE.CylinderGeometry(2.2,3.2,16,4),mat(0x4a4a58,.7,.2));
+  ob.position.y=8;g.add(ob);
+  var orb=new THREE.Mesh(new THREE.SphereGeometry(2.4,14,12),mat(0x9ad0ff,.2,0,0x2a6ad0));
+  orb.position.y=17.5;g.add(orb);
+  g.position.set(HUB.x,0,HUB.z);g.userData.noChunk=1;scene.add(g);
+  /* بوابة لكل مدينة حوالين الملتقى */
+  var n=CITIES.length;
+  CITIES.forEach(function(c,i){
+    var a=(i/n)*Math.PI*2;
+    var px=HUB.x+Math.cos(a)*(HUB.r-16), pz=HUB.z+Math.sin(a)*(HUB.r-16);
+    arch(px,pz,-a+Math.PI/2,0x74c0fc,c.n);
+    HUB.portals.push({x:px,z:pz,city:i,name:c.n});
+    /* بوابة في المدينة نفسها */
+    var cx=c.x+(c.gx||0)*(c.r+14), cz=c.z+(c.gz||0)*(c.r+14);
+    arch(cx,cz,Math.atan2(HUB.x-cx,HUB.z-cz),0xa78bfa,'ملتقى العوالم');
+    HUB.cityPortals.push({x:cx,z:cz,city:i});
+  });
+  /* طرق من الملتقى لأقرب 6 مدن */
+  var near=CITIES.map(function(c,i){return {i:i,d:Math.hypot(c.x-HUB.x,c.z-HUB.z)}}).sort(function(a,b){return a.d-b.d}).slice(0,6);
+  near.forEach(function(o){
+    var c=CITIES[o.i];
+    var dx=c.x-HUB.x,dz=c.z-HUB.z,len=Math.hypot(dx,dz);
+    var road=new THREE.Mesh(new THREE.BoxGeometry(8,.14,len),mat(0x8a7a5a,.95,0));
+    road.position.set(HUB.x+dx/2,.1,HUB.z+dz/2);
+    road.rotation.y=Math.atan2(dx,dz);road.userData.noChunk=1;scene.add(road);
+  });
+  /* الملتقى يتحسب جزيرة عند فيزياء البحر */
+  try{
+    window.ISLANDS=window.ISLANDS||[];
+    if(!window.ISLANDS.some(function(i){return Math.hypot(i.x-HUB.x,i.z-HUB.z)<1}))
+      window.ISLANDS.push({x:HUB.x,z:HUB.z,r:HUB.r+6});
+  }catch(e){}
+  HUB.built=true;window.__v157built=1;
+  try{log('🌀 ملتقى العوالم جاهز — بوابة لكل مدينة ('+n+' بوابة) على بعد '+Math.round(Math.hypot(HUB.x,HUB.z))+' متر')}catch(e){}
+  return true;
+}
+function tryBuild(){try{if(!HUB.built)build()}catch(e){}}
+try{var _sg7=startGame;startGame=function(){var r=_sg7.apply(this,arguments);setTimeout(tryBuild,600);setTimeout(tryBuild,3500);return r};window.startGame=startGame}catch(e){}
+setInterval(tryBuild,1600);
+function cityLanding(i){
+  var c=CITIES[i];if(!c)return null;
+  var cx=c.x+(c.gx||0)*(c.r+14), cz=c.z+(c.gz||0)*(c.r+14);
+  var dx=cx-c.x, dz=cz-c.z, L=Math.hypot(dx,dz);
+  if(L<0.001){dx=0;dz=1;L=1}
+  return {x:cx+dx/L*12, z:cz+dz/L*12};
+}
+function teleportTo(x,z,label){
+  try{
+    player.position.set(x,0,z);
+    HUB.cd=performance.now()+2000;
+    HUB.uses++;
+    try{shockRing(player.position,0x9ad0ff);log('🌀 '+label)}catch(e){}
+    try{save&&save()}catch(e){}
+  }catch(e){window.__v157err=String(e&&e.message||e)}
+}
+setInterval(function(){
+  try{
+    if(!HUB.built||!player)return;
+    /* الملتقى أرض جافة: من غير ده فيزياء البحر تسحب اللاعب */
+    var dHub=Math.hypot(player.position.x-HUB.x,player.position.z-HUB.z);
+    if(dHub<HUB.r+30){window.__dryZone=1;HUB.dry=1}
+    else if(HUB.dry&&dHub>HUB.r+45){HUB.dry=0;window.__dryZone=0}
+  }catch(e){}
+  try{
+    if(!HUB.built||!player||performance.now()<HUB.cd)return;
+    var i,p;
+    for(i=0;i<HUB.cityPortals.length;i++){
+      p=HUB.cityPortals[i];
+      if(Math.hypot(player.position.x-p.x,player.position.z-p.z)<5){
+        var c=CITIES[p.city];
+        teleportTo(HUB.x,HUB.z+34,'وصلت ملتقى العوالم');return;
+      }
+    }
+    for(i=0;i<HUB.portals.length;i++){
+      p=HUB.portals[i];
+      if(Math.hypot(player.position.x-p.x,player.position.z-p.z)<4.5){
+        var cc=CITIES[p.city];
+        var L2=cityLanding(p.city);teleportTo(L2.x,L2.z,'وصلت '+cc.n);return;
+      }
+    }
+  }catch(e){}
+},400);
+window.__hub={
+  build:build,
+  state:function(){return {built:HUB.built,x:HUB.x,z:HUB.z,r:HUB.r,portals:HUB.portals.length,cityPortals:HUB.cityPortals.length,uses:HUB.uses}},
+  goto:function(ci){var c=CITIES[ci];if(!c)return 'no-city';var L3=cityLanding(ci);teleportTo(L3.x,L3.z,'وصلت '+c.n);return 'ok'},
+  toHub:function(){teleportTo(HUB.x,HUB.z+34,'وصلت الملتقى');return 'ok'}
+};
+})();
+
+/* ===== v158: الديماس أعمق — قاعات جانبية وصناديق وتدرّج لكل دور ===== */
+(function(){
+if(window.__v158)return;window.__v158=1;
+var D=window.DUNX;
+var LOOT={};
+function mat(c,r,m,e){var o=new THREE.MeshStandardMaterial({color:c,roughness:(r==null?.92:r),metalness:(m==null?0:m),flatShading:true});if(e){o.emissive=e;o.emissiveIntensity=1.0}return o}
+function chest(x,y,z,col){
+  var g=new THREE.Group();
+  var b=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.4,1.6),mat(0x7a4a1a,.85,0));b.position.y=.7;g.add(b);
+  var l=new THREE.Mesh(new THREE.BoxGeometry(2.5,.5,1.7),mat(col||0xc9a227,.4,.7));l.position.set(0,1.5,-.1);l.rotation.x=-.4;g.add(l);
+  g.position.set(x,y,z);return g;
+}
+function decorate(){
+  try{
+    var room=D&&D.room, f=window.DUN&&window.DUN.floor;
+    if(!room||!f)return;
+    if(room.userData.decor===f)return;
+    room.userData.decor=f;
+    var HALF=(window.__DUN_HALF||55)+10;
+    var tier=Math.floor((f-1)/10);
+    var cols=[0x6a6a80,0x4a5a6a,0x7a6a4a,0x8a3a2a,0x4a6a8a,0x4a6a4a,0x4a2a6a,0x6a2a4a,0x3a2a5a,0x2a1a3a];
+    var col=cols[Math.min(cols.length-1,tier)];
+    [-1,1].forEach(function(sd){
+      var cx=sd*(HALF+20);
+      var fl=new THREE.Mesh(new THREE.BoxGeometry(40,.4,40),mat(0x2a2a32,.98,0));
+      fl.position.set(cx,0,0);fl.receiveShadow=true;room.add(fl);
+      var w1=new THREE.Mesh(new THREE.BoxGeometry(40,12,2),mat(col,.95,0));w1.position.set(cx,6,-20);room.add(w1);
+      var w2=new THREE.Mesh(new THREE.BoxGeometry(40,12,2),mat(col,.95,0));w2.position.set(cx,6,20);room.add(w2);
+      var w3=new THREE.Mesh(new THREE.BoxGeometry(2,12,40),mat(col,.95,0));w3.position.set(cx+sd*20,6,0);room.add(w3);
+      var roof=new THREE.Mesh(new THREE.BoxGeometry(42,1,42),mat(0x24242c,.98,0));roof.position.set(cx,12,0);room.add(roof);
+      var br=new THREE.Mesh(new THREE.SphereGeometry(.6,10,8),mat(0xffa040,.2,0,0xff7a20));
+      br.position.set(cx,3,0);room.add(br);
+      var li=new THREE.PointLight(0xffa050,35,70,1.5);li.position.set(cx,3.4,0);room.add(li);
+      var ch=chest(cx,0,sd*12,0xc9a227);room.add(ch);
+      window.__v158chests=window.__v158chests||[];
+      window.__v158chests.push({x:room.position.x+cx,z:room.position.z+sd*12,floor:f,taken:!!LOOT[f+':'+sd]});
+    });
+    /* جو الدور حسب الطبقة */
+    try{
+      var fogNear=30-tier*1.5, fogFar=Math.max(90,210-tier*12);
+      window.__dunFog={near:fogNear,far:fogFar};
+    }catch(e){}
+  }catch(e){window.__v158err=String(e&&e.message||e)}
+}
+try{
+  var _e=enterDungeon;
+  enterDungeon=function(){var r=_e.apply(this,arguments);setTimeout(decorate,250);return r};
+  window.enterDungeon=enterDungeon;
+  var _n=nextDungeonFloor;
+  nextDungeonFloor=function(){var r=_n.apply(this,arguments);setTimeout(decorate,250);return r};
+  window.nextDungeonFloor=nextDungeonFloor;
+}catch(e){window.__v158err2=String(e&&e.message||e)}
+/* فتح الصناديق */
+setInterval(function(){
+  try{
+    if(!window.DUN||!window.DUN.active||!player||!window.__v158chests)return;
+    var f=window.DUN.floor;
+    window.__v158chests.forEach(function(c){
+      if(c.floor!==f||c.taken)return;
+      if(Math.hypot(player.position.x-c.x,player.position.z-c.z)<3){
+        c.taken=true;LOOT[f+':'+c.x]=1;
+        var gold=60+f*12;
+        P.gold+=gold;
+        try{addInv({n:'شظية الديماس',type:'material',value:20+f*2,qty:1,uid:uid()})}catch(e){}
+        try{log('📦 صندوق الدور '+f+': +'+gold+' ذهب وشظية')}catch(e){}
+        try{shockRing(player.position,0xffd166)}catch(e){}
+      }
+    });
+  }catch(e){}
+},400);
+window.__dungeonDepth={
+  decorate:decorate,
+  state:function(){
+    var f=(window.DUN&&window.DUN.floor)||0;
+    return {floor:f,tier:Math.floor((f-1)/10)+1,chests:(window.__v158chests||[]).filter(function(c){return c.floor===f}).length,
+      roomsPerFloor:3,fog:window.__dunFog||null,decorated:!!(D&&D.room&&D.room.userData.decor===f)};
+  }
+};
+})();
+
+/* ===== v159: وحوش جديدة في الغابة والديماس والملتقى ===== */
+(function(){
+if(window.__v159)return;window.__v159=1;
+var MADE={};
+function mat(c,r,m,e){var o=new THREE.MeshStandardMaterial({color:c,roughness:(r==null?.85:r),metalness:(m==null?0:m),flatShading:true});if(e){o.emissive=e;o.emissiveIntensity=.9}return o}
+function pt(g,geo,c,x,y,z,r,m){var o=new THREE.Mesh(geo,mat(c,r,m));o.position.set(x,y,z);o.castShadow=true;g.add(o);return o}
+function limbs(g,S){
+  ['aL','aR','lL','lR'].forEach(function(k){
+    var o=new THREE.Object3D();
+    o.position.set(k.charAt(1)==='R'?S*.3:-S*.3,(k.charAt(0)==='a'?S*1.2:S*.7),0);
+    g.add(o);g.limbs[k]=o;
+  });
+  return g;
+}
+function boar(c,S){
+  var g=new THREE.Group();
+  pt(g,new THREE.CapsuleGeometry(S*.5,S*1.1,6,10),c,0,S*.75,0,.8).rotation.x=Math.PI/2;
+  pt(g,new THREE.SphereGeometry(S*.42,10,8),shade(c,.85),0,S*.8,S*.75,.8);
+  [-1,1].forEach(function(i){
+    pt(g,new THREE.ConeGeometry(S*.1,S*.36,5),0xffeecc,i*S*.2,S*.68,S*1.1,.5).rotation.x=.6;
+    pt(g,new THREE.CylinderGeometry(S*.07,S*.06,S*.5,6),shade(c,.7),i*S*.3,S*.25,S*.4,.9);
+    pt(g,new THREE.CylinderGeometry(S*.07,S*.06,S*.5,6),shade(c,.7),i*S*.3,S*.25,-S*.4,.9);
+    pt(g,new THREE.SphereGeometry(S*.07,6,6),0xff2200,i*S*.18,S*.92,S*.95,.4);
+  });
+  g.top=S*1.5;return limbs(g,S);
+}
+function bear(c,S){
+  var g=new THREE.Group();
+  pt(g,new THREE.CapsuleGeometry(S*.6,S*1.4,6,10),c,0,S*1.0,0,.85).rotation.x=Math.PI/2;
+  pt(g,new THREE.SphereGeometry(S*.5,12,10),shade(c,1.05),0,S*1.35,S*.85,.85);
+  [-1,1].forEach(function(i){
+    pt(g,new THREE.SphereGeometry(S*.16,8,8),shade(c,1.1),i*S*.32,S*1.75,S*.8,.85);
+    pt(g,new THREE.CylinderGeometry(S*.15,S*.13,S*.7,7),shade(c,.85),i*S*.36,S*.35,S*.45,.9);
+    pt(g,new THREE.CylinderGeometry(S*.15,S*.13,S*.7,7),shade(c,.85),i*S*.36,S*.35,-S*.45,.9);
+    pt(g,new THREE.SphereGeometry(S*.08,6,6),0xffcc00,i*S*.18,S*1.42,S*1.22,.4);
+  });
+  g.top=S*2.1;return limbs(g,S);
+}
+function treant(c,S){
+  var g=new THREE.Group();
+  pt(g,new THREE.CylinderGeometry(S*.5,S*.75,S*2.2,7),0x4a3520,0,S*1.1,0,.95);
+  pt(g,new THREE.SphereGeometry(S*.95,10,8),c,0,S*2.5,0,.95);
+  pt(g,new THREE.SphereGeometry(S*.65,10,8),shade(c,1.15),S*.5,S*2.9,S*.3,.95);
+  [-1,1].forEach(function(i){
+    pt(g,new THREE.CylinderGeometry(S*.16,S*.22,S*1.3,6),0x4a3520,i*S*.7,S*1.4,0,.95).rotation.z=i*.5;
+    pt(g,new THREE.SphereGeometry(S*.1,6,6),0x9bff6a,i*S*.3,S*2.5,S*.85,.4,0);
+  });
+  g.top=S*3.4;return limbs(g,S);
+}
+function wisp(c,S){
+  var g=new THREE.Group();
+  var core=pt(g,new THREE.SphereGeometry(S*.45,12,10),c,0,S*1.2,0,.2,0);
+  core.material.emissive=new THREE.Color(c);core.material.emissiveIntensity=1.4;
+  for(var i=0;i<4;i++){
+    var a=i/4*Math.PI*2;
+    var w=pt(g,new THREE.PlaneGeometry(S*.7,S*1.4),shade(c,1.1),Math.cos(a)*S*.5,S*1.2,Math.sin(a)*S*.5,.9);
+    w.material.side=THREE.DoubleSide;w.material.transparent=true;w.material.opacity=.45;
+  }
+  g.top=S*2;return limbs(g,S);
+}
+function gargoyle(c,S){
+  var g=new THREE.Group();
+  pt(g,new THREE.BoxGeometry(S*1.0,S*1.2,S*.8),c,0,S*1.1,0,.95);
+  pt(g,new THREE.BoxGeometry(S*.6,S*.6,S*.7),shade(c,.9),0,S*1.85,S*.15,.95);
+  [-1,1].forEach(function(i){
+    var w=pt(g,new THREE.PlaneGeometry(S*1.3,S*1.0),shade(c,.85),i*S*.9,S*1.5,-S*.2,.9);
+    w.rotation.set(0,i*.5,i*.3);w.material.side=THREE.DoubleSide;
+    pt(g,new THREE.ConeGeometry(S*.12,S*.4,5),shade(c,.8),i*S*.22,S*2.15,0,.9).rotation.z=-i*.3;
+    pt(g,new THREE.SphereGeometry(S*.09,6,6),0xff4400,i*S*.15,S*1.9,S*.45,.4,0);
+    pt(g,new THREE.CylinderGeometry(S*.16,S*.14,S*.8,6),shade(c,.9),i*S*.3,S*.4,0,.95);
+  });
+  g.top=S*2.3;return limbs(g,S);
+}
+function skeletonArcher(c,S){
+  var g;
+  try{g=buildHuman({h:1.2,w:.55,eye:0x66ffff,glow:1,wp:'bow',skull:1,fang:1,s:S,skin:0xe8e4d0,cloth:0x2a2a32})}catch(e){g=new THREE.Group()}
+  return limbs(g,S);
+}
+function acidSlime(c,S){
+  var g=new THREE.Group();
+  var b=pt(g,new THREE.SphereGeometry(S*.8,12,10),c,0,S*.62,0,.3);
+  b.scale.set(1,.75,1);b.material.emissive=new THREE.Color(c);b.material.emissiveIntensity=.5;
+  [-1,1].forEach(function(i){pt(g,new THREE.SphereGeometry(S*.14,8,8),0xdfffe0,i*S*.24,S*.8,S*.52,.3)});
+  for(var k=0;k<5;k++)pt(g,new THREE.SphereGeometry(S*.09,6,6),0x9aff8a,(Math.random()-.5)*S*1.4,.12,(Math.random()-.5)*S*1.4,.4,0);
+  g.top=S*1.5;return limbs(g,S);
+}
+function portalWraith(c,S){
+  var g=new THREE.Group();
+  var body=pt(g,new THREE.ConeGeometry(S*.7,S*2.2,12),c,0,S*1.2,0,.6);
+  body.material.transparent=true;body.material.opacity=.8;
+  pt(g,new THREE.TorusGeometry(S*.9,.08,8,24),0x9ad0ff,0,S*2.1,0,.3,.6,0x2a6ad0).rotation.x=Math.PI/2;
+  [-1,1].forEach(function(i){pt(g,new THREE.SphereGeometry(S*.1,8,8),0x9ad0ff,i*S*.16,S*2.2,S*.3,.2,0)});
+  g.top=S*2.6;return limbs(g,S);
+}
+function hubGuardian(c,S){
+  var g=new THREE.Group();
+  pt(g,new THREE.BoxGeometry(S*1.4,S*1.8,S*1.0),c,0,S*1.4,0,.6,.5);
+  pt(g,new THREE.BoxGeometry(S*.8,S*.7,S*.8),shade(c,1.1),0,S*2.6,0,.6,.5);
+  pt(g,new THREE.TorusGeometry(S*.55,.1,8,20),0x9ad0ff,0,S*2.9,0,.3,.7,0x2a6ad0).rotation.x=Math.PI/2;
+  [-1,1].forEach(function(i){
+    pt(g,new THREE.BoxGeometry(S*.3,S*1.4,S*.3),shade(c,.85),i*S*.95,S*1.4,0,.6,.5);
+    pt(g,new THREE.SphereGeometry(S*.12,8,8),0x9ad0ff,i*S*.25,S*2.65,S*.42,.2,0);
+    pt(g,new THREE.BoxGeometry(S*.4,S*1.1,S*.35),shade(c,.9),i*S*.42,S*.55,0,.7,.4);
+  });
+  g.top=S*3.2;return limbs(g,S);
+}
+var TABLE={
+  boar:{f:boar,beh:'charge'},bear:{f:bear,beh:'heavy'},treant:{f:treant,beh:'regen'},
+  wisp:{f:wisp,beh:'fast'},gargoyle:{f:gargoyle,beh:'tank'},skeleton_archer:{f:skeletonArcher,beh:'ranged'},
+  acid_slime:{f:acidSlime,beh:'acid'},portal_wraith:{f:portalWraith,beh:'tp'},hub_guardian:{f:hubGuardian,beh:'tank'}
+};
+try{
+  var _mk2=makeMonster;
+  makeMonster=function(kind,color,size,tier){
+    try{
+      var e=TABLE[kind];
+      if(e){
+        var g=e.f(color,size);
+        if(g){g.userData.beh=e.beh;MADE[kind]=(MADE[kind]||0)+1;return g}
+      }
+    }catch(err){window.__v159err=String(err&&err.message||err)}
+    return _mk2.apply(this,arguments);
+  };
+  window.makeMonster=makeMonster;
+}catch(e){}
+/* سلوك كل وحش */
+var acc=0;
+function frame(){
+  requestAnimationFrame(frame);
+  try{
+    if(typeof monsters==='undefined'||!monsters.length||!player)return;
+    var now=performance.now(),dt=Math.min(.05,(now-(frame.last||now))/1000);frame.last=now;
+    acc+=dt;if(acc<.2)return;acc=0;
+    for(var i=0;i<monsters.length;i++){
+      var m=monsters[i],u=m.userData;
+      if(!u||u.dying>0)continue;
+      var d=Math.hypot(m.position.x-player.position.x,m.position.z-player.position.z);
+      if(u.beh==='charge'&&d<26&&d>7){u.speed=(u.speed||3)+0.9}
+      else if(u.beh==='regen'){if(u.hp<u.maxhp)u.hp=Math.min(u.maxhp,u.hp+u.maxhp*0.01)}
+      else if(u.beh==='tp'&&d<20&&Math.random()<0.06){
+        var a=Math.random()*6.28,r=6+Math.random()*6;
+        m.position.set(player.position.x+Math.cos(a)*r,0,player.position.z+Math.sin(a)*r);
+      }
+      else if(u.beh==='acid'&&d<7){try{buff('def',-0.15,0.3)}catch(e){}}
+      else if(u.beh==='heavy'){u.speed=Math.min(u.speed||3,2.2)}
+    }
+  }catch(e){window.__v159err2=String(e&&e.message||e)}
+}
+requestAnimationFrame(frame);
+/* وحوش الغابة الجديدة تظهر في البرية */
+setInterval(function(){
+  try{
+    if(!player||(window.DUN&&window.DUN.active))return;
+    var inCity=CITIES.some(function(c){return Math.hypot(player.position.x-c.x,player.position.z-c.z)<c.r+8});
+    if(inCity)return;
+    var mine=monsters.filter(function(m){return m.userData&&m.userData.beh}).length;
+    if(mine>=6)return;
+    var kinds=['boar','bear','treant','wisp'];
+    var k=kinds[Math.floor(Math.random()*kinds.length)];
+    var cols={boar:0x6a4a2a,bear:0x4a3a2a,treant:0x2f6d34,wisp:0x9ad0ff};
+    var g=makeMonster(k,cols[k],1.1+Math.random()*.4,3);
+    if(!g)return;
+    addBar(g);
+    var a=Math.random()*6.28,r=22+Math.random()*18;
+    g.position.set(player.position.x+Math.cos(a)*r,0,player.position.z+Math.sin(a)*r);
+    var beh=g.userData&&g.userData.beh;
+    g.userData.hp=90+Math.random()*60;g.userData.maxhp=g.userData.hp;
+    g.userData.atk=8+Math.random()*6;g.userData.lv=2;g.userData.name=k;g.userData.dying=0;g.userData.atkCd=0;
+    g.userData.speed=2.6+Math.random();g.userData.kind=k;g.userData.beh=beh;
+    scene.add(g);monsters.push(g);
+  }catch(e){}
+},4000);
+window.__newMonsters={
+  kinds:function(){return Object.keys(TABLE)},
+  made:function(){return MADE},
+  table:function(){return TABLE},
+  spawn:function(k){try{var g=makeMonster(k,0x6a4a2a,1.2,3);if(!g)return null;addBar(g);g.position.set(player.position.x+4,0,player.position.z-4);g.userData={hp:120,maxhp:120,atk:9,lv:3,name:k,dying:0,atkCd:0,speed:2.8,kind:k,beh:(TABLE[k]&&TABLE[k].beh)};scene.add(g);monsters.push(g);return {kind:k,parts:g.children.length,beh:g.userData.beh}}catch(e){return {err:String(e&&e.message||e)}}}
+};
+})();
+
+/* ===== v160: المهارات بتتعلّم في النقابة الأساسية وبسعر أعلى ===== */
+(function(){
+if(window.__v160)return;window.__v160=1;
+var G={x:-74,z:62,built:false,npc:null,mult:3,opens:0,sold:0};
+var FARN={warrior:'المحارب',archer:'الرامي',mage:'الساحر',healer:'المعالج',rogue:'الظل',merchant:'التاجر'};
+function mat(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:(r==null?.88:r),metalness:m||0,flatShading:true})}
+function build(){
+  if(G.built)return true;
+  if(typeof scene==='undefined'||!scene||!scene.add||typeof CITIES==='undefined')return false;
+  var g=new THREE.Group();
+  var base=new THREE.Mesh(new THREE.BoxGeometry(26,3,22),mat(0x9a8f7a,.95,0));base.position.y=1.5;g.add(base);
+  var wall=new THREE.Mesh(new THREE.BoxGeometry(22,12,18),mat(0xd8cfc0,.9,0));wall.position.y=7;g.add(wall);
+  var roof=new THREE.Mesh(new THREE.ConeGeometry(18,6,4),mat(0xc9a227,.8,.2));roof.position.y=15;roof.rotation.y=Math.PI/4;g.add(roof);
+  var door=new THREE.Mesh(new THREE.BoxGeometry(5,7,.4),mat(0x4a3520,.9,0));door.position.set(0,4.5,9.1);g.add(door);
+  [-1,1].forEach(function(s){
+    var col=new THREE.Mesh(new THREE.CylinderGeometry(1,1,10,10),mat(0xe8e0cc,.85,0));
+    col.position.set(s*8,5,10);g.add(col);
+  });
+  var lintel=new THREE.Mesh(new THREE.BoxGeometry(18,2,3),mat(0xc9a227,.7,.3));lintel.position.set(0,11,10);g.add(lintel);
+  g.position.set(G.x,0,G.z);g.userData.noChunk=1;scene.add(g);
+  try{
+    var lb=labelSprite('🏛️ النقابة الأساسية','#ffd166');lb.position.set(G.x,20,G.z);lb.scale.set(16,2.8,1);scene.add(lb);
+    var n=makeNPC('human',0xffd166,'staff');n.position.set(G.x,0,G.z+14);scene.add(n);G.npc=n;
+    try{var l2=labelSprite('معلّم المهارات','#9be7ff');l2.scale.set(8,1.4,1);l2.position.y=3;n.add(l2)}catch(e){}
+  }catch(e){}
+  G.built=true;window.__v160built=1;
+  try{log('🏛️ النقابة الأساسية اتبنت — المهارات بتتعلّم منها بس')}catch(e){}
+  return true;
+}
+function priceOf(b){return Math.round((b[1]||100)*G.mult)}
+function fieldOf(n){try{return window.__skillField&&window.__skillField.fieldOf?window.__skillField.fieldOf(n):null}catch(e){return null}}
+function mine(){try{return window.__skillField&&window.__skillField.mine?window.__skillField.mine():'warrior'}catch(e){return 'warrior'}}
+function panel(){
+  try{
+    G.opens++;
+    var t=document.getElementById('shopTitle');if(t)t.textContent='🏛️ النقابة الأساسية — تعلّم المهارات';
+    var l=document.getElementById('shopList');if(!l)return;
+    l.innerHTML='';
+    var m=mine();
+    var head=document.createElement('div');head.className='row';
+    head.innerHTML='<b>ذهبك</b><span>'+P.gold+'</span>';
+    l.appendChild(head);
+    var note=document.createElement('div');note.className='row';
+    note.innerHTML='<span style="font-size:11px;color:#9be7ff">المهارات هنا بسعر ×'+G.mult+' — وبتتعلّم في النقابة الأساسية بس، مش من بعيد.</span>';
+    l.appendChild(note);
+    var owned=new Set([].concat(P.learned||[],P.skillBar||[],(P.skills||[]).map(function(s){return s&&s.n})));
+    var rows=0;
+    SB.forEach(function(b){
+      var nm=b[0];
+      if(owned.has(nm))return;
+      rows++;
+      var f=fieldOf(nm), off=(f&&f!==m);
+      var cost=priceOf(b);
+      var r=document.createElement('div');r.className='row';
+      r.innerHTML='<div><b>'+nm+'</b><br><span>'+b[3]+' مانا | تبريد '+b[4]+'ث | يلزم مستوى '+b[2]+
+        ' | السعر: <b style="color:#ffd166">'+cost+' ذهب</b>'+
+        (off?'<br><span style="color:#ffa94d">⚠️ من مجال '+(FARN[f]||f)+' — هتشتغل عندك بمانا +50%</span>':'')+
+        '</span></div>';
+      var btn=document.createElement('button');btn.className='buyBtn';btn.textContent='اتعلّم';btn.style.cssText='min-height:48px;min-width:132px;font-size:15px;padding:8px 16px;margin-top:6px';
+      btn.onclick=function(){
+        if(P.lv<b[2])return log('محتاج مستوى '+b[2]);
+        if(P.gold<cost)return log('محتاج '+cost+' ذهب — معك '+P.gold);
+        if(P.inventory.length>=storageCap())return log('المخزن ممتلئ');
+        P.gold-=cost;
+        if(!P.learned)P.learned=[];
+        if(P.learned.indexOf(nm)<0)P.learned.push(nm);
+        P.inventory.push({n:'لفافة: '+nm,type:'skill_scroll',skill:nm,cost:b[3],cd:b[4],desc:'من النقابة الأساسية',uid:uid(),qty:1});
+        G.sold++;
+        log('📜 اتعلمت «'+nm+'» من النقابة الأساسية بـ'+cost+' ذهب');
+        try{save&&save()}catch(e){}
+        panel();
+      };
+      r.appendChild(btn);l.appendChild(r);
+    });
+    if(!rows){var d=document.createElement('div');d.className='row';d.innerHTML='<span>اتعلمت كل المهارات المتاحة — مفيش جديد.</span>';l.appendChild(d)}
+    var c=document.createElement('button');c.className='actBtn';c.style.marginTop='6px';c.textContent='اقفل';
+    c.onclick=function(){togglePanel(null,true)};l.appendChild(c);
+    togglePanel('shop');
+    window.__v160opened=(window.__v160opened||0)+1;
+  }catch(e){window.__v160err=String(e&&e.message||e)}
+}
+function tryBuild(){try{if(!G.built)build()}catch(e){}}
+try{var _sg8=startGame;startGame=function(){var r=_sg8.apply(this,arguments);setTimeout(tryBuild,600);setTimeout(tryBuild,3000);return r};window.startGame=startGame}catch(e){}
+setInterval(tryBuild,1600);
+/* زر الدخول يظهر بس قريب من النقابة */
+var btn=null;
+setInterval(function(){
+  try{
+    if(!G.built||!player)return;
+    var d=Math.hypot(player.position.x-G.x,player.position.z-G.z);
+    if(d<20&&!btn){
+      btn=document.createElement('button');btn.id='mainGuildBtn';
+      btn.textContent='🏛️ النقابة الأساسية — تعلّم مهارة';
+      btn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:180px;z-index:14;width:auto;padding:9px 14px;border-radius:12px;border:2px solid #ffd166;background:rgba(40,32,14,.95);color:#ffd166;font:12px Tahoma';
+      btn.onclick=function(){panel()};
+      document.body.appendChild(btn);
+    }else if(d>=20&&btn){btn.remove();btn=null}
+  }catch(e){}
+},600);
+window.__mainGuild={
+  build:build,open:panel,
+  state:function(){return {built:G.built,x:G.x,z:G.z,mult:G.mult,opens:G.opens,sold:G.sold,btn:!!document.getElementById('mainGuildBtn'),
+    panelOpen:!!(document.getElementById('shop')&&document.getElementById('shop').style.display==='flex'),
+    samplePrice:(function(){try{return priceOf(SB[0])}catch(e){return null}})(),
+    basePrice:(function(){try{return SB[0][1]}catch(e){return null}})()}}
+};
+})();
+
+/* ===== v161: الوحوش الجديدة تدخل اللعب فعلاً — الديماس والملتقى ===== */
+(function(){
+if(window.__v161)return;window.__v161=1;
+var NEW={
+  acid_slime:{n:'سلايم حمضي',hp:30,c:0x6ac23a,minFloor:1},
+  gargoyle:{n:'غارغويل',hp:52,c:0x6a6a7a,minFloor:8},
+  skeleton_archer:{n:'قوس الهيكل',hp:46,c:0xd8d0b0,minFloor:8},
+  portal_wraith:{n:'شبح البوابة',hp:66,c:0x7a5aff,minFloor:16}
+};
+/* 1) الديماس: الوحوش الجديدة تدخل جدول الأدوار */
+try{
+  var _dmt=dunMonsterTable;
+  dunMonsterTable=function(floor){
+    var base=_dmt.apply(this,arguments).slice();
+    var add=[];
+    Object.keys(NEW).forEach(function(k){
+      var e=NEW[k];
+      if(floor>=e.minFloor)add.push([e.n,e.hp,e.c,k]);
+    });
+    if(add.length){
+      var pick=add[Math.floor(Math.random()*add.length)];
+      base.splice(Math.max(1,base.length-1),0,pick);
+      if(floor>=16&&add.length>1){
+        var pick2=add[(Math.floor(Math.random()*add.length)+1)%add.length];
+        if(pick2[3]!==pick[3])base.splice(Math.max(1,base.length-1),0,pick2);
+      }
+    }
+    return base;
+  };
+  window.dunMonsterTable=dunMonsterTable;
+}catch(e){window.__v161err=String(e&&e.message||e)}
+/* 1ب) ضمان إن النوع الجديد يظهر في كل دور */
+try{
+  var _sf=window.spawnFloorMonsters||spawnFloorMonsters;
+  var wrap=function(){
+    var made=_sf.apply(this,arguments);
+    try{
+      var f=(window.DUN&&window.DUN.floor)||1;
+      var allowed=Object.keys(NEW).filter(function(k){return f>=NEW[k].minFloor});
+      if(!allowed.length)return made;
+      var present={};monsters.forEach(function(m){var u=m.userData||{};if(u.dungeon&&u.kind)present[u.kind]=1});
+      var missing=allowed.filter(function(k){return !present[k]});
+      if(!missing.length)return made;
+      var k=missing[Math.floor(Math.random()*missing.length)], e=NEW[k];
+      var s2=window.DUNX.slots[f]||{x:0,z:0};
+      var g=makeMonster(k,e.c,1.15+Math.random()*.3,Math.min(10,1+Math.floor(f/10)));
+      if(!g)return made;
+      try{addBar(g)}catch(err){}
+      var a=Math.random()*6.28,rad=12+Math.random()*24;
+      g.position.set(s2.x+Math.cos(a)*rad,0,s2.z+Math.sin(a)*rad);
+      var hp0=e.hp*(1+f*0.3);
+      g.userData={hp:hp0,maxhp:hp0,atk:8+f*0.85,lv:Math.max(1,Math.floor(f*0.9+2)),name:e.n+' [د'+f+']',color:e.c,
+        dying:0,atkCd:0,slow:0,speed:3.2+f*0.02,kind:k,beh:g.userData&&g.userData.beh,dungeon:1,floor:f};
+      scene.add(g);monsters.push(g);made++;
+    }catch(e2){window.__v161err4=String(e2&&e2.message||e2)}
+    return made;
+  };
+  window.spawnFloorMonsters=spawnFloorMonsters=wrap;
+}catch(e){window.__v161err5=String(e&&e.message||e)}
+/* 2) الملتقى: حراس وأشباح بوابة في البرية حوالين الملتقى */
+var HUBKINDS=['hub_guardian','portal_wraith'];
+var COLS={hub_guardian:0x8a8a9a,portal_wraith:0x7a5aff};
+setInterval(function(){
+  try{
+    if(!window.__hub||!window.__hub.state||!player)return;
+    if(window.DUN&&window.DUN.active)return;
+    var st=window.__hub.state();
+    if(!st.built)return;
+    var d=Math.hypot(player.position.x-st.x,player.position.z-st.z);
+    if(d>520)return;
+    if(d<st.r+10)return; /* الساحة نفسها آمنة */
+    var mine=monsters.filter(function(m){return m.userData&&m.userData.hubWild}).length;
+    if(mine>=5)return;
+    var k=HUBKINDS[Math.floor(Math.random()*HUBKINDS.length)];
+    var g=makeMonster(k,COLS[k],1.15+Math.random()*.35,4);
+    if(!g)return;
+    try{addBar(g)}catch(e){}
+    var a=Math.random()*6.28,r=st.r+40+Math.random()*60;
+    g.position.set(st.x+Math.cos(a)*r,0,st.z+Math.sin(a)*r);
+    var beh=g.userData&&g.userData.beh;
+    g.userData={hp:150+Math.random()*80,maxhp:0,atk:14+Math.random()*6,lv:4,name:(k==='hub_guardian'?'حارس الملتقى':'شبح البوابة'),
+      color:COLS[k],dying:0,atkCd:0,slow:0,speed:2.4+Math.random()*.6,kind:k,beh:beh,hubWild:1};
+    g.userData.maxhp=g.userData.hp;
+    scene.add(g);monsters.push(g);
+  }catch(e){window.__v161err2=String(e&&e.message||e)}
+},5000);
+/* الساحة آمنة: مفيش وحوش برية تتولد واللاعب واقف في الملتقى */
+try{
+  var _sm=spawnMonster;
+  spawnMonster=function(){
+    try{
+      if(window.__hub&&window.__hub.state&&player){
+        var s0=window.__hub.state();
+        if(s0.built&&Math.hypot(player.position.x-s0.x,player.position.z-s0.z)<s0.r+10)return null;
+      }
+    }catch(e){}
+    return _sm.apply(this,arguments);
+  };
+  window.spawnMonster=spawnMonster;
+}catch(e){window.__v161err3=String(e&&e.message||e)}
+setInterval(function(){
+  try{
+    if(!window.__hub||!player)return;
+    var st=window.__hub.state();
+    if(!st.built)return;
+    var playerIn=Math.hypot(player.position.x-st.x,player.position.z-st.z)<st.r+10;
+    var inDun=!!(window.DUN&&window.DUN.active);
+    monsters.forEach(function(m){
+      var u=m.userData||{};
+      if(u.dying>0)return;
+      if(playerIn&&!inDun&&!u.hubWild&&Math.hypot(m.position.x-st.x,m.position.z-st.z)<st.r+6){
+        var a0=Math.random()*6.28,r0=st.r+70;
+        m.position.set(st.x+Math.cos(a0)*r0,0,st.z+Math.sin(a0)*r0);u.atkCd=2;
+      }
+      if(!u.hubWild)return;
+      var dd=Math.hypot(m.position.x-st.x,m.position.z-st.z);
+      if(dd<st.r+8){
+        var a=Math.random()*6.28,rr=st.r+45;
+        m.position.set(st.x+Math.cos(a)*rr,0,st.z+Math.sin(a)*rr);
+        u.atkCd=0;
+      }
+    });
+  }catch(e){}
+},700);
+window.__newMonstersLive={
+  state:function(){
+    var out={dungeonKinds:[],hubKinds:[],total:monsters.length};
+    monsters.forEach(function(m){
+      var u=m.userData||{};
+      if(u.dungeon&&u.kind)out.dungeonKinds.push(u.kind);
+      if(u.hubWild&&u.kind)out.hubKinds.push(u.kind);
+    });
     return out;
   }
 };
