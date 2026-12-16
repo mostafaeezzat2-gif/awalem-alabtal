@@ -19579,10 +19579,10 @@ addEventListener('orientationchange',function(){setTimeout(boot,260)});
 /* ===== p57: دخول حقيقي للنقابة والفندق — أنترفيس جوّه، أدوار النقابة، لوبي الفندق ===== */
 (function(){
 if(window.__v240)return;window.__v240=1;
-/* مقفول لحد ما النقابة تبقى جاهزة: مفيش برومبت ولا أنترفيس في البيلد المنشور */
-if(window.__v240enable!==true)return;
+/* النقابة مفتوحة: برومبت على الباب + أنترفيس جوّه + أدوار */
+window.__v240enable=true;
 var $=function(i){return document.getElementById(i)};
-var OPEN=false, saved=null, root=null, curFloor=0, kind=null, hallIdx=0;
+var OPEN=false, saved=null, root=null, curFloor=0, kind=null, hallIdx=0, upEl=null, outEl=null;
 
 function M(c,e,i){var m=new THREE.MeshStandardMaterial({color:c,roughness:.85,metalness:.05});if(e){m.emissive=new THREE.Color(e);m.emissiveIntensity=(i===undefined?0.45:i)}return m}
 
@@ -19598,7 +19598,7 @@ function buildRoom(opt){
   var seg=(W-4.4)/2;
   [-1,1].forEach(function(s){var m2=new THREE.Mesh(new THREE.BoxGeometry(seg,HH,.5),wm);m2.position.set(s*(2.2+seg/2),HH/2,D/2);g.add(m2)});
   var lin=new THREE.Mesh(new THREE.BoxGeometry(4.4,1.1,.5),wm);lin.position.set(0,HH-.55,D/2);g.add(lin);
-  var ce=new THREE.Mesh(new THREE.BoxGeometry(W,.4,D),M(opt.ceil||0x5f5546));ce.position.y=HH;g.add(ce);
+  var ce=new THREE.Mesh(new THREE.BoxGeometry(W,.4,D),M(opt.ceil||0x8a7f6c,0x3a3226,.5));ce.position.y=HH;g.add(ce);
   /* أعمدة + حوامل إضاءة */
   [-1,1].forEach(function(sx){[-1,1].forEach(function(sz){
     var col=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,HH,10),M(0xe6dcc6));
@@ -19606,8 +19606,10 @@ function buildRoom(opt){
     var lamp=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),M(0xffe3a3,0xffc861,1.5));
     lamp.position.set(sx*(W/2-2.2),HH-.8,sz*(D/2-2.2));g.add(lamp);
   })});
-  var l1=new THREE.PointLight(0xffd9a0,1.1,60,1.6);l1.position.set(0,HH-.7,0);g.add(l1);
-  var l2=new THREE.PointLight(0xffe9c0,.8,45,1.8);l2.position.set(0,HH-1.2,D/2-2);g.add(l2);
+  var l1=new THREE.PointLight(0xffd9a0,1.5,70,1.4);l1.position.set(0,HH-.7,0);g.add(l1);
+  var l2=new THREE.PointLight(0xffe9c0,1.1,55,1.6);l2.position.set(0,HH-1.2,D/2-2);g.add(l2);
+  var l3=new THREE.PointLight(0xfff2da,1.2,60,1.5);l3.position.set(0,HH-.5,-D/2+3);g.add(l3);
+  var l4=new THREE.HemisphereLight(0xfff3e0,0x4a4238,.85);l4.position.set(0,HH,0);g.add(l4);
   return g;
 }
 function wallBoard(g,txt,sub,x,y,z,col){
@@ -19616,10 +19618,15 @@ function wallBoard(g,txt,sub,x,y,z,col){
     x2.fillStyle='#2f2114';x2.fillRect(0,0,512,200);
     x2.strokeStyle='#d6ab4a';x2.lineWidth=10;x2.strokeRect(10,10,492,180);
     x2.fillStyle=col||'#ffd166';x2.font='bold 56px Tahoma,sans-serif';x2.textAlign='center';x2.textBaseline='middle';
+    var w1=x2.measureText(txt).width;
+    if(w1>470)x2.font='bold '+Math.max(24,Math.floor(56*470/w1))+'px Tahoma,sans-serif';
     x2.fillText(txt,256,80);
-    if(sub){x2.fillStyle='#efe6d0';x2.font='bold 30px Tahoma,sans-serif';x2.fillText(sub,256,146)}
+    if(sub){x2.fillStyle='#efe6d0';x2.font='bold 30px Tahoma,sans-serif';
+      var w2=x2.measureText(sub).width;
+      if(w2>470)x2.font='bold '+Math.max(16,Math.floor(30*470/w2))+'px Tahoma,sans-serif';
+      x2.fillText(sub,256,146)}
     var tx=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)tx.colorSpace=THREE.SRGBColorSpace;
-    var m=new THREE.Mesh(new THREE.PlaneGeometry(9,3.5),new THREE.MeshStandardMaterial({map:tx,roughness:.9,side:THREE.DoubleSide}));
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(7,2.7),new THREE.MeshStandardMaterial({map:tx,roughness:.9,side:THREE.DoubleSide}));
     m.position.set(x||0,y||2.4,z||-8.6);g.add(m);
   }catch(e){}
 }
@@ -19685,7 +19692,7 @@ function goFloor(n){
   return true;
 }
 function exitGuild(){
-  if(!OPEN)return;
+  if(!OPEN&&!window.__inBuilding)return;
   try{scene.remove(root)}catch(e){}
   root=null;OPEN=false;kind=null;
   if(saved){
@@ -19713,8 +19720,20 @@ function showHud(){
   var f=GFLOORS[curFloor-1]||GFLOORS[0];
   var top=topAllowed();
   h.innerHTML='🏛️ <b style="color:#ffd166">'+f.name+'</b><br><span style="font-size:10px;color:#cfe3ff">'+f.give+'</span>'+
-    '<br><span style="font-size:9.5px;color:#9fb0d8">مستواك '+lvNow()+' — تقدر توصل للدور '+top+' دلوقتي</span>';
+    '<br><span style="font-size:9.5px;color:#9fb0d8">مستواك '+lvNow()+' — تقدر توصل للدور '+top+' دلوقتي</span>'+
+    '<div style="margin-top:6px;display:flex;gap:6px;justify-content:center">'+
+    '<button id="v240upBtn" style="font:700 11px Tahoma,sans-serif;background:#d6ab4a;color:#1b1408;border:0;border-radius:8px;padding:6px 10px">⬆️ دور فوق</button>'+
+    '<button id="v240outBtn" style="font:700 11px Tahoma,sans-serif;background:#3a4457;color:#f4ead7;border:1px solid #d6ab4a;border-radius:8px;padding:6px 10px">🚪 اخرج للشارع</button>'+
+    '</div>';
   h.style.display='block';
+  var ub=$('v240upBtn');
+  if(ub)ub.onclick=function(ev){ev.preventDefault();ev.stopPropagation();
+    var nx=(curFloor||1)+1;
+    if(nx>GFLOORS.length){try{toast('ده أعلى دور في النقابة')}catch(_e){}return}
+    if(nx>topAllowed()){try{toast('الدور '+nx+' محتاج مستوى '+GFLOORS[nx-1].req+' — مستواك '+lvNow())}catch(_e){}return}
+    goFloor(nx);};
+  var ob=$('v240outBtn');
+  if(ob)ob.onclick=function(ev){ev.preventDefault();ev.stopPropagation();exitGuild()};
 }
 
 /* ---------- برومبتات الدخول والطلوع ---------- */
@@ -19725,30 +19744,36 @@ function promptEl(id,txt,fn){
     e.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:250px;z-index:27;background:rgba(15,19,27,.94);'+
       'border:2px solid #d6ab4a;border-radius:12px;color:#f4ead7;font:700 12px Tahoma,sans-serif;padding:8px 14px;'+
       'display:none;direction:rtl;cursor:pointer';
-    e.onclick=function(ev){ev.preventDefault();ev.stopPropagation();fn()};
     document.body.appendChild(e);
   }
+  /* لازم نحدّث الدالة كل مرة — الأول كان بيتثبت مرة واحدة فالباب ميفتحش */
+  e.onclick=function(ev){ev.preventDefault();ev.stopPropagation();try{fn()}catch(_e){}};
   e.textContent=txt;
   return e;
 }
 var tick=0;
 function loop(){
+  window.__v240hb=(window.__v240hb||0)+1;
   try{
     tick++;
-    if(OPEN){
-      /* برومبت الطلوع والخروج */
-      var ox=window.__inBuilding?window.__inBuilding.ox:0, oz=window.__inBuilding?window.__inBuilding.oz:0;
+    var IB=window.__inBuilding;
+    if(IB&&IB.kind==='guild'){
+      window.__v240t=(window.__v240t||0)+1;
+      /* برومبت الطلوع والخروج — بنقرا الحالة من العنصر العام مش من متغير محلي */
+      var ox=IB.ox, oz=IB.oz;
       var dxUp=Math.hypot(player.position.x-ox,player.position.z-(oz-5.6));
       var dxOut=Math.hypot(player.position.x-ox,player.position.z-(oz+8.2));
-      var up=promptEl('v240up','⬆️ اطلع دور فوق',function(){
-        var nx=curFloor+1;
+      upEl=promptEl('v240up','⬆️ اطلع دور فوق',function(){
+        var nx=(window.__inBuilding&&window.__inBuilding.floor||curFloor)+1;
         if(nx>GFLOORS.length){try{toast('ده أعلى دور في النقابة')}catch(e){}return}
         if(nx>topAllowed()){try{toast('الدور '+nx+' محتاج مستوى '+GFLOORS[nx-1].req+' — مستواك '+lvNow())}catch(e){}return}
         goFloor(nx);
       });
-      up.style.display=(dxUp<3.6)?'block':'none';
-      var out=promptEl('v240out','🚪 اخرج للشارع',exitGuild);
-      out.style.display=(dxOut<4.2)?'block':'none';
+      if(!document.body.contains(upEl))document.body.appendChild(upEl);
+      upEl.style.display=(dxUp<3.6)?'block':'none';
+      outEl=promptEl('v240out','🚪 اخرج للشارع',exitGuild);
+      if(!document.body.contains(outEl))document.body.appendChild(outEl);
+      outEl.style.display=(dxOut<4.2)?'block':'none';
       var hp=$('v240hud');if(hp)hp.style.display='block';
       if(typeof monsters!=='undefined'&&monsters.length){
         for(var mi=monsters.length-1;mi>=0;mi--){
