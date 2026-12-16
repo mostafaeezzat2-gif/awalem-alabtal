@@ -20212,7 +20212,11 @@ window.__heroOrder=ORDER;
 
 /* ---------- شاشة الاختيار ---------- */
 var PV={r:null,s:null,c:null,m:null,raf:0};
-var pick={gender:'b',id:'b1'};
+var pick={gender:'b',id:'b1',cls:'war'};
+var CLASS_OF={};
+(function(){for(var k in SPECS){if(!SPECS.hasOwnProperty(k))continue;var w=SPECS[k].wp;CLASS_OF[k]=(w==='staff'||w==='flame')?'mag':'war'}})();
+var CLS_LABEL={war:{t:'⚔️ محارب',d:'ضرب قريب بالسيف والدرع والرمح'},mag:{t:'🔮 ساحر',d:'ضرب من بعيد بالعصاية والسحر والنار'}};
+function clsList(g,c){var out=[],a=ORDER[g]||[];for(var i=0;i<a.length;i++){if(CLASS_OF[a[i]]===c)out.push(a[i])}return out}
 try{var sv=localStorage.getItem('aw3d_hero_look');if(sv&&SPECS[sv]){pick.id=sv;pick.gender=SPECS[sv].g}}catch(e){}
 
 function pvStart(cv){
@@ -20271,7 +20275,8 @@ function pvShow(id){
 
 function paintCards(){
   var grid=document.getElementById('csLooks');if(!grid)return;
-  var ids=ORDER[pick.gender]||[];
+  var ids=clsList(pick.gender,pick.cls);
+  if(!ids.length){ids=ORDER[pick.gender]||[]}
   grid.innerHTML='';
   ids.forEach(function(id){
     var sp=SPECS[id];if(!sp)return;
@@ -20285,6 +20290,24 @@ function paintCards(){
     grid.appendChild(b);
   });
 }
+function paintClass(){
+  ['war','mag'].forEach(function(c){
+    var b=document.getElementById('csC_'+c);if(!b)return;
+    var on=pick.cls===c;
+    b.style.border='2px solid '+(on?'#ffd166':'#3a4a7a');
+    b.style.background=on?'rgba(255,209,102,.20)':'rgba(20,28,51,.85)';
+    b.style.color=on?'#ffd166':'#f4ead7';
+  });
+  var d=document.getElementById('csClsDesc');
+  if(d){var L=CLS_LABEL[pick.cls]||CLS_LABEL.war;d.textContent=(pick.cls==='mag'?'ساحر':'محارب')+': '+L.d+' — '+clsList(pick.gender,pick.cls).length+' شخصية'}
+}
+function pickClass(c){
+  pick.cls=c;
+  var ids=clsList(pick.gender,c);
+  if(ids.length&&(CLASS_OF[pick.id]!==c||ids.indexOf(pick.id)<0))sel(ids[0]);
+  else{paintClass();paintCards()}
+  paintClass();
+}
 function paintGender(){
   ['b','g'].forEach(function(g2){
     var b=document.getElementById('csG_'+g2);if(!b)return;
@@ -20296,25 +20319,32 @@ function paintGender(){
 }
 function sel(id){
   if(!SPECS[id])return;
-  pick.id=id;pick.gender=SPECS[id].g;
+  pick.id=id;pick.gender=SPECS[id].g;if(CLASS_OF[id])pick.cls=CLASS_OF[id];
   window.__heroLookId=id;
   try{localStorage.setItem('aw3d_hero_look',id)}catch(e){}
   try{if(typeof P!=='undefined'&&P)P.heroLook=id}catch(e){}
   paintGender();paintCards();pvShow(id);
-  try{var nm=document.getElementById('csHeroName');if(nm)nm.textContent=SPECS[id].n}catch(e){}
+  try{var nm=document.getElementById('csHeroName');if(nm)nm.textContent=SPECS[id].n+' — '+(CLASS_OF[id]==='mag'?'ساحر':'محارب')}catch(e){}
+  paintClass();
 }
 window.__heroPick=sel;
 
 function ui(){
   var scroll=document.getElementById('csScroll');
   if(!scroll)return;
-  if(document.getElementById('csLook')){paintCards();paintGender();
+  if(document.getElementById('csLook')){paintCards();paintGender();paintClass();
     if(!PV.r){var cv0=document.getElementById('csPv');if(cv0){pvStart(cv0);if(PV.r)pvShow(pick.id)}}
     if(PV.r&&!THUMB_DONE){makeThumbs();if(THUMB_DONE){paintCards();pvShow(pick.id)}}
     return}
   var box=document.createElement('div');box.id='csLook';
   box.innerHTML=
-    '<div class="csStep">٤) شكل البطل — ولد ولا بنت؟</div>'+
+    '<div class="csStep">٤) شكل البطل — محارب ولا ساحر؟</div>'+
+    '<div style="display:flex;gap:8px;margin:4px 0 6px">'+
+      '<button type="button" id="csC_war" style="flex:1;padding:10px 0;border-radius:12px;font:800 13px Tahoma;cursor:pointer">⚔️ محارب</button>'+
+      '<button type="button" id="csC_mag" style="flex:1;padding:10px 0;border-radius:12px;font:800 13px Tahoma;cursor:pointer">🔮 ساحر</button>'+
+    '</div>'+
+    '<div id="csClsDesc" style="font:700 11px Tahoma;color:#b9c4dd;margin:0 0 6px"></div>'+
+    '<div class="csStep">ولد ولا بنت؟</div>'+
     '<div style="display:flex;gap:8px;margin:4px 0 8px">'+
       '<button type="button" id="csG_b" style="flex:1;padding:10px 0;border-radius:12px;font:800 13px Tahoma;cursor:pointer">👦 ولد</button>'+
       '<button type="button" id="csG_g" style="flex:1;padding:10px 0;border-radius:12px;font:800 13px Tahoma;cursor:pointer">👧 بنت</button>'+
@@ -20323,8 +20353,10 @@ function ui(){
     '<div id="csLooks" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px"></div>';
   scroll.insertBefore(box,scroll.firstChild);   /* شكل البطل أول حاجة */
   try{if(window.innerWidth<760){var art=document.getElementById('csArt');if(art)art.style.display='none'}}catch(e){}
-  document.getElementById('csG_b').onclick=function(){pick.gender='b';paintGender();paintCards();sel(ORDER.b[0])};
-  document.getElementById('csG_g').onclick=function(){pick.gender='g';paintGender();paintCards();sel(ORDER.g[0])};
+  document.getElementById('csG_b').onclick=function(){pick.gender='b';paintGender();paintCards();pickClass(pick.cls)};
+  document.getElementById('csG_g').onclick=function(){pick.gender='g';paintGender();paintCards();pickClass(pick.cls)};
+  document.getElementById('csC_war').onclick=function(){pickClass('war')};
+  document.getElementById('csC_mag').onclick=function(){pickClass('mag')};
   paintGender();paintCards();
   pvStart(document.getElementById('csPv'));
   pvShow(pick.id);
@@ -20646,7 +20678,7 @@ function bbStart(){
               setTimeout(function(){var ku=new KeyboardEvent('keyup',{key:'w',code:'KeyW',keyCode:87,which:87,bubbles:true});window.dispatchEvent(ku);document.dispatchEvent(ku)},150);
             }catch(e){}
             var pl=null;try{pl=(typeof player!=='undefined')?player:window.player}catch(e){}
-            if(pl&&typeof window.__cam==='function'){var q=pl.position;window.__cam(q.x,2.4,q.z+5.6,q.x,1.2,q.z)}
+            if(pl&&typeof window.__cam==='function'){var q=pl.position;window.__cam(q.x,2.4,q.z+5.6,q.x,1.2,q.z);try{window.__unfreeze&&window.__unfreeze()}catch(_uf){}}
           }catch(e){}},400);
         }
       }
@@ -20831,7 +20863,9 @@ function drawLobby(){
   /* \u0631\u0633\u0628\u0634\u0646 \u0639\u0644\u0649 \u0627\u0644\u064a\u0645\u064a\u0646 */
   var desk=new THREE.Mesh(new THREE.BoxGeometry(5.4,1.1,1.4),M(0x6b4526));desk.position.set(3.5,.55,-5.6);g.add(desk);
   var deskTop=new THREE.Mesh(new THREE.BoxGeometry(5.8,.16,1.7),M(0xd6ab4a,0xd6ab4a,.35));deskTop.position.set(3.5,1.15,-5.6);g.add(deskTop);
-  var bell=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),M(0xffd166,0xffb703,.6));bell.position.set(5.4,1.32,-5.6);g.add(bell);
+  var bellBase=new THREE.Mesh(new THREE.CylinderGeometry(.26,.30,.06,14),M(0x2b2b2b));bellBase.position.set(4.1,1.26,-5.55);g.add(bellBase);
+  var bell=new THREE.Mesh(new THREE.SphereGeometry(.30,16,12,0,Math.PI*2,0,Math.PI*.62),M(0xffd166,0xffb703,1.0));bell.position.set(4.1,1.27,-5.55);g.add(bell);
+  var bellKnob=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),M(0xffe9a8,0xffc44d,1.4));bellKnob.position.set(4.1,1.45,-5.55);g.add(bellKnob);
   /* موظف الاستقبال — مجسم بملامح زي باقي الشخصيات */
   try{
     var clerk=makeNPC('human',0x2f4a6b,null);
@@ -20850,14 +20884,35 @@ function drawLobby(){
   var mat=new THREE.Mesh(new THREE.BoxGeometry(3.3,.5,5.6),sheet);mat.position.set(-4.9,.95,-3.6);g.add(mat);
   var pil=new THREE.Mesh(new THREE.BoxGeometry(2.2,.45,1.2),sheet);pil.position.set(-4.9,1.2,-6.1);g.add(pil);
   var hb=new THREE.Mesh(new THREE.BoxGeometry(3.9,2.1,.35),M(0x5a3a24));hb.position.set(-4.9,1.05,-7.1);g.add(hb);
-  /* \u0643\u0648\u0645\u0648\u062f\u064a\u0646\u0648 \u062c\u0646\u0628 \u0627\u0644\u0633\u0631\u064a\u0631 */
-  var nd=new THREE.Mesh(new THREE.BoxGeometry(1.4,.9,1.4),M(0x6b4526));nd.position.set(-2.7,.45,-6.2);g.add(nd);
-  /* \u0644\u0645\u0636 \u062f\u0627\u0641\u064a\u0629 */
-  [[-7.9,2.1,-2.2],[7.6,2.1,-4.2]].forEach(function(l){
-    var st2=new THREE.Mesh(new THREE.CylinderGeometry(.1,.14,l[1],8),M(0x4a3a28));st2.position.set(l[0],l[1]/2,l[2]);g.add(st2);
-    var sh=new THREE.Mesh(new THREE.ConeGeometry(.5,.72,10),M(0xffe0a8,0xffc46b,1.5));sh.position.set(l[0],l[1]+.3,l[2]);g.add(sh);
-    var pl=new THREE.PointLight(0xffcf8a,1.9,20,1.5);pl.position.set(l[0],l[1]+.15,l[2]);g.add(pl);
+  /* \u0643\u0631\u0633\u064a\u064a\u0646 \u0644\u0644\u0627\u0646\u062a\u0638\u0627\u0631 \u062c\u0646\u0628 \u0627\u0644\u0631\u0633\u0628\u0634\u0646 */
+  [[1.6,0,-3.4],[2.6,0,-3.4]].forEach(function(c){
+    var se=new THREE.Mesh(new THREE.BoxGeometry(.8,.12,.8),M(0x6b4526));se.position.set(c[0],.55,c[2]);g.add(se);
+    var bk=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.12),M(0x6b4526));bk.position.set(c[0],.95,c[2]-.34);g.add(bk);
+    [[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]].forEach(function(lg){
+      var leg=new THREE.Mesh(new THREE.BoxGeometry(.08,.55,.08),M(0x4a2f1a));leg.position.set(c[0]+lg[0],.27,c[2]+lg[1]);g.add(leg);
+    });
   });
+  /* \u0646\u062c\u0641\u0629 \u0641\u064a \u0646\u0635 \u0627\u0644\u0633\u0642\u0641 */
+  (function(){
+    var cx=0.4,cy=4.15,cz=-3.4;
+    var rod=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.9,8),M(0x8a6a2a,0xd6ab4a,.5));rod.position.set(cx,cy+.55,cz);g.add(rod);
+    var hub=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),M(0xd6ab4a,0xffc44d,.7));hub.position.set(cx,cy,cz);g.add(hub);
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(.95,.06,8,20),M(0xd6ab4a,0xffc44d,.7));ring.rotation.x=Math.PI/2;ring.position.set(cx,cy-.05,cz);g.add(ring);
+    for(var i=0;i<6;i++){
+      var an=i/6*Math.PI*2,bx=cx+Math.cos(an)*.95,bz=cz+Math.sin(an)*.95;
+      var arm=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.5,6),M(0xd6ab4a,0xffc44d,.6));arm.position.set((cx+bx)/2,cy+.16,(cz+bz)/2);arm.rotation.z=Math.cos(an)*.5;arm.rotation.x=-Math.sin(an)*.5;g.add(arm);
+      var cup=new THREE.Mesh(new THREE.CylinderGeometry(.09,.05,.07,10),M(0xd6ab4a,0xffc44d,.7));cup.position.set(bx,cy+.28,bz);g.add(cup);
+      var candle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,.2,8),M(0xf6ecd8));candle.position.set(bx,cy+.41,bz);g.add(candle);
+      var flame=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),M(0xfff8e0,0xffd166,2.6));flame.position.set(bx,cy+.56,bz);g.add(flame);
+    }
+    var cl=new THREE.PointLight(0xffd9a0,2.6,26,1.4);cl.position.set(cx,cy+.2,cz);g.add(cl);
+  })();
+  /* \u0644\u0645\u0628\u0629 \u0635\u063a\u064a\u0631\u0629 \u062c\u0646\u0628 \u0627\u0644\u0633\u0631\u064a\u0631 */
+  (function(){
+    var st2=new THREE.Mesh(new THREE.CylinderGeometry(.1,.14,1.6,8),M(0x4a3a28));st2.position.set(-7.4,.8,-5.2);g.add(st2);
+    var sh=new THREE.Mesh(new THREE.ConeGeometry(.42,.6,10),M(0xffe0a8,0xffc46b,1.5));sh.position.set(-7.4,1.85,-5.2);g.add(sh);
+    var pl=new THREE.PointLight(0xffcf8a,1.4,16,1.5);pl.position.set(-7.4,1.7,-5.2);g.add(pl);
+  })();
   /* \u0633\u062c\u0627\u062f\u0629 \u0648\u0632\u0647\u0631\u064a\u0629 */
   var pot=new THREE.Mesh(new THREE.CylinderGeometry(.55,.42,.8,10),M(0x8a5a3a));pot.position.set(8.2,.4,-1.6);g.add(pot);
   var leaf=new THREE.Mesh(new THREE.ConeGeometry(.9,1.8,8),M(0x3f7a45));leaf.position.set(8.2,1.7,-1.6);g.add(leaf);
@@ -21063,6 +21118,7 @@ function exitHotel(){
     scene.fog.near=saved.fogN;scene.fog.far=saved.fogF;scene.fog.color.setHex(saved.fogC);
     renderer.setClearColor(saved.clear)}
   window.__inHotel=null;
+  try{if(window.__unfreeze)window.__unfreeze()}catch(_uf2){}   /* الكاميرا ترجع تتبع اللاعب بعد الخروج */
   var h=$('v270hud');if(h)h.style.display='none';
   var ob=$('v270open');if(ob&&ob.parentNode)ob.parentNode.removeChild(ob);
   try{for(var ni=0;ni<npcRefs.length;ni++){var ix=npcs.indexOf(npcRefs[ni]);if(ix>=0)npcs.splice(ix,1)}}catch(_ne2){}
