@@ -22109,10 +22109,118 @@ function mergeWorld(budget){
     return added;
   }catch(e){window.__mgErr=String(e&&e.message||e);return -1}
 }
-function runAll(){try{mergeNPCs(100000)}catch(e){}}   /* دمج المدينة موقوف: بيسقّط الصفحة */
-setTimeout(runAll,8500);
+function runAll(){try{mergeNPCs(100000)}catch(e){}}
+(function waitCity(){
+  var t=0,iv=setInterval(function(){
+    t++;
+    try{if(typeof npcs!=='undefined'&&npcs&&npcs.length>500){clearInterval(iv);runAll()}}catch(e){}
+    if(t>120)clearInterval(iv);
+  },500);
+})();
 /* مسح متكرر متوقف: بيضاعف الذاكرة */
 window.__mgTick=runAll;
+})();
+
+/* ===== p73: دمج هندسة المدينة أثناء البناء — خلية ٤٠ م لكل مادة + dispose للأصل ===== */
+(function(){
+if(window.__v225mb)return;window.__v225mb=1;
+window.__mb={cities:0,batches:0,parts:0,disposedG:0,disposedM:0,err:null};
+function sig(m){
+  try{
+    var c=m.color?m.color.getHex():-1;
+    if(c>=0){var r=(c>>16&255)>>4,g=(c>>8&255)>>4,b=(c&255)>>4;c=(r<<8)|(g<<4)|b}
+    return [m.type,c,m.map?(m.map.uuid||m.map.id):'-',m.side||0,
+      Math.round((m.opacity==null?1:m.opacity)*50),m.emissive?m.emissive.getHex():'-',
+      m.vertexColors?1:0,m.flatShading?1:0].join('|');
+  }catch(e){return null}
+}
+function bake(list){
+  var pos=[],nor=[],uv=[],idx=[],off=0,V=new THREE.Vector3(),N=new THREE.Vector3(),M=new THREE.Matrix4();
+  var hasUv=true,i,j;
+  for(i=0;i<list.length;i++){if(!list[i].g.attributes.uv)hasUv=false}
+  for(i=0;i<list.length;i++){
+    var it=list[i],g=it.g,p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;
+    M.copy(it.m);
+    for(j=0;j<p.count;j++){V.fromBufferAttribute(p,j).applyMatrix4(M);pos.push(V.x,V.y,V.z)}
+    if(n){for(j=0;j<n.count;j++){N.fromBufferAttribute(n,j).transformDirection(M);nor.push(N.x,N.y,N.z)}}
+    else{for(j=0;j<p.count;j++)nor.push(0,1,0)}
+    if(hasUv){if(u){for(j=0;j<u.count;j++)uv.push(u.getX(j),u.getY(j))}else{for(j=0;j<p.count;j++)uv.push(0,0)}}
+    if(g.index){for(j=0;j<g.index.count;j++)idx.push(g.index.getX(j)+off)}else{for(j=0;j<p.count;j++)idx.push(j+off)}
+    off+=p.count;
+  }
+  var out=new THREE.BufferGeometry();
+  out.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  out.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+  if(hasUv)out.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  out.setIndex(idx);out.computeBoundingSphere();
+  return out;
+}
+function dynSet(){
+  var s=new Set();
+  try{if(typeof player!=='undefined'&&player)s.add(player)}catch(e){}
+  try{if(typeof npcs!=='undefined'&&npcs)npcs.forEach(function(o){s.add(o)})}catch(e){}
+  try{if(typeof monsters!=='undefined'&&monsters)monsters.forEach(function(o){s.add(o)})}catch(e){}
+  return s;
+}
+function mergeNow(tag){
+  try{
+    if(typeof scene==='undefined'||!scene)return 0;
+    var dyn=dynSet(),buckets={},useG={},useM={},pick=[];
+    scene.updateMatrixWorld(true);
+    scene.traverse(function(o){
+      if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||o.isSprite||o.isPoints||o.isLine)return;
+      if(!o.visible||!o.geometry||!o.material||Array.isArray(o.material))return;
+      if(o.userData&&(o.userData.__mb||o.userData.__mgB||o.userData.__mgN||o.userData.__noMerge))return;
+      var q=o;while(q){if(dyn.has(q))return;q=q.parent}
+      if(!o.geometry.attributes||!o.geometry.attributes.position)return;
+      var m=o.material;
+      if(m.transparent)return;
+      if(m.map&&m.map.transparent)return;
+      if(o.geometry.type==='PlaneGeometry')return;
+      if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
+      var c=o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);
+      if(typeof player!=='undefined'&&player){if(Math.hypot(c.x-player.position.x,c.z-player.position.z)<6)return}
+      var k=sig(m);if(!k)return;
+      k=k+'@'+Math.floor(c.x/40)+'_'+Math.floor(c.z/40);
+      (buckets[k]=buckets[k]||{m:m,list:[]}).list.push({g:o.geometry,m:o.matrixWorld.clone()});
+      useG[o.geometry.uuid]=(useG[o.geometry.uuid]||0)+1;
+      useM[m.uuid]=(useM[m.uuid]||0)+1;
+      pick.push(o);
+    });
+    var made=0,parts=0;
+    for(var k2 in buckets){
+      var b=buckets[k2];
+      if(b.list.length<2)continue;
+      try{
+        var geo=bake(b.list);
+        var mesh=new THREE.Mesh(geo,b.m);
+        mesh.userData.__mb=1;mesh.castShadow=false;mesh.receiveShadow=false;mesh.name='mbBatch';
+        scene.add(mesh);made++;parts+=b.list.length;
+      }catch(e){window.__mb.err=String(e&&e.message||e)}
+    }
+    for(var i=0;i<pick.length;i++){if(pick[i].parent)pick[i].parent.remove(pick[i])}
+    for(var j=0;j<pick.length;j++){
+      var p=pick[j];
+      try{
+        if(p.geometry&&useG[p.geometry.uuid]===1){p.geometry.dispose();window.__mb.disposedG++}
+        if(p.material&&useM[p.material.uuid]===1){p.material.dispose();window.__mb.disposedM++}
+      }catch(e){}
+    }
+    window.__mb.batches+=made;window.__mb.parts+=parts;window.__mb.cities++;
+    return made;
+  }catch(e){window.__mb.err=String(e&&e.message||e);return -1}
+}
+/* اربطها ببناء المدينة: بعد كل بناء مدينة ندمج فورًا */
+try{
+  var _bc=(typeof buildCity==='function')?buildCity:null;
+  if(_bc&&!_bc.__mbWrapped){
+    buildCity=function(){var r=_bc.apply(this,arguments);try{mergeNow('city')}catch(e){}return r};
+    buildCity.__mbWrapped=1;
+  }
+}catch(e){window.__mb.err='hook:'+e}
+window.__mbNow=mergeNow;
+/* شبكة أمان: لو الهوك ما اشتغلش، ادمج بعد ١١ ثانية */
+setTimeout(function(){try{if(!window.__mb.cities)mergeNow('fallback')}catch(e){}},11000);
 })();
 
 </script>
