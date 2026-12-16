@@ -20568,8 +20568,10 @@ function frame(ts){
     var tilt= moving? Math.sin(walk)*0.055 : Math.sin(walk*0.6)*0.008;
     var sway= moving? Math.sin(walk*.5)*0.07 : 0;
     try{if(moving){var stp=Math.floor(walk/Math.PI);if(stp!==cur.stp){cur.stp=stp;dust(gx,gy,gz)}}}catch(e){}
-    var sx=1,sy=1,ox=0;
-    if(a>0){var k=Math.min(1,a/.5);sx=1+.10*k;sy=1-.04*k;tilt+=.10*k;ox=.10*k}
+    var sx=1,sy=1,ox=0,oz=0;
+    if(a>0){var k=Math.min(1,a/.5);sx=1+.10*k;sy=1-.04*k;tilt+=.10*k;
+      var fcx=-Math.sin((typeof camYaw==='number')?camYaw:0),fcz=-Math.cos((typeof camYaw==='number')?camYaw:0);
+      ox=fcx*.30*k;oz=fcz*.30*k}
     if(h>0){var q=Math.min(1,h/.4);sy=1-.10*q;sx=1+.08*q}
     if(moving)sy*=1-0.05*Math.abs(Math.cos(walk));
     var asp2=cur.sp.userData.asp;
@@ -20579,7 +20581,7 @@ function frame(ts){
     try{var cam=(typeof camera3!=='undefined'&&camera3)?camera3:null;
       if(cam&&cam.position){var ddx=cam.position.x-gx,ddz=cam.position.z-gz,dl=Math.sqrt(ddx*ddx+ddz*ddz)||1;
         cx=gx+ddx/dl*0.85;cz=gz+ddz/dl*0.85}}catch(e){}
-    cur.sp.position.set(cx+ox+sway,gy+0.02+bob,cz);
+    cur.sp.position.set(cx+ox+sway,gy+0.02+bob,cz+oz);
     cur.sp.material.rotation=tilt;
     cur.sp.material.opacity=1;
     var air=Math.max(0,Math.min(1,(gy-0.25)/1.5));
@@ -21539,6 +21541,251 @@ function sweep(){
 window.__v300={sweep:sweep,icons:P};
 setTimeout(sweep,1500);setTimeout(sweep,3500);setTimeout(sweep,7000);
 setInterval(sweep,1200);
+})();
+
+/* ===== إحساس الضربة: قوس سيف حقيقي + شرارات في اتجاه الضربة + حلقة أرض أصغر ===== */
+(function(){
+  if(window.__hitFeel)return; window.__hitFeel=1;
+  var SQ=[], last=0;
+  function crescent(col,scale,thick){
+    var g=new THREE.RingGeometry(.55,.55+thick,34,1,-.60,2.10);
+    var m=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+    var mesh=new THREE.Mesh(g,m);mesh.scale.setScalar(scale);return mesh;
+  }
+  /* قوس الضربة بدل الحلقة */
+  window.slashArc=function(color){
+    try{
+      if(typeof player==='undefined'||!player)return;
+      var cy=(typeof camYaw==='number')?camYaw:0;
+      var fwd=new THREE.Vector3(-Math.sin(cy),0,-Math.cos(cy));
+      var toCam=new THREE.Vector3(camera3.position.x-player.position.x,0,camera3.position.z-player.position.z);
+      if(toCam.lengthSq()<.001)toCam.set(0,0,1);toCam.normalize();
+      var base=player.position.clone().addScaledVector(fwd,.35).addScaledVector(toCam,.75);base.y+=1.66;
+      var grp=new THREE.Group();
+      var c1=crescent(color||0xffffff,1,.13);
+      var c2=crescent(0xffffff,.93,.04);
+      grp.add(c1);grp.add(c2);
+      grp.position.copy(base);grp.rotation.set(-.22,cy,-2.55);
+      scene.add(grp);
+      SQ.push({g:grp,c1:c1,c2:c2,t:0,dur:.26});
+      window.__slashN=(window.__slashN||0)+1;
+    }catch(e){window.__slashErr=String(e&&e.message||e)}
+  };
+  function kill(s){try{scene.remove(s.g);s.c1.geometry.dispose();s.c1.material.dispose();s.c2.geometry.dispose();s.c2.material.dispose()}catch(e){}}
+  function tick(ts){
+    var dt=last?Math.min(.05,(ts-last)/1000):.016;last=ts;
+    for(var i=SQ.length-1;i>=0;i--){
+      var s=SQ[i];if(typeof window.__sqHold==='number'){s.t=s.dur*Math.max(0,Math.min(.99,window.__sqHold))}else{s.t+=dt}var k=s.t/s.dur;
+      if(k>=1){kill(s);SQ.splice(i,1);continue}
+      var e=1-Math.pow(1-k,2.2);
+      s.g.rotation.z=-2.55+2.0*e;
+      s.g.scale.setScalar(.78+.28*e);
+      s.c1.material.opacity=.88*(1-k*k);
+      s.c2.material.opacity=.20*(1-k);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  window.__sqInfo=function(){
+    try{
+      if(!SQ.length)return JSON.stringify({n:0});
+      var s=SQ[SQ.length-1];
+      var v=s.g.position.clone().project(camera3);
+      var bi=window.__bbInfo?window.__bbInfo():null;
+      var hp=null;
+      if(bi&&bi.pos){var h=new THREE.Vector3(bi.pos.x,bi.pos.y+1.3,bi.pos.z).project(camera3);hp={x:Math.round((h.x*.5+.5)*innerWidth),y:Math.round((-h.y*.5+.5)*innerHeight)}}
+      return JSON.stringify({n:SQ.length,x:Math.round((v.x*.5+.5)*innerWidth),y:Math.round((-v.y*.5+.5)*innerHeight),op:+s.c1.material.opacity.toFixed(2),sc:+s.g.scale.x.toFixed(2),rz:+s.g.rotation.z.toFixed(2),hero:hp,cy:+(typeof camYaw==='number'?camYaw:0).toFixed(2)});
+    }catch(e){return JSON.stringify({err:String(e&&e.message||e)})}
+  };
+  /* حلقة أرض أصغر وقت الضربة */
+  var oRing=window.shockRing;
+  if(oRing)window.shockRing=function(pos,color){
+    try{
+      if(window.__inHit){
+        var r=new THREE.Mesh(new THREE.RingGeometry(.28,.8,26),new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+        r.rotation.x=-Math.PI/2;r.position.copy(pos).setY(.12);r.scale.setScalar(.8);
+        scene.add(r);rings.push({mesh:r,life:.22,fix:1});return;
+      }
+    }catch(e){}
+    return oRing.apply(null,arguments);
+  };
+  /* شرارات في اتجاه الضربة */
+  var oHit=window.hitFX;
+  if(oHit)window.hitFX=function(pos,amount,color,crit,light,fxType){
+    window.__inHit=1;try{oHit.apply(null,arguments)}catch(e){window.__hitErr=String(e&&e.message||e)}window.__inHit=0;
+    try{
+      if(light||typeof spawnP!=='function')return;
+      var dir=new THREE.Vector3(pos.x-player.position.x,0,pos.z-player.position.z);
+      if(dir.lengthSq()<.001)dir.set(0,0,-1);dir.normalize();
+      var lo=(window.__perf&&window.__perf.lowFx)?.5:1;
+      var n=Math.round((crit?15:8)*lo);
+      for(var i=0;i<n;i++){
+        var sp=6+Math.random()*9,vx=dir.x*sp, vz=dir.z*sp;
+        vx+=(Math.random()-.5)*4.5; vz+=(Math.random()-.5)*4.5;
+        spawnP(pos,vx,1.2+Math.random()*4.2,vz,.028+Math.random()*.03,crit?0xffe066:0xfff3c4,.26+Math.random()*.14,{grav:9,shrink:1});
+      }
+    }catch(e){}
+  };
+})();
+
+/* ===== خباز وجزار + دروع للمحاربين ===== */
+(function(){
+  if(window.__vendors)return; window.__vendors=1;
+  function M(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:r==null?.62:r,metalness:m||0})}
+  function put(g,geo,c,x,y,z,r,m,sc){
+    var o=new THREE.Mesh(geo,M(c,r,m));o.position.set(x,y,z);
+    if(sc)o.scale.set(sc[0],sc[1],sc[2]);
+    o.castShadow=true;g.add(o);return o;
+  }
+  /* درع: صدر + كتاف + حزام + رقبة */
+  function addArmor(g){
+    if(!g||g.__armor)return;g.__armor=1;
+    var hh=g.top/2.6, ww=hh*.46, STEEL=0xa9b2bd, DARK=0x6f7883;
+    put(g,new THREE.CylinderGeometry(ww*.56,ww*.50,hh*.40,14,1,true),STEEL,0,hh*1.34,0,.30,.65,[1,.98,.80]);
+    put(g,new THREE.BoxGeometry(ww*.34,hh*.16,.06),DARK,0,hh*1.30,ww*.46,.32,.6);
+    [-1,1].forEach(function(i){
+      put(g,new THREE.SphereGeometry(ww*.34,12,10),STEEL,i*ww*.60,hh*1.57,0,.30,.65,[1.15,.80,1.15]);
+      put(g,new THREE.SphereGeometry(ww*.20,10,8),DARK,i*ww*.72,hh*1.50,0,.34,.6,[1,.7,1]);
+    });
+    put(g,new THREE.CylinderGeometry(ww*.53,ww*.53,hh*.09,14),0x4a3a2a,0,hh*1.07,0,.75,0,[1,1,.84]);
+    put(g,new THREE.BoxGeometry(ww*.18,hh*.09,.06),0xc9a227,0,hh*1.07,ww*.45,.35,.7);
+    put(g,new THREE.CylinderGeometry(ww*.34,ww*.40,hh*.10,12),DARK,0,hh*1.62,0,.34,.6,[1,1,.9]);
+    return g;
+  }
+  /* مريلة + طاقية */
+  function addApron(g,opts){
+    if(!g||g.__apron)return;g.__apron=1;
+    var hh=g.top/2.6, ww=hh*.46, col=opts.col, cap=opts.cap;
+    put(g,new THREE.BoxGeometry(ww*.92,hh*.86,.05),col,0,hh*1.14,ww*.50,.85,0);
+    put(g,new THREE.BoxGeometry(ww*.10,hh*.30,.04),col,0,hh*1.50,ww*.50,.85,0);
+    if(opts.stains){for(var i=0;i<5;i++)put(g,new THREE.SphereGeometry(ww*(.05+Math.random()*.05),6,6),0x8a1a1a,(Math.random()-.5)*ww*.7,hh*(1.0+Math.random()*.5),ww*.53,.7,0,[1,.7,.4])}
+    if(cap){
+      put(g,new THREE.CylinderGeometry(ww*.46,ww*.44,hh*.20,14),0xf3efe6,0,hh*2.24,0,.9,0);
+      put(g,new THREE.CylinderGeometry(ww*.47,ww*.47,hh*.06,14),0xe6e0d4,0,hh*2.12,0,.9,0);
+    } else {
+      put(g,new THREE.CylinderGeometry(ww*.44,ww*.46,hh*.12,14),0x3a3a3a,0,hh*2.18,0,.9,0);
+    }
+    return g;
+  }
+  window.__addArmor=addArmor;window.__addApron=addApron;
+  /* كل محارب في المدينة عليه درع */
+  var oMake=window.makeNPC;
+  if(oMake)window.makeNPC=function(race,cloth,wp){
+    var g=oMake.apply(null,arguments);
+    try{ if(wp&&/greatsword|hammer|axe|spear|sword|katana|scythe|mace/.test(String(wp)))addArmor(g) }catch(e){window.__armorErr=String(e&&e.message||e)}
+    return g;
+  };
+  /* الخباز والجزار */
+  function vendor(kind){
+    var g=buildHuman({skin:kind=='baker'?0xe8c39e:0xd6a97f,cloth:kind=='baker'?0x9a7b4f:0x6b5a48,h:1,w:1,hair:kind=='baker'?0x3a2418:0x1d1410,lids:1,s:1});
+    if(kind=='baker'){addApron(g,{col:0xf5f0e4,cap:1});put(g,new THREE.BoxGeometry(.5,.16,.3),0xc98a3a,0,g.top/2.6*1.05,.34,.8,0)}
+    else{addApron(g,{col:0xded6c6,stains:1});put(g,new THREE.BoxGeometry(.08,.55,.22),0xb9c0c8,.42,g.top/2.6*1.12,.3,.35,.6)}
+    g.userData.name=kind=='baker'?'الخباز':'الجزار';
+    g.userData.idle=Math.random()*6;
+    return g;
+  }
+
+  function myLabel(txt,col){
+    var c=document.createElement('canvas');c.width=512;c.height=128;
+    var x=c.getContext('2d');
+    x.clearRect(0,0,512,128);
+    x.font='bold 68px Tahoma,Arial';x.textAlign='center';x.textBaseline='middle';
+    var w=Math.min(480,x.measureText(txt).width+64);
+    x.fillStyle='rgba(12,16,22,.72)';
+    if(x.roundRect){x.beginPath();x.roundRect(256-w/2,18,w,92,26);x.fill()}else{x.fillRect(256-w/2,18,w,92)}
+    x.lineWidth=8;x.strokeStyle='rgba(0,0,0,.9)';x.strokeText(txt,256,64);
+    x.fillStyle=col;x.fillText(txt,256,64);
+    var tx=new THREE.CanvasTexture(c);
+    var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true}));
+    sp.scale.set(2.4,0.6,1);sp.renderOrder=6;return sp;
+  }
+  function nearestCity(){
+    try{
+      var best=null,bd=1e9;
+      (window.CITIES||CITIES).forEach(function(c){var d=Math.hypot(c.x-player.position.x,c.z-player.position.z);if(d<bd){bd=d;best=c}});
+      return best;
+    }catch(e){return null}
+  }
+  var tries=0;
+  function boot(){
+    tries++;
+    if(typeof buildHuman!=='function'||typeof player==='undefined'||typeof scene==='undefined'||typeof npcs==='undefined'){if(tries<120)return setTimeout(boot,500);return}
+    if(!npcs||!npcs.length||typeof player==='undefined'){if(tries<120)return setTimeout(boot,500);return}
+    var c=nearestCity();if(!c){if(tries<120)return setTimeout(boot,500);return}
+    try{
+      var px=player.position.x,pz=player.position.z;
+      var fx=-Math.sin(typeof camYaw==='number'?camYaw:0),fz=-Math.cos(typeof camYaw==='number'?camYaw:0);
+      var rx=-fz,rz=fx;
+      var bx=px+fx*4.2+rx*1.9,bz=pz+fz*4.2+rz*1.9;
+      var kx=px+fx*4.2-rx*1.9,kz=pz+fz*4.2-rz*1.9;
+      c={x:(bx+kx)/2,z:(bz+kz)/2};
+      var b=vendor('baker');b.position.set(bx,0,bz);b.rotation.y=Math.atan2(px-bx,pz-bz);scene.add(b);npcs.push(b);
+      var k=vendor('butcher');k.position.set(kx,0,kz);k.rotation.y=Math.atan2(px-kx,pz-kz);scene.add(k);npcs.push(k);
+      /* طاولة بضاعة */
+      var tz=(bz+kz)/2-(fz>0?1.5:-1.5), tx=(bx+kx)/2;
+      var t=new THREE.Mesh(new THREE.BoxGeometry(2.6,.14,.9),M(0x7a5a34,.85));t.position.set(tx,.95,tz);t.castShadow=true;scene.add(t);
+      [-1,-.55,1,1.55].forEach(function(dx){var lg=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.95,6),M(0x6b4a28,.85));lg.position.set(tx+dx,.48,tz);scene.add(lg)});
+      for(var i=0;i<5;i++){var br=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),M(0xc99a52,.9));br.position.set(tx-1.0+i*.5,1.06,tz);br.scale.set(1.3,.8,.9);scene.add(br)}
+      for(var j=0;j<3;j++){var mt2=new THREE.Mesh(new THREE.BoxGeometry(.34,.16,.24),M(0xa8422f,.7));mt2.position.set(tx-1.4+j*.7,1.05,tz);scene.add(mt2)}
+      try{
+        var gd=makeNPC('human',0x3a4a7a,'greatsword');
+        if(gd){var gx=px+fx*5.4,gz=pz+fz*5.4;gd.position.set(gx,0,gz);gd.rotation.y=Math.atan2(px-gx,pz-gz);scene.add(gd);npcs.push(gd);window.__guardAt={x:gx,z:gz}}
+      }catch(e){window.__guardErr=String(e&&e.message||e)}
+      var lb=myLabel('الخباز','#ffd166');if(lb){lb.position.set(bx,3.35,bz);scene.add(lb)}
+      var lk=myLabel('الجزار','#ff9f6b');if(lk){lk.position.set(kx,3.35,kz);scene.add(lk)}
+      window.__vendorsAt={x:c.x,z:c.z,baker:{x:bx,z:bz},butcher:{x:kx,z:kz},player:{x:px,z:pz},n:npcs.length};
+    }catch(e){window.__vendorErr=String(e&&e.message||e)}
+  }
+  setTimeout(boot,1500);
+})();
+
+/* ===== البيع: اقف قدام الخباز أو الجزار واشتري ===== */
+(function(){
+  if(window.__vshop)return; window.__vshop=1;
+  var ITEMS={baker:{n:'خبز',cost:6,feed:35},butcher:{n:'لحمة',cost:9,feed:50}};
+  var btn=null,cur=null,toast=null,tt=0;
+  function el(id,css){var d=document.createElement('div');d.id=id;d.style.cssText=css;document.body.appendChild(d);return d}
+  function ui(){
+    if(btn)return;
+    btn=el('vshopBuy','position:fixed;left:50%;transform:translateX(-50%);bottom:120px;z-index:22;display:none;'+
+      'background:linear-gradient(180deg,#d6ab4a,#b8892f);color:#141a24;border:2px solid #ffe9b0;border-radius:14px;'+
+      'padding:10px 18px;font-family:inherit;font-size:15px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.45)');
+    btn.addEventListener('click',buy);
+    toast=el('vshopToast','position:fixed;left:50%;transform:translateX(-50%);bottom:180px;z-index:23;display:none;'+
+      'background:rgba(15,19,27,.92);color:#ffe9b0;border:1px solid #d6ab4a;border-radius:10px;padding:7px 14px;font-family:inherit;font-size:13px');
+  }
+  function show(t){if(!toast)return;toast.textContent=t;toast.style.display='block';tt=Date.now()}
+  function gold(){try{return P.gold|0}catch(e){return 0}}
+  function buy(){
+    if(!cur)return;
+    var it=ITEMS[cur.kind];
+    if(gold()<it.cost){show('ذهبك مش كفاية — محتاج '+it.cost+' وعندك '+gold());return}
+    try{
+      P.gold-=it.cost;
+      if(typeof addInv==='function')addInv({n:it.n,type:'material',value:Math.round(it.cost*.6),cost:it.cost,qty:1});
+      show('اشتريت '+it.n+' بـ '+it.cost+' ذهب — '+(gold())+' فاضل');
+      try{window.__v200hunger&&window.__v200hunger.eat&&window.__v200hunger.eat()}catch(e){}
+      window.__shopBuys=(window.__shopBuys||0)+1;
+      window.__shopLastBuy={item:it.n,cost:it.cost,gold:gold(),hunger:(window.__v200hunger?window.__v200hunger.get():null)};
+    }catch(e){window.__shopErr=String(e&&e.message||e)}
+  }
+  function tick(){
+    ui();
+    if(tt&&Date.now()-tt>2600){toast.style.display='none';tt=0}
+    var v=window.__vendorsAt;
+    if(!v||typeof player==='undefined'){btn.style.display='none';return}
+    var best=null,bd=1e9;
+    [['baker',v.baker],['butcher',v.butcher]].forEach(function(p){
+      var d=Math.hypot(player.position.x-p[1].x,player.position.z-p[1].z);
+      if(d<bd){bd=d;best={kind:p[0],d:d}}
+    });
+    if(best&&bd<6.0){
+      cur=best;var it=ITEMS[best.kind];
+      btn.textContent='اشتري '+it.n+' — '+it.cost+' ذهب';
+      btn.style.display='block';
+    } else {cur=null;btn.style.display='none'}
+  }
+  setTimeout(function(){ui();setInterval(tick,220)},2200);
 })();
 
 </script>
