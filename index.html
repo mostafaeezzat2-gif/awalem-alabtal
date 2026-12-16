@@ -20499,8 +20499,8 @@ function frame(ts){
       var cy=(typeof camYaw==='number')?camYaw:0;
       var fwd=mvx*Math.sin(cy)+mvz*Math.cos(cy);
       var rgt=mvx*Math.cos(cy)-mvz*Math.sin(cy);
-      if(Math.abs(fwd)>=Math.abs(rgt))face=(fwd>0)?1:0;
-      else face=(rgt>0)?3:2;
+      if(Math.abs(fwd)>=Math.abs(rgt))face=(fwd>0)?0:1;
+      else face=(rgt>0)?2:3;
     }
     if(face!==cur.face)setFace(cur,face);
     walk+= moving? .34 : .06;
@@ -20858,14 +20858,26 @@ function camHook(){
 var _hkT=setInterval(function(){camHook();if(_rrHook)clearInterval(_hkT)},400);
 setInterval(camFix,200);
 setInterval(function(){if(OPEN)hideWorld()},500);
+function openRooms(){
+  try{var st=$('v270st');if(st&&st.parentNode)st.parentNode.removeChild(st)}catch(e){}
+  try{showHud()}catch(e){window.__v270hudErr=String(e&&e.message||e)}
+  try{var h=$('v270hud');if(!h){showHud();h=$('v270hud')}if(h){h.style.display='block'}}catch(e){}
+  try{setPanel(true)}catch(e){}
+}
 function mkOpenBtn(){
   try{
-    if($('v270open'))return;
+    var ex=$('v270open');
+    if(ex){
+      ex.style.display='inline-block';
+      ex.style.pointerEvents='auto';
+      ex.onclick=function(ev){ev.preventDefault();ev.stopPropagation();openRooms()};
+      return;
+    }
     var b=document.createElement('button');b.id='v270open';
     b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1b1408" stroke-width="2" style="vertical-align:-3px;margin-left:4px"><path d="M2 17v-4h20v4M2 17v3M22 17v3M4 13V8h7v5M13 13V9h7v4"/></svg>الأوض والأسعار';
     b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:152px;z-index:27;background:#d6ab4a;color:#1b1408;'+
       'border:0;border-radius:22px;padding:9px 18px;font:700 12.5px Tahoma,sans-serif;direction:rtl;box-shadow:0 3px 10px rgba(0,0,0,.45);width:auto!important;min-width:0!important;max-width:64vw!important;display:inline-block!important;white-space:nowrap';
-    b.onclick=function(ev){ev.preventDefault();ev.stopPropagation();try{showHud();var hh=$('v270hud');if(hh)hh.style.display='block'}catch(e){window.__v270btn2=String(e&&e.message||e)}};
+    b.onclick=function(ev){ev.preventDefault();ev.stopPropagation();openRooms()};
     document.body.appendChild(b);
   }catch(e){window.__v270btn=String(e&&e.message||e)}
 }
@@ -20922,6 +20934,7 @@ function invList(){
   return out;
 }
 function toggleStore(){
+  try{
   var d=$('v270st');
   if(d){d.parentNode.removeChild(d);var h=$('v270hud');if(h)h.style.display='block';setPanel(true);return}
   var h0=$('v270hud');if(h0)h0.style.display='none';
@@ -20931,7 +20944,8 @@ function toggleStore(){
     'border:2px solid #d6ab4a;border-radius:12px;padding:8px 10px;color:#f4ead7;font:700 10.5px Tahoma,sans-serif;'+
     'direction:rtl;max-width:94vw;max-height:40vh;overflow:auto;text-align:right';
   document.body.appendChild(d);
-  renderStore();
+  try{renderStore()}catch(e){d.innerHTML='<div style="color:#ff8787;padding:6px">الخزنة مش فتحت — جرّب تاني</div>';window.__v270stErr=String(e&&e.message||e)}
+  }catch(e2){window.__v270stErr2=String(e2&&e2.message||e2)}
 }
 function renderStore(){
   var d=$('v270st');if(!d)return;
