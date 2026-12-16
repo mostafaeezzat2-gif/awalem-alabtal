@@ -17292,6 +17292,7 @@ function label(){return H>50?'شبعان':(H>20?'جعان':'جعان جدًا')}
 var last=Date.now();
 function tick(){
   var now=Date.now(),dt=Math.min(now-last,2000);last=now;
+  try{if(window.__v270&&window.__v270.isOpen&&window.__v270.isOpen())return}catch(e){}
   var s=st();if(!s){return}
   H-=dt/(10*60*1000)*100;clamp();
   window.__hungerMul=mul();
@@ -20744,7 +20745,7 @@ function enterHotel(hi){
   if(OPEN)return;
   curHall=hi||0;
   var px=player.position.x,pz=player.position.z;
-  saved={x:px,y:player.position.y,z:pz,fogN:scene.fog.near,fogF:scene.fog.far,fogC:scene.fog.color.getHex(),clear:renderer.getClearColor(new THREE.Color()).getHex()};
+  saved={x:px,y:player.position.y,z:pz,hp:(typeof P!=='undefined'&&P&&typeof P.hp==='number')?P.hp:null,fogN:scene.fog.near,fogF:scene.fog.far,fogC:scene.fog.color.getHex(),clear:renderer.getClearColor(new THREE.Color()).getHex()};
   /* الأوضة بتتبني بعيد خالص عن المدينة عشان مفيش أي حاجة من العالم تدخل الكادر */
   var RX=px,RZ=pz;
   root=new THREE.Group();root.position.set(RX,0,RZ);scene.add(root);
@@ -20831,7 +20832,14 @@ function setPanel(on){
   }catch(e){}
 }
 /* الكاميرا سايبينها لكاميرا اللعبة — تثبيتها كان بيسيبها في مكان قديم فتشوف المدينة */
-function camFix(){try{if(OPEN&&typeof camera3!=='undefined'&&camera3){var p=player.position;camera3.position.set(p.x+.4,2.9,p.z+8.6);camera3.lookAt(p.x-.8,2.1,p.z-7)}}catch(e){}}
+function camFix(){try{if(OPEN&&typeof camera3!=='undefined'&&camera3){
+    var p=player.position;
+    try{if(saved&&saved.hp!=null&&typeof P!=='undefined'&&P&&P.hp<saved.hp){exitHotel();return}}catch(_dh){}
+    try{if(saved){
+      var dx=p.x-saved.x,dz=p.z-saved.z;
+      if(dx*dx+dz*dz>9){exitHotel();try{window.resetPlayer&&window.resetPlayer()}catch(_de){};return}
+      player.position.x=saved.x;player.position.z=saved.z;
+    }}catch(_pe){}camera3.position.set(p.x+.4,2.9,p.z+8.6);camera3.lookAt(p.x-.8,2.1,p.z-7)}}catch(e){}}
 var _rrHook=null;
 function camHook(){
   try{
@@ -21005,7 +21013,20 @@ function loop(){
 }
 setInterval(loop,400);
 setTimeout(function(){try{buildHotels()}catch(e){window.__v270err=String(e&&e.message||e)}},3000);
-window.__v270={room:function(){try{return root?{kids:root.children.length,inScene:!!root.parent,pos:[+root.position.x.toFixed(1),+root.position.z.toFixed(1)],mesh:(function(){var n=0;root.traverse(function(o){if(o.isMesh)n++});return n})(),vis:root.visible,first:(function(){var r=null;root.traverse(function(o){if(!r&&o.isMesh){var w=new THREE.Vector3();o.getWorldPosition(w);r={v:o.visible,y:+w.y.toFixed(2),z:+w.z.toFixed(2),side:o.material&&o.material.side}}});return r})()}:null}catch(e){return String(e)}},enter:enterHotel,exit:exitHotel,rent:rent,put:put,take:take,state:function(){return {open:OPEN,room:S.room,until:S.until,store:S.store.length,cap:roomDef(S.room||1).cap,rented:rented(),halls:HOTELS.length}},hotels:function(){return HOTELS.length}};
+window.__v270={isOpen:function(){return !!OPEN},room:function(){try{return root?{kids:root.children.length,inScene:!!root.parent,pos:[+root.position.x.toFixed(1),+root.position.z.toFixed(1)],mesh:(function(){var n=0;root.traverse(function(o){if(o.isMesh)n++});return n})(),vis:root.visible,first:(function(){var r=null;root.traverse(function(o){if(!r&&o.isMesh){var w=new THREE.Vector3();o.getWorldPosition(w);r={v:o.visible,y:+w.y.toFixed(2),z:+w.z.toFixed(2),side:o.material&&o.material.side}}});return r})()}:null}catch(e){return String(e)}},enter:enterHotel,exit:exitHotel,rent:rent,put:put,take:take,state:function(){return {open:OPEN,room:S.room,until:S.until,store:S.store.length,cap:roomDef(S.room||1).cap,rented:rented(),halls:HOTELS.length}},hotels:function(){return HOTELS.length}};
+})();
+
+/* ===== الموت في أي مكان يقفل الفندق ويرجّع الشارع ===== */
+(function(){
+  function wrapDeath(){
+    try{
+      var r=window.resetPlayer;
+      if(typeof r!=='function'||r.__v270w)return false;
+      var w=function(){try{if(OPEN)exitHotel()}catch(e){};return r.apply(this,arguments)};
+      w.__v270w=1;window.resetPlayer=w;return true;
+    }catch(e){return false}
+  }
+  if(!wrapDeath()){var t=setInterval(function(){if(wrapDeath())clearInterval(t)},500)}
 })();
 
 /* ===== p61: خريطة مصغّرة ما تبقاش فاضية + أزرار خروج وإعدادات في وضع القتال + حارس للفيوبورت ===== */
