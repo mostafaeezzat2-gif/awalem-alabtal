@@ -20737,6 +20737,7 @@ function board(g,txt,sub,y,z){
 /* ---------- دخول وخروج ---------- */
 var hidWorld=[];
 var streetFog=null,fogGuard=0;
+var npcRefs=[];
 function hideWorld(){
   try{
     scene.children.forEach(function(o){
@@ -20773,6 +20774,8 @@ function enterHotel(hi){
 function drawLobby(){
   if(!root)return;
   for(var i=root.children.length-1;i>=0;i--)root.remove(root.children[i]);
+  try{for(var ni2=0;ni2<npcRefs.length;ni2++){var ix2=npcs.indexOf(npcRefs[ni2]);if(ix2>=0)npcs.splice(ix2,1)}}catch(_ne3){}
+  npcRefs=[];
   var g=buildRoom({rug:0x6b2b2b,w:20,d:18,h:5.2,wall:0xe6d6bb,floor:0x8a6a44,ceil:0xb9a181});
   g.__keep=1;root.__keep=1;window.__v270room=root;
   root.add(g);
@@ -20781,12 +20784,18 @@ function drawLobby(){
   var desk=new THREE.Mesh(new THREE.BoxGeometry(5.4,1.1,1.4),M(0x6b4526));desk.position.set(3.5,.55,-5.6);g.add(desk);
   var deskTop=new THREE.Mesh(new THREE.BoxGeometry(5.8,.16,1.7),M(0xd6ab4a,0xd6ab4a,.35));deskTop.position.set(3.5,1.15,-5.6);g.add(deskTop);
   var bell=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),M(0xffd166,0xffb703,.6));bell.position.set(5.4,1.32,-5.6);g.add(bell);
-  /* \u0645\u0648\u0638\u0641 \u0627\u0644\u0627\u0633\u062a\u0642\u0628\u0627\u0644 */
-  var sg=new THREE.Group();
-  var body=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.5,.6),M(0x2f4a6b));body.position.y=1.45;sg.add(body);
-  var head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),M(0xd9a97c));head.position.y=2.5;sg.add(head);
-  var cap=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.22,12),M(0x1b2a44));cap.position.y=2.78;sg.add(cap);
-  sg.position.set(3.5,0,-7.4);g.add(sg);
+  /* موظف الاستقبال — مجسم بملامح زي باقي الشخصيات */
+  try{
+    var clerk=makeNPC('human',0x2f4a6b,null);
+    clerk.position.set(3.5,0,-7.4);
+    g.add(clerk);npcRefs.push(clerk);
+    try{npcs.push(clerk)}catch(_ne){}
+    /* زبون واقف في اللوبي — شخصية تانية بلون تاني */
+    var guest=makeNPC('human',0x7a3a5c,null);
+    guest.position.set(-2.6,0,1.6);
+    g.add(guest);npcRefs.push(guest);
+    try{npcs.push(guest)}catch(_ne2){}
+  }catch(e){window.__v270npcErr=String(e&&e.message||e)}
   /* \u0633\u0631\u064a\u0631 \u0639\u0644\u0649 \u0627\u0644\u0634\u0645\u0627\u0644 */
   var bedM=M(0x8d5a3b),sheet=M(0xf2e6d2);
   var bed=new THREE.Mesh(new THREE.BoxGeometry(3.6,.7,6),bedM);bed.position.set(-4.9,.45,-3.6);g.add(bed);
@@ -21008,6 +21017,8 @@ function exitHotel(){
   window.__inHotel=null;
   var h=$('v270hud');if(h)h.style.display='none';
   var ob=$('v270open');if(ob&&ob.parentNode)ob.parentNode.removeChild(ob);
+  try{for(var ni=0;ni<npcRefs.length;ni++){var ix=npcs.indexOf(npcRefs[ni]);if(ix>=0)npcs.splice(ix,1)}}catch(_ne2){}
+  npcRefs=[];
   try{if(streetFog){scene.fog.near=streetFog.n;scene.fog.far=streetFog.f;scene.fog.color.setHex(streetFog.c);fogGuard=Date.now()+4000}}catch(_fg){}
   var s=$('v270st');if(s)s.parentNode.removeChild(s);
   var p=$('v270prompt');if(p)p.style.display='none';
