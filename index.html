@@ -20728,6 +20728,7 @@ function board(g,txt,sub,y,z){
 
 /* ---------- دخول وخروج ---------- */
 var hidWorld=[];
+var streetFog=null,fogGuard=0;
 function hideWorld(){
   try{
     scene.children.forEach(function(o){
@@ -20758,6 +20759,7 @@ function enterHotel(hi){
   renderer.setClearColor(0x120f18);
   drawLobby();
   showHud();
+  mkOpenBtn();
   try{log('🏨 دخلت الفندق')}catch(e){}
 }
 function drawLobby(){
@@ -20833,6 +20835,7 @@ function setPanel(on){
 }
 /* الكاميرا سايبينها لكاميرا اللعبة — تثبيتها كان بيسيبها في مكان قديم فتشوف المدينة */
 function camFix(){try{if(OPEN&&typeof camera3!=='undefined'&&camera3){
+    try{scene.fog.near=26;scene.fog.far=140;scene.fog.color.setHex(0x1a1622)}catch(_hf){}
     var p=player.position;
     try{if(saved&&saved.hp!=null&&typeof P!=='undefined'&&P&&P.hp<saved.hp){exitHotel();return}}catch(_dh){}
     try{if(saved){
@@ -20855,6 +20858,17 @@ function camHook(){
 var _hkT=setInterval(function(){camHook();if(_rrHook)clearInterval(_hkT)},400);
 setInterval(camFix,200);
 setInterval(function(){if(OPEN)hideWorld()},500);
+function mkOpenBtn(){
+  try{
+    if($('v270open'))return;
+    var b=document.createElement('button');b.id='v270open';
+    b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1b1408" stroke-width="2" style="vertical-align:-3px;margin-left:4px"><path d="M2 17v-4h20v4M2 17v3M22 17v3M4 13V8h7v5M13 13V9h7v4"/></svg>الأوض والأسعار';
+    b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:152px;z-index:27;background:#d6ab4a;color:#1b1408;'+
+      'border:0;border-radius:22px;padding:9px 18px;font:700 12.5px Tahoma,sans-serif;direction:rtl;box-shadow:0 3px 10px rgba(0,0,0,.45);width:auto!important;min-width:0!important;max-width:64vw!important;display:inline-block!important;white-space:nowrap';
+    b.onclick=function(ev){ev.preventDefault();ev.stopPropagation();try{showHud();var hh=$('v270hud');if(hh)hh.style.display='block'}catch(e){window.__v270btn2=String(e&&e.message||e)}};
+    document.body.appendChild(b);
+  }catch(e){window.__v270btn=String(e&&e.message||e)}
+}
 function showHud(keep){
   if(!keep)closeStore();
   setPanel(true);
@@ -20971,6 +20985,8 @@ function exitHotel(){
     renderer.setClearColor(saved.clear)}
   window.__inHotel=null;
   var h=$('v270hud');if(h)h.style.display='none';
+  var ob=$('v270open');if(ob&&ob.parentNode)ob.parentNode.removeChild(ob);
+  try{if(streetFog){scene.fog.near=streetFog.n;scene.fog.far=streetFog.f;scene.fog.color.setHex(streetFog.c);fogGuard=Date.now()+4000}}catch(_fg){}
   var s=$('v270st');if(s)s.parentNode.removeChild(s);
   var p=$('v270prompt');if(p)p.style.display='none';
   setPanel(false);
@@ -20997,10 +21013,16 @@ function loop(){
     if(!window.__v270built&&window.GHALLS&&window.GHALLS.length)buildHotels();
     var IB=window.__inHotel;
     if(IB){
-      if($('v270hud')&&!$('v270st'))$('v270hud').style.display='block';
+      if(!$('v270hud')){try{showHud()}catch(_h){}}
+      else if(!$('v270st'))$('v270hud').style.display='block';
+      if(!$('v270open'))mkOpenBtn();
       ['v230hide','topLeftBtn','v280mm','uiBtns'].forEach(function(id){var e=document.getElementById(id);if(e&&e.style.display!=='none')e.style.display='none'});
       var pr=$('v270prompt');if(pr)pr.style.display='none';
     }else{
+      try{
+        if(fogGuard&&Date.now()<fogGuard&&streetFog){scene.fog.near=streetFog.n;scene.fog.far=streetFog.f;scene.fog.color.setHex(streetFog.c)}
+        else streetFog={n:scene.fog.near,f:scene.fog.far,c:scene.fog.color.getHex()};
+      }catch(_sf){}
       var best=-1,bd=1e9;
       for(var i=0;i<HOTELS.length;i++){
         var d=Math.hypot(player.position.x-HOTELS[i].x,player.position.z-(HOTELS[i].z+12));
@@ -21028,6 +21050,17 @@ window.__v270={isOpen:function(){return !!OPEN},room:function(){try{return root?
   }
   if(!wrapDeath()){var t=setInterval(function(){if(wrapDeath())clearInterval(t)},500)}
 })();
+
+/* ===== مراقب البانل: يضمن وجود زرار الأوض والبانل طول ما احنا جوه الفندق ===== */
+setInterval(function(){
+  try{
+    if(!window.__inHotel)return;
+    if(!document.getElementById('v270open'))mkOpenBtn();
+    var h=document.getElementById('v270hud');
+    if(!h){showHud();h=document.getElementById('v270hud')}
+    if(h&&!document.getElementById('v270st'))h.style.display='block';
+  }catch(e){window.__v270huderr=String(e&&e.message||e)}
+},400);
 
 /* ===== p61: خريطة مصغّرة ما تبقاش فاضية + أزرار خروج وإعدادات في وضع القتال + حارس للفيوبورت ===== */
 (function(){
