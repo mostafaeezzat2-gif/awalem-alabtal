@@ -20358,7 +20358,7 @@ function drop(){
 }
 window.__bbSet=function(v){
   ON=!!v;window.__bbMode=ON;
-  if(!ON){showHidden();drop();var p=window.player;if(p)p.visible=true}
+  if(!ON){showHidden();drop();unlockRig()}
   return ON;
 };
 function shadowTex(){
@@ -20371,19 +20371,33 @@ function shadowTex(){
 }
 var SHADOW=null;
 /* الإخفاء بيتعمل مرة واحدة عند ظهور البطل، مش كل فريم */
+function lockRig(p){
+  try{
+    if(!p||p.__bbLock)return;
+    Object.defineProperty(p,'visible',{configurable:true,enumerable:true,get:function(){return false},set:function(){}});
+    p.__bbLock=1;window.__bbRigLock=(window.__bbRigLock||0)+1;
+  }catch(e){window.__bbErr=String(e&&e.message||e)}
+}
+function unlockRig(){
+  try{var p=window.player;if(p&&p.__bbLock){delete p.visible;p.__bbLock=0;p.visible=true;window.__bbRigUnlock=(window.__bbRigUnlock||0)+1}}catch(e){}
+}
 function hideDoubles(){
   try{
     var p=window.player;if(!p||!p.position)return;
-    var box=new THREE.Box3(),pp=p.position;
-    for(var i=0;i<scene.children.length;i++){
-      var o=scene.children[i];
+    if(!cur){showHidden();return}   /* مفيش سبريت → سيب الأفاتار الحقيقي ظاهر */
+    var pp=new THREE.Vector3();p.getWorldPosition(pp);
+    var list=[];scene.traverse(function(o){list.push(o)});
+    for(var i=0;i<list.length;i++){
+      var o=list[i];
       if(!o||o===p||(cur&&(o===cur.sp||o===cur.sh)))continue;
       if(!o.isGroup||!o.children||o.children.length<20)continue;
-      if(Math.abs(o.position.x-pp.x)>0.3||Math.abs(o.position.z-pp.z)>0.3)continue;
-      box.setFromObject(o);
-      var sx=box.max.x-box.min.x,sy=box.max.y-box.min.y,sz=box.max.z-box.min.z;
-      if(!(sx<3.5&&sy<3.5&&sz<3.5))continue;
-      if(o.visible){o.visible=false;hidden.push(o)}
+      var w=new THREE.Vector3();o.getWorldPosition(w);
+      if(Math.abs(w.x-pp.x)>1.5||Math.abs(w.z-pp.z)>1.5)continue;
+      var anc=false,q=o;while(q&&q.parent){q=q.parent;if(q===p){anc=true;break}}
+      if(anc)continue;
+      /* أي جروب أفاتار واقف على اللاعب نفسه — بيتشال، مهما كان مقاسه */
+
+      if(o.visible){o.visible=false;hidden.push(o);window.__bbHid=(window.__bbHid||0)+1}
     }
   }catch(e){window.__bbErr=String(e&&e.message||e)}
 }
@@ -20434,19 +20448,20 @@ function build(id){
   scene.add(SHADOW);
   cur={id:id,sp:sp,sh:SHADOW,face:0,mats:{f:t0}};
   cur.n=scene.children.length;
-  setTimeout(hideDoubles,250);
+  setTimeout(hideDoubles,250);setInterval(hideDoubles,600);
   return cur;
 }
 function frame(ts){
   requestAnimationFrame(frame);
+  window.__bbFrames=(window.__bbFrames||0)+1;
   try{
     if(!ON)return;
     var p=window.player;if(!p||!p.position)return;
     var id=window.__heroApplied||window.__heroLookId||null;
-    if(!id||!SPR[id]){drop();if(p.visible===false)p.visible=true;return}
+    if(!id||!SPR[id]){drop();unlockRig();return}
     if(!cur||cur.id!==id)build(id);
     if(!cur.sp.visible)cur.sp.visible=true;
-    if(p.visible)p.visible=false;
+    lockRig(p);
     if(cur.n!==scene.children.length){cur.n=scene.children.length;hideDoubles()}   /* فحص خفيف: مرة كل ما المشهد يتغير */
     if(!t0)t0=ts;
     var gx=p.position.x,gz=p.position.z,gy=(typeof p.position.y==='number'?p.position.y:0);
@@ -20535,6 +20550,10 @@ function artPaint(){
 }
 setInterval(artPaint,400);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',artPaint);else artPaint();
+/* تشغيل حلقة السبريت — كانت معرّفة ومش متشغّلة، فمكانش بيخفي اللاعب ولا المكرر */
+function bbStart(){try{window.__bbStarted=(window.__bbStarted||0)+1;frame(performance.now())}catch(e){window.__bbStartErr=String(e&&e.message||e)}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bbStart);else bbStart();
+setTimeout(bbStart,1500);
 })();
 
 /* ===== p60: الفندق — مبنى أضخم، لوبي، أوض بأسعار، إيجار باليوم، تخزين ===== */
