@@ -1420,8 +1420,8 @@ function addBar(g){const mk=(c,o)=>{const s=new THREE.Sprite(new THREE.SpriteMat
 g.barW=Math.max(1.6,g.top*.6);g.barB=mk(0x111111,10);g.barF=mk(0xe03131,11);g.barB.scale.set(g.barW,.22,1);g.barF.scale.set(g.barW,.15,1)}
 function swing(m,dt,spd){m.walk=(m.walk||0)+dt*spd*2.4;const s=Math.sin(m.walk)*.85,L=m.limbs;if(!L)return;if(L.aL){L.aL.rotation.x=s;L.aL.rotation.z=.06}if(L.aR){L.aR.rotation.x=-s*.7;L.aR.rotation.z=-.06}if(L.lL)L.lL.rotation.x=-s;if(L.lR)L.lR.rotation.x=s;m.position.y=(m.userData&&m.userData.baseY)||0;m.position.y+=Math.abs(Math.sin(m.walk*2))*0.05}
 function npcTick(){const t=performance.now()*.002;npcs.forEach(n=>{if(n.position.distanceTo(player.position)<14)n.rotation.y=Math.atan2(player.position.x-n.position.x,player.position.z-n.position.z);n.limbs.aR.rotation.x=Math.sin(t+(n.userData.idle||0))*.12})}
-function labelSprite(t,col){const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,512,96);x.fillStyle=col;x.font='bold 46px Tahoma';x.textAlign='center';x.fillText(t,256,64);
-const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(10,1.9,1);s.renderOrder=5;return s}
+function labelSprite(t,col){const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');x.font='bold 46px Tahoma';x.textAlign='center';x.textBaseline='middle';const _m=Math.ceil(x.measureText(t).width),_pw=Math.min(512,_m+56),_bx=256-_pw/2;x.fillStyle='rgba(0,0,0,.42)';if(x.roundRect){x.beginPath();x.roundRect(_bx,9,_pw,78,24);x.fill()}else{x.fillRect(_bx,9,_pw,78)}x.lineJoin='round';x.lineWidth=10;x.strokeStyle='rgba(0,0,0,.88)';x.strokeText(t,256,49);x.fillStyle=col;x.fillText(t,256,49);
+const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(Math.max(1.9,(_pw/512)*10),1.9,1);s.renderOrder=5;return s}
 function buildDistricts(){const put=(o,x,y,z)=>{o.position.set(x,y,z);scene.add(o);return o};
 const M=(geo,c,x,y,z,e)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:.8,emissive:e||0,emissiveIntensity:e?.6:0}));m.castShadow=true;return put(m,x,y,z)};
 const npc=(r,c,w,x,z,ry)=>{const n=makeNPC(r,c,w);n.rotation.y=ry||0;npcs.push(put(n,x,0,z))};
@@ -8529,8 +8529,9 @@ function startEscort(){
   E.active=true;
   try{E.mesh.userData.lbl.material.map=new THREE.CanvasTexture((function(){
     var cv=document.createElement('canvas');cv.width=512;cv.height=96;var x=cv.getContext('2d');
-    x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,512,96);x.fillStyle='#9be7ff';x.font='bold 40px Tahoma';x.textAlign='center';
-    x.fillText('معاك — يتبعك',256,62);return cv})())}catch(e){}
+    x.font='bold 40px Tahoma';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=12;x.strokeStyle='rgba(0,0,0,.86)';
+    x.strokeText('معاك — يتبعك',256,49);
+    x.fillStyle='#9be7ff';x.fillText('معاك — يتبعك',256,49);return cv})())}catch(e){}
   try{log('بدأت الحراسة — وصّل المسافر لـ '+CITIES[E.to].n+' واستلم '+E.pay+' ذهب')}catch(e){}
 }
 function finish(){
