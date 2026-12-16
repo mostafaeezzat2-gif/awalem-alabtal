@@ -20651,6 +20651,8 @@ function buildRoom(o){
   var l2=new THREE.PointLight(0xffe9c0,1.1,55,1.6);l2.position.set(0,HH-1.2,D/2-3);g.add(l2);
   var l3=new THREE.PointLight(0xfff2da,1.2,60,1.5);l3.position.set(0,HH-.5,-D/2+3);g.add(l3);
   var hl=new THREE.HemisphereLight(0xfff3e0,0x4a4238,.85);hl.position.set(0,HH,0);g.add(hl);
+  /* الحوائط من جوّه: من غير DoubleSide الكاميرا جوه الأوضة بتشوف من خلالها المدينة */
+  g.traverse(function(o){if(o.isMesh&&o.material){o.material.side=THREE.DoubleSide;o.material.needsUpdate=true}});
   return g;
 }
 function board(g,txt,sub,y,z){
@@ -20679,7 +20681,7 @@ function enterHotel(hi){
   root=new THREE.Group();root.position.set(px,0,pz);scene.add(root);
   window.__inHotel={ox:px,oz:pz};
   OPEN=true;
-  scene.fog.near=28;scene.fog.far=130;scene.fog.color.set(0x1a1622);
+  scene.fog.near=26;scene.fog.far=95;scene.fog.color.set(0x1a1622);
   renderer.setClearColor(0x120f18);
   drawLobby();
   showHud();
@@ -20688,7 +20690,7 @@ function enterHotel(hi){
 function drawLobby(){
   if(!root)return;
   for(var i=root.children.length-1;i>=0;i--)root.remove(root.children[i]);
-  var g=buildRoom({rug:0x3f3a2a});
+  var g=buildRoom({rug:0x3f3a2a,w:40,d:46,h:7});
   root.add(g);
   board(g,'🏨 فندق المدينة','إيجار باليوم — كل أوضة بسعرها');
   /* رسبشن */
@@ -20705,7 +20707,20 @@ function drawLobby(){
 
 /* ---------- شريط الفندق ---------- */
 function pill(txt){return '<div style="font-size:10px;color:#cfe3ff">'+txt+'</div>'}
-function showHud(){
+function closeStore(){var d=$('v270st');if(d&&d.parentNode)d.parentNode.removeChild(d)}
+function setPanel(on){
+  try{
+    document.body.classList.toggle('v270panel',!!on);
+    var c=$('controls');if(c)c.style.display=on?'none':'';
+    var mm=$('v280mm');if(mm)mm.style.display=on?'none':'block';
+  }catch(e){}
+}
+/* الكاميرا سايبينها لكاميرا اللعبة — تثبيتها كان بيسيبها في مكان قديم فتشوف المدينة */
+function camFix(){try{if(OPEN&&typeof camera3!=='undefined'&&camera3){var p=player.position;camera3.position.set(p.x+0.5,3.1,p.z+5.2);camera3.lookAt(p.x,1.2,p.z)}}catch(e){}}
+setInterval(camFix,200);
+function showHud(keep){
+  if(!keep)closeStore();
+  setPanel(true);
   var h=$('v270hud');
   if(!h){
     h=document.createElement('div');h.id='v270hud';
@@ -20757,7 +20772,9 @@ function invList(){
 }
 function toggleStore(){
   var d=$('v270st');
-  if(d){d.parentNode.removeChild(d);return}
+  if(d){d.parentNode.removeChild(d);var h=$('v270hud');if(h)h.style.display='block';setPanel(true);return}
+  var h0=$('v270hud');if(h0)h0.style.display='none';
+  setPanel(true);
   d=document.createElement('div');d.id='v270st';
   d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:380px;z-index:27;background:rgba(15,19,27,.97);'+
     'border:2px solid #d6ab4a;border-radius:12px;padding:8px 10px;color:#f4ead7;font:700 10.5px Tahoma,sans-serif;'+
@@ -20796,7 +20813,7 @@ function put(i){
   var q=(x.qty||1);
   if(q>1){x.qty=q-1}else{var idx=P.inventory.indexOf(x);if(idx>=0)P.inventory.splice(idx,1)}
   S.store.push({n:x.n,type:x.type||'material',value:x.value||0,cost:x.cost||0});
-  saveH();renderStore();showHud();
+  saveH();renderStore();showHud(1);
   try{toast('خزنت '+x.n)}catch(e){}
 }
 function take(i){
@@ -20804,7 +20821,7 @@ function take(i){
   S.store.splice(i,1);saveH();
   try{if(typeof addInv==='function')addInv({n:it.n,type:it.type||'material',value:it.value||0,cost:it.cost||0,qty:1});
       else{P.inventory.push({n:it.n,type:it.type||'material',value:it.value||0,cost:it.cost||0,qty:1})}}catch(e){}
-  renderStore();showHud();
+  renderStore();showHud(1);
   try{toast('استلمت '+it.n)}catch(e){}
 }
 function exitHotel(){
@@ -20818,6 +20835,7 @@ function exitHotel(){
   var h=$('v270hud');if(h)h.style.display='none';
   var s=$('v270st');if(s)s.parentNode.removeChild(s);
   var p=$('v270prompt');if(p)p.style.display='none';
+  setPanel(false);
   try{log('🚪 خرجت من الفندق')}catch(e){}
 }
 /* ---------- برومبت الباب ---------- */
@@ -20841,7 +20859,7 @@ function loop(){
     if(!window.__v270built&&window.GHALLS&&window.GHALLS.length)buildHotels();
     var IB=window.__inHotel;
     if(IB){
-      if($('v270hud'))$('v270hud').style.display='block';
+      if($('v270hud')&&!$('v270st'))$('v270hud').style.display='block';
       var pr=$('v270prompt');if(pr)pr.style.display='none';
     }else{
       var best=-1,bd=1e9;
@@ -20856,7 +20874,7 @@ function loop(){
 }
 setInterval(loop,400);
 setTimeout(function(){try{buildHotels()}catch(e){window.__v270err=String(e&&e.message||e)}},3000);
-window.__v270={enter:enterHotel,exit:exitHotel,rent:rent,put:put,take:take,state:function(){return {open:OPEN,room:S.room,until:S.until,store:S.store.length,cap:roomDef(S.room||1).cap,rented:rented(),halls:HOTELS.length}},hotels:function(){return HOTELS.length}};
+window.__v270={room:function(){try{return root?{kids:root.children.length,inScene:!!root.parent,pos:[+root.position.x.toFixed(1),+root.position.z.toFixed(1)],mesh:(function(){var n=0;root.traverse(function(o){if(o.isMesh)n++});return n})(),vis:root.visible,first:(function(){var r=null;root.traverse(function(o){if(!r&&o.isMesh){var w=new THREE.Vector3();o.getWorldPosition(w);r={v:o.visible,y:+w.y.toFixed(2),z:+w.z.toFixed(2),side:o.material&&o.material.side}}});return r})()}:null}catch(e){return String(e)}},enter:enterHotel,exit:exitHotel,rent:rent,put:put,take:take,state:function(){return {open:OPEN,room:S.room,until:S.until,store:S.store.length,cap:roomDef(S.room||1).cap,rented:rented(),halls:HOTELS.length}},hotels:function(){return HOTELS.length}};
 })();
 
 /* ===== p61: خريطة مصغّرة ما تبقاش فاضية + أزرار خروج وإعدادات في وضع القتال + حارس للفيوبورت ===== */
