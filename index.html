@@ -19355,6 +19355,218 @@ function wireTraders(){
 window.__p55info=function(){return {built:window.__p55built||0,found:Object.keys(FOUND),gates:HC.map(function(h){return [h.n,Math.round(h.gate?h.gate.x:0),Math.round(h.gate?h.gate.z:0)]}),err:window.__p55err||null}};
 })();
 
+/* ===== p56: أزرار أنضف — إخفاء كل الأزرار، رجوع زر التعديل، وأزرار القتال في متناول الإبهام ===== */
+(function(){
+if(window.__v230)return;window.__v230=1;
+var $=function(i){return document.getElementById(i)};
+var W=function(){return window.innerWidth||390},H=function(){return window.innerHeight||844};
+var SZ=68,GAP=8,MARG=10,ATK=100;
+
+/* ---------- 1) ستايل ---------- */
+try{
+  var st=document.createElement('style');st.id='v230css';
+  st.textContent=
+  'body.v230hid #hud,body.v230hid #log,body.v230hid #minimap,body.v230hid #compass,'+
+  'body.v230hid #uiBtns,body.v230hid #topBtns,body.v230hid #btns,body.v230hid #atk,'+
+  'body.v230hid #joy,body.v230hid .cbtn,body.v230hid .slot,body.v230hid #questBox,'+
+  'body.v230hid #v170wheel,body.v230hid #v170wheelCenter,body.v230hid #v170hot,body.v230hid #v170minibtn,'+
+  'body.v230hid #armourBtn,body.v230hid #roadBtn,body.v230hid #sprintBtn,body.v230hid #stance,body.v230hid #v191stance,'+
+  'body.v230hid #zone,body.v230hid #cross,body.v230hid #qFold,body.v230hid #saveLine,'+
+  'body.v230hid #v200hung,body.v230hid #v191chip,body.v230hid #v195day,body.v230hid #v200say,'+
+  'body.v230hid #v201prompt,body.v230hid #v202prompt,body.v230hid #v230hint,'+
+  'body.v230hid #topLeftBtn,body.v230hid #v170compass,body.v230hid #qvHud,body.v230hid #v170hot,'+
+  'body.v230hid #v170minibtn'+
+  '{display:none!important}'+
+  /* زر الإخفاء/الإظهار */
+  '#v230hide{position:fixed;left:6px;top:46%;z-index:85;display:flex;flex-direction:column;'+
+  'align-items:center;justify-content:center;gap:1px;width:52px;height:52px;padding:0;'+
+  'border-radius:16px;background:rgba(20,28,51,.92);color:#f4ead7;'+
+  'border:2px solid rgba(232,199,116,.85);box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer;'+
+  'font-family:Tahoma,system-ui,sans-serif}'+
+  '#v230hide b{font-size:9px;font-weight:700;line-height:1;color:#f4ead7}'+
+  'body.v230hid #v230hide{background:linear-gradient(180deg,#ffd166,#fb8500);border-color:#fff}'+
+  'body.v230hid #v230hide b{color:#20180a}'+
+  'body.ctrledit #v230hide{display:none!important}'+
+  /* جوّه المدينة وضع السلام: نفس سلوك اللعبة — أزرار القتال مستخبية */
+  'body.v191city #btns>.cbtn{display:none!important}'+
+  /* أزرار القتال: أكبر، أسمك، وفي متناول الإبهام */
+  '#btns .cbtn{width:68px!important;height:68px!important;border-radius:18px!important;'+
+  'border-width:3px!important;box-shadow:0 3px 9px rgba(0,0,0,.5)!important}'+
+  '#btns .cbtn .v175ic{font-size:21px!important;line-height:1!important}'+
+  '#btns .cbtn .v175nm{font-size:11px!important;line-height:1.15!important;font-weight:800!important;'+
+  'max-width:62px!important;white-space:normal!important;text-align:center!important}'+
+  '#btns .cbtn .v175k{font-size:9px!important;bottom:2px!important;right:5px!important}'+
+  '#btns .cbtn b{font-size:11px!important;line-height:1.15!important;white-space:normal!important}'+
+  '#btns .cbtn small{font-size:9px!important}'+
+  /* زر الهجوم */
+  '#atk{width:100px!important;height:100px!important;right:10px!important;bottom:10px!important;'+
+  'flex-direction:column!important;z-index:12!important;box-shadow:0 4px 12px rgba(0,0,0,.55)!important}'+
+  '#atk::before{content:"هجوم";font:800 12px Tahoma,system-ui,sans-serif;color:#fff;line-height:1;'+
+  'text-shadow:0 1px 2px rgba(0,0,0,.45);margin-bottom:1px}'+
+  '#atk::after{font-size:32px!important;line-height:1!important}'+
+  '#joy{left:14px!important;bottom:14px!important;width:132px!important;height:132px!important}'+
+  /* تنبيه مرة واحدة */
+  '#v230hint{position:fixed;left:50%;transform:translateX(-50%);top:24%;width:300px;max-width:88vw;'+
+  'z-index:30;background:rgba(15,19,27,.95);border:2px solid rgba(232,199,116,.9);border-radius:14px;'+
+  'padding:10px 12px;color:#f4ead7;font:600 11px Tahoma,system-ui,sans-serif;line-height:1.5;'+
+  'text-align:right;direction:rtl;display:none;box-shadow:0 8px 22px rgba(0,0,0,.5)}'+
+  '#v230hint b{color:#ffd166}'+padCss();
+  document.head.appendChild(st);
+}catch(e){}
+
+/* ---------- 2) زر إخفاء كل الأزرار ---------- */
+var hid=false;
+function pill(){
+  var b=$('v230hide');
+  if(!b){
+    b=document.createElement('button');b.id='v230hide';b.type='button';
+    b.setAttribute('aria-label','إخفاء الأزرار');
+    b.onclick=function(e){
+      e.preventDefault();e.stopPropagation();
+      if(document.body.classList.contains('ctrledit'))return;
+      setHidden(!hid);
+    };
+    document.body.appendChild(b);
+  }
+  var ic=hid?'👁':'🙈',wd=hid?'إظهار':'إخفاء';
+  if(b.__v230!==ic){b.innerHTML='<span style="font-size:15px;line-height:1">'+ic+'</span><b>'+wd+'</b>';b.__v230=ic;b.title=hid?'رجّع الأزرار':'اخفي كل الأزرار'}
+  return b;
+}
+function setHidden(v){
+  hid=!!v;
+  try{document.body.classList.toggle('v230hid',hid)}catch(e){}
+  pill();
+  try{ if(hid) toast('اتخفت الأزرار — اضغط الزر الدهبي لرجوعها'); else toast('رجعت الأزرار') }catch(e){}
+  try{ window.__v230hidden=hid }catch(e){}
+}
+window.__v230SetHidden=setHidden;
+window.__v230IsHidden=function(){return hid};
+
+/* ---------- 3) رجوع زر التعديل (نفس محرر ترتيب الأزرار بتاع اللعبة) ---------- */
+function addEditBtn(){
+  var bar=$('uiBtns');if(!bar)return false;
+  var b=$('v230editBtn');
+  if(!b){
+    b=document.createElement('button');
+    b.id='v230editBtn';b.type='button';b.title='تعديل ترتيب الأزرار';
+    b.style.display='flex';b.style.flexDirection='column';b.style.alignItems='center';b.style.justifyContent='center';
+    b.onclick=function(e){
+      e.preventDefault();e.stopPropagation();
+      if(hid)setHidden(false);
+      if(typeof window.__ctrlEditToggle==='function')window.__ctrlEditToggle();
+    };
+    bar.insertBefore(b,bar.firstChild);
+  }
+  /* أيقونة SVG + كلمة عربية، ونعيدها لو اللعبة مسحت النص */
+  if(!b.querySelector('b')){
+    b.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f4ead7" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg>'+
+      '<b style="font-size:8px;line-height:1.1;font-weight:700;color:#f4ead7;margin-top:1px;white-space:nowrap">تعديل</b>';
+  }
+  return true;
+}
+
+/* ---------- 4) مكان أزرار المهارات: بلوك في الركن اللي الإبهام بيوصله ---------- */
+/* اللعبة بتحرك الأزرار كل 450ms بـ inline left/top عادي.
+   قاعدة stylesheet بـ !important بتغلب الـ inline العادي، فالوضع ثابت ومش بيرجّع. */
+function padCss(){
+  var out='';
+  for(var i=0;i<12;i++){
+    var col=i%2,row=Math.floor(i/2);
+    var R=(MARG+col*(SZ+GAP)), B=(MARG+ATK+12+row*(SZ+GAP));
+    out+='body.v230pad #btns>.cbtn:nth-child('+(i+1)+'){left:auto!important;top:auto!important;right:'+R+'px!important;bottom:'+B+'px!important}';
+    out+='body.v230pad #btns>.cbtn[data-v230r="'+i+'"]{left:auto!important;top:auto!important;right:'+R+'px!important;bottom:'+B+'px!important}';
+  }
+  return out;
+}
+function savedLayout(){
+  try{
+    var s=JSON.parse(localStorage.getItem('aw3d_ctrl_layout')||'{}')||{};
+    var o=(H()>W())?'portrait':'landscape';
+    return !!(s[o]&&Object.keys(s[o]).length);
+  }catch(e){return false}
+}
+function place(){
+  try{
+    if(document.body.classList.contains('ctrledit'))return;
+    var b=$('btns');if(!b)return;
+    var kids=[].slice.call(b.querySelectorAll('.cbtn'));
+    if(!kids.length)return;
+    if(savedLayout()){document.body.classList.remove('v230pad');return}
+    document.body.classList.add('v230pad');
+    for(var i=0;i<kids.length;i++){
+      if(kids[i].getAttribute('data-v230r')!==String(i))kids[i].setAttribute('data-v230r',String(i));
+    }
+  }catch(e){window.__v230perr=String(e&&e.message||e)}
+}
+
+window.__v230Place=place;
+
+/* ---------- 5) رد فعل عند اللمس ---------- */
+try{
+  var _us=window.useSkill;
+  if(typeof _us==='function'&&!_us.__v230w){
+    var w=function(i){
+      try{
+        var s=P&&P.skills&&P.skills[i];
+        if(!s)return _us.apply(this,arguments);
+        var cd=(P.skillCd&&P.skillCd[i])||0;
+        if(cd>0){try{toast('«'+s.n+'» — فاضل '+Math.ceil(cd)+' ثانية')}catch(e){};return}
+        if(P.mp<s.cost){try{toast('«'+s.n+'» عايزة '+s.cost+' مانا — مانتك '+Math.floor(P.mp))}catch(e){};return}
+        try{toast('⚔️ '+s.n+' — اشتغلت')}catch(e){}
+      }catch(e){}
+      return _us.apply(this,arguments);
+    };
+    w.__v230w=1;window.useSkill=w;
+  }
+}catch(e){}
+try{
+  var _atk=window.attack;
+  if(typeof _atk==='function'&&!_atk.__v230w){
+    var a=function(){
+      try{
+        if(P&&P.atkCd>0)return;
+        var m=(typeof nearestMonster==='function')?nearestMonster(30):null;
+        if(!m)try{toast('مفيش وحش قريب — قرّب من الوحش وبعدين اضغط هجوم')}catch(e){}
+      }catch(e){}
+      return _atk.apply(this,arguments);
+    };
+    a.__v230w=1;window.attack=a;
+  }
+}catch(e){}
+
+/* ---------- 6) تنبيه مرة واحدة أول ما يبقى فيه وحش قريب ---------- */
+function hintOnce(){
+  if(window.__v230hintShown)return;
+  try{
+    if(hid)return;
+    if(window.__v191city!==false)return;
+    if(typeof monsters==='undefined'||!monsters||!monsters.length)return;
+    if(typeof player==='undefined'||!player)return;
+    var near=0;
+    for(var i=0;i<monsters.length;i++){
+      var m=monsters[i];if(!m||!m.position)continue;
+      if(Math.hypot(m.position.x-player.position.x,m.position.z-player.position.z)<45)near++;
+    }
+    if(!near)return;
+    window.__v230hintShown=1;
+    var d=$('v230hint');
+    if(!d){d=document.createElement('div');d.id='v230hint';document.body.appendChild(d)}
+    d.innerHTML='<b>⚔️ القتال:</b> زر «هجوم» الكبير تحت للضرب بالسيف. المهارات جنبه على اليمين، '+
+      'وكل زر مكتوب عليه اسمه. اضغط أي زر مرة واحدة وهتلاقي رد فوق.';
+    d.style.display='block';
+    setTimeout(function(){d.style.display='none'},9000);
+  }catch(e){}
+}
+
+/* ---------- 7) تشغيل ---------- */
+function boot(){try{pill()}catch(e){};try{addEditBtn()}catch(e){};try{place()}catch(e){}}
+var tries=0;
+var iv=setInterval(function(){tries++;boot();hintOnce();if(tries>1200)clearInterval(iv)},350);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+addEventListener('resize',function(){setTimeout(boot,200)});
+addEventListener('orientationchange',function(){setTimeout(boot,260)});
+})();
+
 </script>
 </body>
 </html>
