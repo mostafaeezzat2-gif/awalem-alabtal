@@ -20191,7 +20191,11 @@ function applyLook(id){
   var g=buildLook(id);if(!g)return false;
   var old=window.player;
   try{
-    if(old){g.position.copy(old.position);g.rotation.copy(old.rotation);if(old.parent)old.parent.remove(old)}
+    /* شيل أي ريج اتطبّق قبل كده — مايتسابش في المشهد كنسخة تانية */
+    try{if(window.__heroGroup&&window.__heroGroup!==g&&window.__heroGroup.parent)window.__heroGroup.parent.remove(window.__heroGroup)}catch(e){}
+    if(old&&old!==window.__heroGroup){g.position.copy(old.position);g.rotation.copy(old.rotation);if(old.parent)old.parent.remove(old)}
+    else if(window.__heroGroup){g.position.copy(window.__heroGroup.position);g.rotation.copy(window.__heroGroup.rotation)}
+    window.__heroGroup=g;
     scene.add(g);
     window.player=g;try{player=g}catch(e){}
     try{armL=g.limbs.aL;legL=g.limbs.lL;legR=g.limbs.lR}catch(e){}
@@ -20390,7 +20394,7 @@ function hideDoubles(){
     for(var i=0;i<list.length;i++){
       var o=list[i];
       if(!o||o===p||(cur&&(o===cur.sp||o===cur.sh)))continue;
-      if(!o.isGroup||!o.children||o.children.length<20)continue;
+      if(!o.isGroup||!o.children||o.children.length<5)continue;
       var w=new THREE.Vector3();o.getWorldPosition(w);
       if(Math.abs(w.x-pp.x)>1.5||Math.abs(w.z-pp.z)>1.5)continue;
       var anc=false,q=o;while(q&&q.parent){q=q.parent;if(q===p){anc=true;break}}
@@ -20451,13 +20455,21 @@ function build(id){
   setTimeout(hideDoubles,250);setInterval(hideDoubles,600);
   return cur;
 }
+function heroId(){
+  var id=window.__heroApplied||window.__heroLookId||null;
+  if(id&&SPR[id])return id;
+  try{var q=window.P||{};['hero','heroId','look','avatar','heroLook'].forEach(function(k){if(!id&&q&&typeof q[k]==='string'&&SPR[q[k]])id=q[k]})}catch(e){}
+  if(!id){try{var raw=localStorage.getItem('aw3d_hero_look')||'';var m=raw.match(/"(b\d+|g\d+)"/);if(m&&SPR[m[1]])id=m[1]}catch(e){}}
+  if(!id)id='b1';   /* مفيش بطل مختار (شاشة الاختيار مش بتشتغل على الديسكتوب) → البطل الافتراضي بالرسمة */
+  return id;
+}
 function frame(ts){
   requestAnimationFrame(frame);
   window.__bbFrames=(window.__bbFrames||0)+1;
   try{
     if(!ON)return;
     var p=window.player;if(!p||!p.position)return;
-    var id=window.__heroApplied||window.__heroLookId||null;
+    var id=heroId();
     if(!id||!SPR[id]){drop();unlockRig();return}
     if(!cur||cur.id!==id)build(id);
     if(!cur.sp.visible)cur.sp.visible=true;
@@ -20551,7 +20563,18 @@ function artPaint(){
 setInterval(artPaint,400);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',artPaint);else artPaint();
 /* تشغيل حلقة السبريت — كانت معرّفة ومش متشغّلة، فمكانش بيخفي اللاعب ولا المكرر */
-function bbStart(){try{window.__bbStarted=(window.__bbStarted||0)+1;frame(performance.now())}catch(e){window.__bbStartErr=String(e&&e.message||e)}}
+function bbStart(){
+  try{window.__bbStarted=(window.__bbStarted||0)+1;frame(performance.now())}catch(e){window.__bbStartErr=String(e&&e.message||e)}
+  /* مفيش بطل متطبّق (شاشة الاختيار مش بتشتغل على الديسكتوب) → ننده على نفس مسار اللعبة */
+  setTimeout(function(){
+    try{
+      if(!window.__heroApplied&&typeof window.__heroApply==='function'){window.__heroApply('b1');window.__bbDefault=1}
+    }catch(e){window.__bbStartErr=String(e&&e.message||e)}
+  },2600);
+  setTimeout(function(){
+    try{if(!window.__heroApplied&&typeof window.__heroApply==='function'){window.__heroApply('b1');window.__bbDefault=1}}catch(e){}
+  },6000);
+}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bbStart);else bbStart();
 setTimeout(bbStart,1500);
 })();
@@ -20681,7 +20704,7 @@ function enterHotel(hi){
   root=new THREE.Group();root.position.set(px,0,pz);scene.add(root);
   window.__inHotel={ox:px,oz:pz};
   OPEN=true;
-  scene.fog.near=26;scene.fog.far=95;scene.fog.color.set(0x1a1622);
+  scene.fog.near=30;scene.fog.far=110;scene.fog.color.set(0x1a1622);
   renderer.setClearColor(0x120f18);
   drawLobby();
   showHud();
@@ -20690,7 +20713,7 @@ function enterHotel(hi){
 function drawLobby(){
   if(!root)return;
   for(var i=root.children.length-1;i>=0;i--)root.remove(root.children[i]);
-  var g=buildRoom({rug:0x3f3a2a,w:40,d:46,h:7});
+  var g=buildRoom({rug:0x3f3a2a,w:64,d:64,h:9});
   root.add(g);
   board(g,'🏨 فندق المدينة','إيجار باليوم — كل أوضة بسعرها');
   /* رسبشن */
