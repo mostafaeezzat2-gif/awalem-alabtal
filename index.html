@@ -20634,11 +20634,19 @@ function M(c,e,i){var m=new THREE.MeshStandardMaterial({color:c,roughness:.85,me
 /* ---------- مبنى الفندق في كل مدينة ---------- */
 function buildHotels(){
   if(!window.GHALLS||!window.GHALLS.length)return;
-  if(window.__v270built)return;
   var made=0;
+  var px=0,pz=0;try{px=player.position.x;pz=player.position.z}catch(e){}
+  /* أقرب ٣ مدن دايمًا، وأي مدينة جوه ٣٢٠ وحدة */
+  var ds=[];
+  for(var q=0;q<window.GHALLS.length;q++){var hq=window.GHALLS[q];if(!hq)continue;ds.push({i:q,d:Math.hypot(hq.x+30-px,hq.z+2-pz)})}
+  ds.sort(function(a,b){return a.d-b.d});
+  var near={};for(var q2=0;q2<ds.length&&q2<3;q2++)near[ds[q2].i]=1;
   for(var i=0;i<window.GHALLS.length;i++){
-    var h=window.GHALLS[i];if(!h)continue;
+    var h=window.GHALLS[i];if(!h||h.__v270b)continue;
     var hx=h.x+30,hz=h.z+2;
+    /* الفندق بيتبني بس لما المدينة تبقى قريبة — كل فندق بيفتح نور ومواد جديدة */
+    if(!near[i]&&Math.hypot(hx-px,hz-pz)>320)continue;
+    h.__v270b=1;
     var g=new THREE.Group();g.position.set(hx,0,hz);
     var stone=M(0xbfae90),stone2=M(0x8f8577),gold=M(0xd6ab4a,0xd6ab4a,.35),glass=M(0xffd9a0,0xffb457,1.2),dark=M(0x4a3a28);
     var base=new THREE.Mesh(new THREE.BoxGeometry(20,1.2,16),stone2);base.position.y=.6;base.receiveShadow=true;g.add(base);
@@ -20646,11 +20654,11 @@ function buildHotels(){
     /* طوابق وشبابيك */
     for(var f=0;f<4;f++){
       var band=new THREE.Mesh(new THREE.BoxGeometry(18.4,.5,14.4),gold);band.position.y=3.2+f*4.2;g.add(band);
-      for(var w=0;w<5;w++){
+      for(var w=0;w<3;w++){
         var win=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.9,.3),glass);
         win.position.set(-6.4+w*3.2,2.2+f*4.2,7.05);g.add(win);
       }
-      for(var s=0;s<3;s++){
+      for(var s=0;s<1;s++){
         var wl=new THREE.Mesh(new THREE.BoxGeometry(.3,1.9,1.5),glass);
         wl.position.set(-9.05,2.2+f*4.2,-4+s*3.6);g.add(wl);
         var wr=wl.clone();wr.position.x=9.05;g.add(wr);
@@ -20684,7 +20692,7 @@ function buildHotels(){
     HOTELS.push({x:hx,z:hz,city:h.city,g:g});
     made++;
   }
-  window.__v270built=made;
+  window.__v270built=(window.__v270built|0)+made;
 }
 var HOTELS=window.HOTELS=window.HOTELS||[];
 
@@ -21049,6 +21057,7 @@ function loop(){
 }
 setInterval(loop,400);
 setTimeout(function(){try{buildHotels()}catch(e){window.__v270err=String(e&&e.message||e)}},3000);
+setInterval(function(){try{buildHotels()}catch(e){}},2500);
 window.__v270={isOpen:function(){return !!OPEN},room:function(){try{return root?{kids:root.children.length,inScene:!!root.parent,pos:[+root.position.x.toFixed(1),+root.position.z.toFixed(1)],mesh:(function(){var n=0;root.traverse(function(o){if(o.isMesh)n++});return n})(),vis:root.visible,first:(function(){var r=null;root.traverse(function(o){if(!r&&o.isMesh){var w=new THREE.Vector3();o.getWorldPosition(w);r={v:o.visible,y:+w.y.toFixed(2),z:+w.z.toFixed(2),side:o.material&&o.material.side}}});return r})()}:null}catch(e){return String(e)}},enter:enterHotel,exit:exitHotel,rent:rent,put:put,take:take,state:function(){return {open:OPEN,room:S.room,until:S.until,store:S.store.length,cap:roomDef(S.room||1).cap,rented:rented(),halls:HOTELS.length}},hotels:function(){return HOTELS.length}};
 })();
 
