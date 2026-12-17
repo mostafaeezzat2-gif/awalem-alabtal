@@ -23985,8 +23985,9 @@ var CSS=''+
 '#dungeonHud *{font-size:9px!important;line-height:1.3!important}'+
 '#dungeonHud button{font-size:9.5px!important;padding:3px 6px!important}'+
 /* خريطة الدور: شمال، مش فوق الميني ماب ولا أزرار التحكم */
-'#awDunMap{left:8px!important;right:auto!important;top:310px!important;bottom:auto!important;width:100px!important;height:126px!important}'+
-'#awCP{left:8px!important;right:auto!important;top:446px!important;bottom:auto!important;font-size:10px!important;padding:5px 8px!important}';
+'/* خريطة المغارة في مكان الميني ماب اللي بقى فاضي في المغارة (فوق يمين) */'+
+'#awDunMap{right:8px!important;left:auto!important;top:8px!important;bottom:auto!important;width:88px!important;height:86px!important}'+
+'#awCP{left:8px!important;right:auto!important;top:250px!important;bottom:auto!important;font-size:10px!important;padding:5px 8px!important}';
 try{var st=document.createElement('style');st.id='v242uicss';st.textContent=CSS;document.head.appendChild(st)}catch(e){}
 function vis(e){try{var cs=getComputedStyle(e);return cs.display!=='none'&&cs.visibility!=='hidden'}catch(_){return false}}
 function place(){
