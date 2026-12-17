@@ -516,7 +516,7 @@ button{padding:11px;border:0;border-radius:8px;background:#ffd166;color:#202020;
 <div id="uiBtns"><button id="musicBtn" title="الموسيقى" onclick="window.__musicToggle&&window.__musicToggle()"></button><button id="menuBtn"></button><button id="hudBtn"></button><button id="gyroBtn"></button><button id="viewBtn" title="تبديل المنظور"></button><button id="fovBtn"></button><button id="mapBtn"></button><button id="fullBtn"></button><button id="qualBtn" title="جودة الرسوم"></button><button id="mpBtn" title="لاعبين"></button><button id="cityBtn" style="display:none"></button></div>
 <button id="topLeftBtn" style="position:fixed;top:8px;left:8px;width:46px;height:46px;border-radius:12px;background:rgba(20,28,51,.9);color:#fff;border:2px solid #ffd166;font-size:20px;z-index:15;display:none"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#7a4a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l6 2 6-2v14l-6 2-6-2-6 2V6z"/><path d="M9 4v14M15 6v14"/></svg></button>
 <div id="minimap"></div>
-<div id="fullMap"><canvas id="mapCanvas"></canvas><button id="closeMap" style="position:absolute;top:20px;right:20px;width:50px;height:50px;font-size:24px;border-radius:50%;background:#ffd166;color:#111;border:none;cursor:pointer;z-index:41"></button></div><div id="cross">+</div><div id="log"></div><div id="zone"></div><div id="flash"></div><div id="hurt"></div><div id="shieldFx"></div><div id="toast"></div><div id="compass"></div><div id="dmgLayer"></div><div id="err"></div>
+<div id="fullMap"><canvas id="mapCanvas"></canvas><button id="closeMap" style="position:absolute;top:20px;right:20px;width:50px;height:50px;font-size:24px;border-radius:50%;background:#ffd166;color:#111;border:none;cursor:pointer;z-index:41">×</button></div><div id="cross">+</div><div id="log"></div><div id="zone"></div><div id="flash"></div><div id="hurt"></div><div id="shieldFx"></div><div id="toast"></div><div id="compass"></div><div id="dmgLayer"></div><div id="err"></div>
 <div id="gateSign">🚪 البوابة — اخرج من هنا</div><div id="shopSign">🔨 الحداد — اضغط لفتح المتجر أو الصناعة</div>
 <div id="sleepSign" style="position:fixed;top:32%;left:50%;transform:translateX(-50%);color:#74c0fc;font-size:15px;background:rgba(0,0,0,.7);padding:8px 16px;border-radius:10px;z-index:10;display:none;cursor:pointer">🛏️ السرير — اضغط للنوم حتى الصباح</div>
 <div id="caveSign" style="position:fixed;top:28%;left:50%;transform:translateX(-50%);color:#ffd166;font-size:15px;background:rgba(0,0,0,.75);padding:8px 16px;border-radius:10px;z-index:10;display:none;cursor:pointer;border:1px solid #ffd166">⛏️ مدخل المغارة — اضغط للدخول</div>
@@ -1588,8 +1588,31 @@ function drawFullMap(){
   const c=$('mapCanvas');if(!c)return;c.width=600;c.height=600;const ctx=c.getContext('2d'),s=600,scale=0.09;
   ctx.fillStyle='#0d1526';ctx.fillRect(0,0,s,s);
   const px=player.position.x,pz=player.position.z;
-  CITIES.forEach(ci=>{const x=(ci.x-px)*scale+s/2,z=(ci.z-pz)*scale+s/2;ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(x,z,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='14px Tahoma';ctx.textAlign='center';ctx.fillText(ci.n,x,z+22)});
-  ctx.fillStyle='#4dabf7';ctx.beginPath();ctx.arc(s/2,s/2,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.fillText('أنت',s/2,s/2-16);
+  /* مقياس يتغيّر عشان المدن تملأ الشاشة بدل ما تتكدس في النص */
+  let maxD=1;CITIES.forEach(ci=>{const d=Math.hypot(ci.x-px,ci.z-pz);if(d>maxD)maxD=d});
+  const sc=Math.min(0.62,(s/2-34)/maxD);
+  /* نقاط المدن كلها */
+  CITIES.forEach(ci=>{const x=(ci.x-px)*sc+s/2,z=(ci.z-pz)*sc+s/2,dd=Math.hypot(ci.x-px,ci.z-pz);
+    ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(x,z,dd<200?9:(dd<600?7:5),0,Math.PI*2);ctx.fill()});
+  /* الأسماء: الأقرب أولًا، وأي اسم هيتزاحم مع اسم اتكتب قبله يتشال (الأقرب يفوز) */
+  const boxes=[];const labs=[];
+  CITIES.map(ci=>({ci:ci,dd:Math.hypot(ci.x-px,ci.z-pz)})).sort((a,b)=>a.dd-b.dd).forEach(function(o){
+    const ci=o.ci,dd=o.dd,x=(ci.x-px)*sc+s/2,z=(ci.z-pz)*sc+s/2;
+    const fs=Math.max(14,Math.round(30-16*(dd/maxD)));
+    ctx.textAlign='center';ctx.font='700 '+fs+'px Tahoma';
+    const w=ctx.measureText(ci.n).width,h=fs+2,ly=(dd<90)?(z-11):(z+fs+6);
+    const bx=x-w/2-2,by=ly-h,bw=w+4,bh=h+3;
+    if(bx<22||bx+bw>s-22||by<22||by+bh>s-22)return;
+    for(let li=0;li<labs.length;li++){if(Math.hypot(x-labs[li].x,z-labs[li].y)<(46+fs*1.6))return}
+    labs.push({x:x,y:z});
+    for(let bi=0;bi<boxes.length;bi++){const b=boxes[bi],m=9;if(!(bx+bw<b.x-m||bx>b.x+b.w+m||by+bh<b.y-m||by>b.y+b.h+m))return}
+    boxes.push({x:bx,y:by,w:bw,h:bh});
+    ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText(ci.n,x,ly);
+    ctx.fillStyle=dd<300?'#ffffff':'#b9c6dd';ctx.fillText(ci.n,x,ly);
+  });
+  ctx.fillStyle='#4dabf7';ctx.beginPath();ctx.arc(s/2,s/2,10,0,Math.PI*2);ctx.fill();
+  let youFree=true;for(let bi=0;bi<boxes.length;bi++){const b=boxes[bi];if(!(s/2-60>b.x+b.w+6||s/2-2<b.x-6||s/2-2>b.y+b.h+6||s/2+10<b.y-6)){youFree=false;break}}
+  if(youFree){ctx.font='700 21px Tahoma';ctx.fillStyle='#9ecbff';ctx.textAlign='right';ctx.fillText('أنت',s/2-18,s/2+6);ctx.textAlign='center'}
   ctx.strokeStyle='#3a4a7a';ctx.strokeRect(20,20,s-40,s-40);
 }
 try{const _mm=$('minimap');if(_mm)_mm.style.display='block'}catch(_e){}
@@ -23086,7 +23109,7 @@ try{
 (function(){
 if(window.__v237qa)return;window.__v237qa=1;
 var CSS=''+
-'#awArrow{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:24;display:none;align-items:center;gap:8px;'+
+'#awArrow{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:120;display:none;align-items:center;gap:8px;'+
 'padding:6px 12px;border-radius:14px;background:rgba(12,18,28,.86);border:1px solid rgba(214,171,74,.55);'+
 'direction:rtl;font:700 11px Tahoma,Arial,sans-serif;color:#f4ead7;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,.45)}'+
 '#awArrow .a{width:20px;height:20px;flex:0 0 auto;transition:transform .25s linear}'+
@@ -23130,7 +23153,7 @@ function tick(){
     deg=((deg%360)+360)%360; if(deg>180)deg-=360;
     var e=e0;
     e.style.display='flex';
-    e.querySelector('.a').style.transform='rotate('+deg.toFixed(1)+'deg)';
+    e.querySelector('.a').style.transform='rotate('+(deg+180).toFixed(1)+'deg)';
     e.querySelector('.t').textContent=q.n;
     e.querySelector('.d').textContent=Math.round(dist)+' م';
   }catch(e){}
@@ -23169,6 +23192,156 @@ setInterval(function(){
     if(n>=400||(window.__ldDone&&window.__ldDoneAt>started)||Date.now()-shownAt>40000)hide();
   }catch(e){}
 },300);
+})();
+
+/* ===== p85: سفر سريع بين المدن اللي زرتها (مقابل ذهب) من شاشة الخريطة ===== */
+(function(){
+if(window.__v233ft)return;window.__v233ft=1;
+var KEYV='awalem_visited',COST=60;
+var CSS='#mapCanvas{width:min(92vw,600px)!important;height:auto!important;max-height:74vh!important}'+
+'#awFT{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:min(88vw,360px);max-height:32vh;overflow:auto;'+
+'background:rgba(10,16,26,.94);border:1px solid rgba(214,171,74,.5);border-radius:14px;padding:10px;direction:rtl;'+
+'font-family:Tahoma,Arial,sans-serif;z-index:5;display:none}'+
+'#awFT h4{margin:0 0 8px;color:#f0c862;font-size:13px;font-weight:800;text-align:center;position:relative}'+
+'#awFT h4 button{position:absolute;left:0;top:-3px;width:22px;height:22px;border-radius:6px;border:1px solid #2a3a55;background:#16202e;color:#9fb0d8;font:800 12px Tahoma;line-height:1}'+
+'#awFT .r{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 6px;border-radius:9px;background:#131d2c;margin-bottom:6px}'+
+'#awFT .r b{color:#e8eef8;font-size:12px;font-weight:700}'+
+'#awFT .r button{padding:6px 10px;border-radius:8px;border:1px solid #f3d27a;background:linear-gradient(180deg,#f3d27a,#d6ab4a);color:#20180a;font:800 11px Tahoma}'+
+'#awFT .r button[disabled]{opacity:.4;filter:grayscale(.8);border-color:#2a3a55;background:#141c28;color:#7f90ad}'+
+'#awFT .hint{color:#8fa2c0;font-size:10px;text-align:center;margin-top:2px}';
+var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+function visited(){try{var a=JSON.parse(localStorage.getItem(KEYV)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function markVisited(i){var a=visited();if(i>=0&&a.indexOf(i)<0){a.push(i);try{localStorage.setItem(KEYV,JSON.stringify(a))}catch(e){}}}
+function pl(){return window.player||null}
+function curCity(){
+  var p=pl();if(!p||typeof CITIES==='undefined')return -1;
+  var bi=-1,bd=1e9;
+  for(var i=0;i<CITIES.length;i++){var c=CITIES[i],d=Math.hypot(c.x-p.position.x,c.z-p.position.z);if(d<bd){bd=d;bi=i}}
+  return (bd<=((CITIES[bi]&&CITIES[bi].r)||130)+40)?bi:-1;
+}
+function toast(t){
+  try{
+    var d=document.getElementById('awFTtoast');
+    if(!d){d=document.createElement('div');d.id='awFTtoast';d.style.cssText='position:fixed;bottom:96px;left:50%;transform:translateX(-50%);z-index:300;background:rgba(12,18,28,.95);color:#f4ead7;border:1px solid rgba(214,171,74,.5);border-radius:12px;padding:8px 14px;font:700 12px Tahoma;direction:rtl';
+      document.body.appendChild(d)}
+    d.textContent=t;d.style.opacity='1';
+    clearTimeout(window.__awFTt);window.__awFTt=setTimeout(function(){try{d.style.opacity='0'}catch(e){}},2200);
+  }catch(e){}
+}
+function travel(i){
+  var p=pl();if(!p)return toast('اللعبة لسه ما بدأتش');
+  var c=(typeof CITIES!=='undefined')?CITIES[i]:null;if(!c)return;
+  var gold=(window.P&&typeof window.P.gold==='number')?window.P.gold:0;
+  if(gold<COST)return toast('محتاج '+COST+' ذهب — معاك '+gold);
+  try{window.P.gold=gold-COST}catch(e){}
+  try{
+    p.position.set(c.x+c.gx*(c.r-15),0,c.z+c.gz*(c.r-15));
+    if(typeof window.__unfreeze==='function')window.__unfreeze();
+  }catch(e){}
+  markVisited(i);
+  toast('سافرت إلى '+c.n+' (-'+COST+' ذهب)');
+  try{var cm=document.getElementById('closeMap');if(cm)cm.click()}catch(e){}
+}
+function buildPanel(){
+  var fm=document.getElementById('fullMap');if(!fm)return null;
+  var el=document.getElementById('awFT');
+  if(!el){el=document.createElement('div');el.id='awFT';fm.appendChild(el)}
+  return el;
+}
+function refresh(){
+  try{
+    var fm=document.getElementById('fullMap');
+    if(!fm)return;
+    var vis=(fm.style.display==='flex');
+    if(vis&&window.__awFTwas!==true)window.__awFThidden=0;
+    window.__awFTwas=vis;
+    var el=buildPanel();if(!el)return;
+    if(!vis){el.style.display='none';return}
+    var ci=curCity();
+    if(ci>=0)markVisited(ci);
+    var list=visited(),gold=(window.P&&typeof window.P.gold==='number')?window.P.gold:0;
+    if(!list.length){el.innerHTML='<h4><button id="awFTx">×</button>سفر سريع</h4><div class="hint">لسه ما زرتش مدن تانية — امشي للبوابات عشان تفتحها.</div>';el.style.display=(window.__awFThidden?'none':'block');
+      var x0=document.getElementById('awFTx');if(x0)x0.onclick=function(){window.__awFThidden=1;el.style.display='none'};return}
+    var h='<h4><button id="awFTx">×</button>سفر سريع — '+COST+' ذهب</h4>';
+    list.forEach(function(i){
+      var c=(typeof CITIES!=='undefined')?CITIES[i]:null;if(!c)return;
+      var here=(i===ci),can=(gold>=COST&&!here);
+      h+='<div class="r"><b>'+c.n+(here?' (إنت هنا)':'')+'</b><button data-i="'+i+'"'+(can?'':' disabled')+'>'+(here?'هنا':'سافر')+'</button></div>';
+    });
+    h+='<div class="hint">معاك '+gold+' ذهب</div>';
+    el.innerHTML=h;el.style.display=(window.__awFThidden?'none':'block');
+    var xb=document.getElementById('awFTx');if(xb)xb.onclick=function(){window.__awFThidden=1;el.style.display='none'};
+    Array.prototype.forEach.call(el.querySelectorAll('button[data-i]'),function(b){
+      b.onclick=function(){travel(parseInt(b.getAttribute('data-i'),10));refresh()};
+    });
+  }catch(e){}
+}
+/* تتبع المدن اللي زرتها */
+setInterval(function(){try{var ci=curCity();if(ci>=0)markVisited(ci)}catch(e){}},3000);
+setInterval(refresh,700);
+})();
+
+/* ===== p86: NPCs بتمشي في المدينة على مسارات ثابتة ===== */
+(function(){
+if(window.__v233wn)return;window.__v233wn=1;
+var MADE=[],built=false,LOOKS=[
+ {skin:0xd8a978,eye:0x2b2b2b,hair:0x2a1a10,cloth:0x2f6f4f},
+ {skin:0xc98d5f,eye:0x1f1f1f,hair:0x120c08,cloth:0x8a3b3b},
+ {skin:0xe0b58a,eye:0x33413a,hair:0x3b2a1a,cloth:0x35507a},
+ {skin:0xb87b52,eye:0x241a12,hair:0x1a1208,cloth:0x6a4a86}
+];
+function tag(o){try{o.userData.__noMerge=1;o.traverse(function(c){c.userData=c.userData||{};c.userData.__noMerge=1})}catch(e){}}
+function cityNear(){
+  var p=window.player;if(!p||typeof CITIES==='undefined')return null;
+  var best=null,bd=1e9;
+  for(var i=0;i<CITIES.length;i++){var c=CITIES[i],d=Math.hypot(c.x-p.position.x,c.z-p.position.z);if(d<bd){bd=d;best=c}}
+  return (bd<300)?best:null;
+}
+function build(){
+  try{
+    if(built)return;
+    if(!window.scene||!window.player||typeof buildHuman!=='function'||typeof THREE==='undefined')return;
+    var c=cityNear();if(!c)return;
+    built=true;
+    for(var i=0;i<2;i++){
+      var ang=(Math.PI*2/2)*i;
+      var r=14+(i%2)*5;
+      var g=buildHuman({skin:LOOKS[i].skin,eye:LOOKS[i].eye,hair:LOOKS[i].hair,cloth:LOOKS[i].cloth,wp:null,s:0.98});
+      g.position.set(c.x+Math.cos(ang)*r,0,c.z+Math.sin(ang)*r);
+      tag(g);
+      try{window.scene.add(g)}catch(e){}
+      MADE.push({g:g,cx:c.x,cz:c.z,r:r,ang:ang,dir:i%2?1:-1,sp:1.1+i*0.18,ph:Math.random()*6.28,cn:c.n});
+    }
+    window.__wnInfo={made:MADE.length,city:c.n};
+  }catch(e){window.__wnErr=String(e&&e.message||e)}
+}
+var last=0,lastCity=0;
+function tick(ts){
+  try{
+    if(!built){build();return}
+    if(document.hidden)return;
+    var dt=Math.min(0.05,(ts-last)/1000||0.016);last=ts;
+    var p=window.player;
+    /* لو اللاعب سافر مدينة تانية، انقل المسارات هناك */
+    if(ts-lastCity>1500){lastCity=ts;
+      var cc=cityNear();
+      if(cc&&MADE.length&&MADE[0].cn!==cc.n){for(var k=0;k<MADE.length;k++){MADE[k].cx=cc.x;MADE[k].cz=cc.z;MADE[k].cn=cc.n}window.__wnInfo={made:MADE.length,city:cc.n}}
+    }
+    for(var i=0;i<MADE.length;i++){
+      var n=MADE[i];
+      if(p&&Math.hypot(n.g.position.x-p.position.x,n.g.position.z-p.position.z)>140)continue;
+      n.ang+=n.dir*n.sp*dt/n.r;
+      var x=n.cx+Math.cos(n.ang)*n.r,z=n.cz+Math.sin(n.ang)*n.r;
+      var dx=x-n.g.position.x,dz=z-n.g.position.z;
+      n.g.position.x=x;n.g.position.z=z;
+      n.g.position.y=Math.abs(Math.sin(ts/260+n.ph))*0.035;
+      if(dx*dx+dz*dz>1e-6)n.g.rotation.y=Math.atan2(dx,dz);
+    }
+  }catch(e){}
+}
+setInterval(build,1200);
+function loop(ts){try{tick(ts)}catch(e){}requestAnimationFrame(loop)}
+try{requestAnimationFrame(loop)}catch(e){}
 })();
 
 </script>
