@@ -1,5 +1,5 @@
 /* عوالم الأبطال — Service Worker: تخزين اللعبة بعد أول فتح */
-var CACHE='awalem-v1';
+var CACHE='awalem-v2';
 var ASSETS=['./','./index.html'];
 self.addEventListener('install',function(e){
   self.skipWaiting();

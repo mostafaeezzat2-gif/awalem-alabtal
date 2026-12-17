@@ -4463,7 +4463,7 @@ let g=makeMonster(t[3],t[2],size,tier);addBar(g);
 const a=Math.random()*Math.PI*2,r=15+Math.random()*50;
 g.position.set(player.position.x+Math.cos(a)*r,depth>3?player.position.y-2:0,player.position.z+Math.sin(a)*r);
 CITIES.forEach(c=>{const lx=g.position.x-c.x,lz=g.position.z-c.z,d=Math.hypot(lx,lz);if(d<c.r+8){const k=(c.r+10)/Math.max(d,.01);g.position.x=c.x+lx*k;g.position.z=c.z+lz*k}});
-const lvScale=1+Math.min(1.5,(P?P.lv:1)/200);
+const lvScale=1+Math.min(4,(P?P.lv:1)/200);
 let hp0=t[1]*tier*(depth>10?1.5:1)*lvScale*(night?1.25:1), atk0=(8+Math.random()*6)*tier*(1+depth/30)*lvScale*(night?1.15:1), nm=t[0]+(depth>10?' الأعماق':night?' الليلي':''), isBoss=false;
 // فرصة ظهور بوس قوي
 const bossChance=depth>20?0.12:(tier>=3?0.06:0.025);
@@ -4876,14 +4876,14 @@ if(rzMonsterReact(m,u_,dt))return;if(u_.stun>0){u_.stun-=dt;return}
 const d=m.position.distanceTo(player.position);const spd=(m.userData.speed||4)*(m.userData.slow>0?.5:1);
 if(d<(bv('stealth')?6:40)){const dir=new THREE.Vector3().subVectors(player.position,m.position).setY(0).normalize();m.position.addScaledVector(dir,spd*dt);m.rotation.y=Math.atan2(dir.x,dir.z);if(m.limbs&&d>3)swing(m,dt,spd)}
 m.userData.atkCd-=dt;
-if(d<3.2&&m.userData.atkCd<=0){m.userData.atkCd=m.userData.boss?1.4:1;if(m.limbs){m.limbs.aR.rotation.x=-2.2;m.limbs.aL.rotation.x=-2.2}let dmg=Math.max((typeof P!=='undefined'&&P&&P.maxhp?P.maxhp*0.02:1),m.userData.atk*(m.userData.curse>0?.5:1)-totalDef());
+if(d<3.2&&m.userData.atkCd<=0){m.userData.atkCd=m.userData.boss?1.4:1;if(m.limbs){m.limbs.aR.rotation.x=-2.2;m.limbs.aL.rotation.x=-2.2}let dmg=Math.max(1,m.userData.atk*(m.userData.curse>0?.5:1)-totalDef());
 // هجمة بوس خاصة
 if(m.userData.boss&&Math.random()<.35){m.userData.atkCd=2.2;dmg*=1.6;shockRing(player.position,m.userData.color||0xff6b35);shake=Math.max(shake,1.1);log(m.userData.name+' يستخدم هجمة قوية!');sfx(100,.3,'sawtooth',.35)}
 const abArm=armorBonus();
 if(abArm.resist) dmg*=(1-Math.min(.4,abArm.resist));
 if(shieldT>0){if(shieldAbs>0){const ab=Math.min(shieldAbs,dmg);shieldAbs-=ab;dmg-=ab;if(shieldAbs<=0)shieldT=0}else dmg*=shieldMul;if(shieldTh)dmgM(m,shieldTh,0xff6b35,false,1)}
 dmg*=1+bv('take');if(Math.random()<Math.min(.4,P.techLv[9]*.008)){dmg=0;popText(player.position.clone().setY(2.3),'تفادي','#74c0fc')}
-if(window.__dashInvuln&&performance.now()<window.__dashInvuln){dmg=0}if(window.__blocking){const __bp=performance.now()-(window.__blockStart||0);const __bm=__bp<260?0:(window.__blockMul||0.25);dmg*=__bm;try{window.__blockFx&&window.__blockFx(__bm)}catch(_){}}if(window.__stance==='def')dmg*=0.6;if(dmg>.5){P.hp-=dmg;playerHurt(dmg);
+if(window.__blocking){const __bp=performance.now()-(window.__blockStart||0);const __bm=__bp<260?0:(window.__blockMul||0.25);dmg*=__bm;try{window.__blockFx&&window.__blockFx(__bm)}catch(_){}}if(window.__stance==='def')dmg*=0.6;if(dmg>.5){P.hp-=dmg;playerHurt(dmg);
   if(abArm.thorns) dmgM(m,dmg*abArm.thorns*2.5,0xffd166,false,1);
   if(P.techLv[12])dmgM(m,dmg*P.techLv[12]*.03,0xff6b35,false,1)
 }if(P.hp<=0)died=true}});if(died)resetPlayer();
@@ -5383,7 +5383,6 @@ renderer.render(scene,camera3)}catch(e){try{renderer.render(scene,camera3)}catch
     try{
       if(typeof player==='undefined'||!player)return;
       if(window.__dashCd>0)return;
-      window.__dashInvuln=performance.now()+300;
       var mx=0,my=0;
       try{ mx=(typeof joyVec!=='undefined'&&joyVec.x)||0; my=(typeof joyVec!=='undefined'&&joyVec.y)||0 }catch(e){}
       try{
@@ -22994,45 +22993,6 @@ setInterval(function(){
     document.getElementById('awSens').oninput=function(){window.__awSettings.sens(this.value);sync()};
   }catch(e){}
 },700);
-})();
-
-/* ===== p81: إيقاف اللعبة لما الصفحة تتخفي (توفير بطارية ومعالجة) ===== */
-(function(){
-if(window.__v235pause)return;window.__v235pause=1;
-var q=[],paused=false;
-var raf=window.requestAnimationFrame?window.requestAnimationFrame.bind(window):null;
-if(!raf)return;
-window.requestAnimationFrame=function(cb){
-  if(paused){q.push(cb);return -1}
-  return raf(function(t){try{cb(t)}catch(e){}});
-};
-function pause(){
-  paused=true;
-  try{if(window.__musSet)window.__musSet(0)}catch(e){}
-}
-function resume(){
-  paused=false;
-  try{var s=window.AWALEM_SYNC;if(s&&s.config)s.push()}catch(e){}
-  var list=q.slice();q.length=0;
-  for(var i=0;i<list.length;i++){try{raf(function(t){list[i](t)})}catch(e){}}
-}
-document.addEventListener('visibilitychange',function(){document.hidden?pause():resume()});
-window.addEventListener('blur',function(){/* مبنوقفش على البلور — الموبايل بيطلقه كتير */});
-window.__pauseInfo=function(){return {paused:paused,queued:q.length}};
-})();
-
-/* ===== p82: تسجيل Service Worker للتخزين المؤقت (لو الملف موجود) ===== */
-(function(){
-if(window.__v236sw)return;window.__v236sw=1;
-try{
-  if(!('serviceWorker' in navigator))return;
-  window.addEventListener('load',function(){
-    navigator.serviceWorker.register('./sw.js').then(function(r){
-      window.__swState='ok';
-      try{r.addEventListener('updatefound',function(){})}catch(e){}
-    }).catch(function(e){window.__swState='fail:'+(e&&e.name||'')});
-  });
-}catch(e){window.__swState='err'}
 })();
 
 </script>
