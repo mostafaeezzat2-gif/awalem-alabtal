@@ -5052,12 +5052,17 @@ renderer.render(scene,camera3)}catch(e){try{renderer.render(scene,camera3)}catch
 
   /* ---------- الموسيقى ---------- */
   var AC=null,musGain=null,musTimer=null,musOn=(localStorage.getItem(LS_MUS)!=='0');
+  window.__musVol=(function(){try{var v=parseFloat(localStorage.getItem('awalem_musvol'));return isFinite(v)?Math.max(0,Math.min(1,v)):0.05}catch(e){return 0.05}})();
+  window.__musSet=function(v){try{v=Math.max(0,Math.min(1,Number(v)||0));window.__musVol=v;
+    if(AC){musOn=(v>0);try{musGain.gain.setTargetAtTime(v,AC.currentTime,0.04)}catch(_){musGain.gain.value=v}
+      try{localStorage.setItem(LS_MUS,v>0?'1':'0')}catch(_){}}
+  }catch(e){}};
+  window.__musGet=function(){try{return musGain?musGain.gain.value:window.__musVol}catch(e){return window.__musVol}};
   function musicStart(){
     if(AC)return;
     try{
       AC=new (window.AudioContext||window.webkitAudioContext)();
-      musGain=AC.createGain(); musGain.gain.value=musOn?0.05:0; musGain.connect(AC.destination);
-      window.__musSet=function(v){try{musOn=(v>0);if(musGain)musGain.gain.value=Math.max(0,Math.min(1,v))}catch(e){}};window.__musGet=function(){try{return musGain?musGain.gain.value:0}catch(e){return 0}};
+      musGain=AC.createGain(); musGain.gain.value=musOn?(window.__musVol||0.05):0; musGain.connect(AC.destination);
       var scale=[0,2,4,7,9,12,14,16], step=0;
       musTimer=setInterval(function(){
         if(!musOn||!AC||AC.state!=='running')return;
@@ -5078,7 +5083,7 @@ renderer.render(scene,camera3)}catch(e){try{renderer.render(scene,camera3)}catch
   function musicToggle(){
     musOn=!musOn;
     try{ localStorage.setItem(LS_MUS,musOn?'1':'0') }catch(e){}
-    if(AC){ musGain.gain.value=musOn?0.05:0; if(musOn&&AC.state==='suspended')AC.resume() }
+    if(AC){ musGain.gain.value=musOn?(window.__musVol||0.05):0; if(musOn&&AC.state==='suspended')AC.resume() }
     var b=$('musicBtn'); if(b){ b.textContent=musOn?'🔊':'🔇'; b.classList.toggle('on',musOn) }
     if(musOn&&!AC)musicStart();
   }
@@ -22234,6 +22239,7 @@ function collect(zone){
 function run(){
   if(window.__mb.phase!=='wait')return;
   window.__mb.phase='run';window.__mb.t0=Math.round(performance.now());
+  window.__mb.passes=(window.__mb.passes||0)+1;
   var d=null;
   try{d=collect(window.__mb.zone||null)}
   catch(e){window.__mb.err='collect: '+String(e&&e.message||e);try{console.log('[p73] collect error '+window.__mb.err)}catch(_){}window.__mb.phase='failed';window.__mb.tries=(window.__mb.tries||0)+1;
@@ -22306,8 +22312,29 @@ window.__mb.auto=true;
   },1000);
 })();
 window.__mbInfo=function(){return window.__mb};
+/* تمريرة زيادة: بتلقط أي حاجة اتبنت بعد الدمج الأول */
+window.__mbPass=function(){
+  try{
+    if(window.__mb.phase==='run')return 'busy';
+    window.__mb.phase='wait';run();return 'pass';
+  }catch(e){return String(e&&e.message||e)}
+};
+/* قياس سريع: dc + مثلثات + عدد الـmesh + حالة الدمج */
+window.__perfNow=function(){
+  var o={dc:null,tri:null,meshes:0,mb:null};
+  try{var R=(typeof renderer!=='undefined')?renderer:window.renderer;
+    if(R&&R.info&&R.info.render){o.dc=R.info.render.calls;o.tri=R.info.render.triangles}}catch(e){}
+  try{var n=0;scene.traverse(function(m){if(m.isMesh)n++});o.meshes=n}catch(e){}
+  try{o.mb={passes:window.__mb.passes||0,phase:window.__mb.phase,parts:window.__mb.parts,
+    removed:window.__mb.removed,batches:window.__mb.batches,err:window.__mb.err}}catch(e){}
+  try{o.npcs=(typeof npcs!=='undefined'&&npcs)?npcs.length:-1}catch(e){}
+  try{o.monsters=(typeof monsters!=='undefined'&&monsters)?monsters.length:-1}catch(e){}
+  return o;
+};
 /* شبكة أمان: لو العدد ما استقرش، ادمج مرة واحدة بعد ٦٠ ثانية من بدء اللعب */
 setTimeout(function(){try{if(window.__mb.phase==='wait'||window.__mb.phase==='ready'){window.__mb.phase='wait';run()}}catch(e){}},60000);
+/* تمريرات إضافية بعد الأول — المدينة بتكمّل بناء بعد أول دمج */
+[7000,18000,35000].forEach(function(ms){setTimeout(function(){try{window.__mbPass()}catch(e){}},ms)});
 /* تشغيل يدوي: window.__mbRun()  |  قياس جاف: window.__mbDry() */
 window.__mbRun=function(zx,zz,zr){window.__mb.zone=(typeof zx==='number'&&typeof zz==='number')?{x:zx,z:zz,r:(zr||80)}:null;window.__mb.phase='wait';run()};
 window.__mbDry=function(zx,zz,zr){
@@ -22546,40 +22573,106 @@ try{
 });
 })();
 
-/* ===== p75: كود حفظ/استرجاع لكل بيانات اللعبة + حفظ عند الخروج + إصدار حفظ ===== */
+/* ===== p75: كود حفظ/استرجاع مضغوط (ضغط + تقسيم لأجزاء) ===== */
 (function(){
-if(window.__v229save)return;window.__v229save=1;
-var VER='3';
+if(window.__v236save)return;window.__v236save=1;
+var VER='4';
 var VERKEY='awalem_save_ver';
-function allData(){
+var CHUNK=1200;
+var KEEP=/^(animeWorld|aw3d_|awalem_)/;
+var SKIP=/^(awalem_sync_ts|awalem_save_ver)$/;
+function b64(bytes){var s='';for(var i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);return btoa(s)}
+function unb64(str){var b=atob(str),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function checksum(s){var h=0;for(var i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))>>>0}return h.toString(36)}
+/* نشيل صور الحساب من البيانات — مش جزء من التقدم وبتكبّر الكود */
+function slimDb(raw){
+  try{
+    var a=JSON.parse(raw),n=0;
+    for(var u in a){
+      var pl=a[u]&&a[u].player;
+      if(pl){if(pl.avatar){pl.avatar=null;n++}if(pl.photo){pl.photo=null;n++}}
+    }
+    return JSON.stringify(a);
+  }catch(e){return raw}
+}
+function pickData(){
   var o={};
-  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k===VERKEY)continue;o[k]=localStorage.getItem(k)}}catch(e){}
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      if(!k||SKIP.test(k)||!KEEP.test(k))continue;
+      var v=localStorage.getItem(k);if(v==null)continue;
+      if(k==='animeWorld3Dv30')v=slimDb(v);
+      if(v.length>60000)continue;                 /* كاش ضخم مش تقدم */
+      if(/^data:/.test(v))continue;               /* صور مدمجة */
+      o[k]=v;
+    }
+  }catch(e){}
   return o;
 }
-function checksum(s){var h=0;for(var i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))>>>0}return h.toString(36)}
-function enc(o){
-  var j=JSON.stringify(o);
-  var b=btoa(unescape(encodeURIComponent(j)));
-  return 'AW3-'+VER+'-'+checksum(j)+'-'+b;
+function split(b,kind){
+  var n=Math.ceil(b.length/CHUNK)||1,cs=checksum(b),out=[];
+  for(var i=0;i<n;i++)out.push('AW4-'+n+'-'+(i+1)+'-'+cs+'-'+b.substr(i*CHUNK,CHUNK));
+  return {code:out.join('\n'),parts:n,packed:b.length};
 }
-function dec(code){
-  try{
-    code=(code||'').trim().replace(/\s+/g,'');
-    var m=code.split('-');
-    if(m[0]!=='AW3')return {err:'الكود مش من اللعبة'};
-    if(m[1]!==VER)return {err:'الكود من إصدار قديم ('+m[1]+') — محتاج تحويل'};
-    var b=m.slice(3).join('-');
-    var j=decodeURIComponent(escape(atob(b)));
-    if(checksum(j)!==m[2])return {err:'الكود ناقص أو متغيّر — انسخه كامل'};
-    return {data:JSON.parse(j)};
-  }catch(e){return {err:'الكود مش مقروء'}}
+async function pack(){
+  var o=pickData(),json=JSON.stringify(o);
+  if(window.CompressionStream){
+    try{
+      var cs=new CompressionStream('deflate-raw');
+      var ab=await new Response(new Blob([json]).stream().pipeThrough(cs)).arrayBuffer();
+      var r=split(b64(new Uint8Array(ab)),'z');
+      r.raw=json.length;r.mode='z';return r;
+    }catch(e){}
+  }
+  var r2=split(btoa(unescape(encodeURIComponent(json))),'j');
+  r2.raw=json.length;r2.mode='j';return r2;
 }
-window.__saveCode=function(){
+async function inflate(b,mode){
+  if(mode==='z'&&window.DecompressionStream){
+    var ds=new DecompressionStream('deflate-raw');
+    var ab=await new Response(new Blob([unb64(b)]).stream().pipeThrough(ds)).arrayBuffer();
+    return new TextDecoder().decode(ab);
+  }
+  return decodeURIComponent(escape(atob(b)));
+}
+async function unpack(text){
+  var t=String(text||'');
+  var m=t.match(/AW4-(\d+)-(\d+)-([0-9a-z]+)-([A-Za-z0-9+/=]+)/g);
+  if(m&&m.length){
+    var parts={},n=0,cs=null;
+    m.forEach(function(x){
+      var q=x.split('-');
+      n=parseInt(q[1],10);parts[parseInt(q[2],10)]=q.slice(4).join('-');cs=q[3];
+    });
+    var b='';
+    for(var i=1;i<=n;i++){if(!parts[i])return {err:'الكود ناقص — الجزء '+i+' مش موجود'};b+=parts[i]}
+    if(checksum(b)!==cs)return {err:'الكود متغيّر أو ناقص — انسخه كامل'};
+    var json=null;
+    try{json=await inflate(b,'z')}catch(e){try{json=await inflate(b,'j')}catch(e2){return {err:'الكود مش مقروء'}}}
+    try{return {data:JSON.parse(json)}}catch(e){return {err:'الكود مش مقروء'}}
+  }
+  /* توافق: الكود القديم AW3-3-<cs>-<base64> */
+  var t2=t.replace(/\s+/g,'');
+  if(t2.indexOf('AW3-')===0){
+    var q2=t2.split('-');
+    if(q2[1]!=='3')return {err:'الكود من إصدار قديم ('+q2[1]+') — محتاج تحويل'};
+    try{
+      var j2=decodeURIComponent(escape(atob(q2.slice(3).join('-'))));
+      if(checksum(j2)!==q2[2])return {err:'الكود ناقص أو متغيّر — انسخه كامل'};
+      return {data:JSON.parse(j2)};
+    }catch(e){return {err:'الكود مش مقروء'}}
+  }
+  return {err:'الكود مش من اللعبة'};
+}
+window.__saveCode=async function(){
   try{localStorage.setItem(VERKEY,VER)}catch(e){}
-  return enc(allData());
+  var r=await pack();window.__saveInfo=r;
+  return r.code;
 };
-window.__loadCode=function(code){
-  var r=dec(code);
+window.__saveInfo=null;
+window.__loadCode=async function(code){
+  var r=await unpack(code);
   if(r.err)return r;
   var n=0;
   try{
@@ -22614,29 +22707,38 @@ function openPanel(){
   var p=document.createElement('div');p.id='savePanel';
   p.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(8,10,16,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;direction:rtl;font-family:Tahoma,sans-serif';
   p.innerHTML='<div style="color:#f0c862;font-weight:800;font-size:16px">كود الحفظ</div>'+
-    '<div style="color:#c9d3e6;font-size:11px;text-align:center;max-width:320px">انسخ الكود ده واحفظه في مكان آمن. بترجّع بيه كل حاجة: اللاعب، المزرعة، الفندق، النقابات، المخزون، المهام واليوم.</div>'+
-    '<textarea id="saveTxt" readonly style="width:92%;max-width:340px;height:110px;background:#111722;color:#dfe7f5;border:1px solid #2a3a55;border-radius:8px;padding:8px;font:11px monospace;direction:ltr"></textarea>'+
+    '<div id="saveNote" style="color:#c9d3e6;font-size:11px;text-align:center;max-width:320px">بيتجهّز…</div>'+
+    '<textarea id="saveTxt" readonly style="width:92%;max-width:340px;height:130px;background:#111722;color:#dfe7f5;border:1px solid #2a3a55;border-radius:8px;padding:8px;font:11px monospace;direction:ltr"></textarea>'+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'+
     '<button id="saveCopy" style="background:#1d2b40;color:#f4ead7;border:1px solid #d6ab4a;border-radius:8px;padding:8px 12px;font:700 12px Tahoma">نسخ الكود</button>'+
     '<button id="savePaste" style="background:#1d2b40;color:#f4ead7;border:1px solid #6aa8d6;border-radius:8px;padding:8px 12px;font:700 12px Tahoma">رجّع من كود</button>'+
     '<button id="saveClose" style="background:#2a1d1d;color:#f4ead7;border:1px solid #a05a5a;border-radius:8px;padding:8px 12px;font:700 12px Tahoma">إغلاق</button></div>'+
-    '<div id="saveMsg" style="color:#9fe6a0;font-size:11px;min-height:16px"></div>';
+    '<div id="saveMsg" style="color:#9fe6a0;font-size:11px;min-height:16px;text-align:center;max-width:330px"></div>';
   document.body.appendChild(p);
-  var ta=p.querySelector('#saveTxt');
-  ta.value=window.__saveCode();
+  var ta=p.querySelector('#saveTxt'),note=p.querySelector('#saveNote');
+  ta.value='…';
+  window.__saveCode().then(function(code){
+    ta.value=code;
+    var inf=window.__saveInfo||{parts:1};
+    note.textContent=(inf.parts>1?('الكود متقسم لـ'+inf.parts+' أجزاء — كل جزء في سطر. انسخهم كلهم.'):
+      'انسخ الكود ده واحفظه في مكان آمن. بترجّع بيه كل حاجة: اللاعب، المزرعة، الفندق، النقابات، المخزون، المهام واليوم.')
+      +'  ('+code.length+' حرف)';
+  }).catch(function(e){note.textContent='مش قادر يجهّز الكود: '+String(e&&e.message||e)});
   p.querySelector('#saveCopy').onclick=function(){
     ta.select();
     try{document.execCommand('copy');p.querySelector('#saveMsg').textContent='اتنسخ ✓'}catch(e){p.querySelector('#saveMsg').textContent='انسخه بإيدك'}
     try{if(navigator.clipboard)navigator.clipboard.writeText(ta.value)}catch(e){}
   };
   p.querySelector('#savePaste').onclick=function(){
-    var code=prompt('الصق كود الحفظ هنا:');
+    var code=prompt('الصق كود الحفظ هنا (كل الأجزاء):');
     if(!code)return;
-    var r=window.__loadCode(code);
     var m=p.querySelector('#saveMsg');
-    if(r.err){m.style.color='#ff9a9a';m.textContent=r.err;return}
-    m.style.color='#9fe6a0';m.textContent='تم — '+r.keys+' مفتاح. جاري إعادة التحميل…';
-    setTimeout(function(){location.reload()},900);
+    m.style.color='#c9d3e6';m.textContent='بيفك الكود…';
+    window.__loadCode(code).then(function(r){
+      if(r.err){m.style.color='#ff9a9a';m.textContent=r.err;return}
+      m.style.color='#9fe6a0';m.textContent='تم — '+r.keys+' مفتاح. جاري إعادة التحميل…';
+      setTimeout(function(){location.reload()},900);
+    }).catch(function(e){m.style.color='#ff9a9a';m.textContent=String(e&&e.message||e)});
   };
   p.querySelector('#saveClose').onclick=function(){p.parentNode.removeChild(p)};
 }
@@ -22706,23 +22808,20 @@ window.AWALEM_SYNC=S;
 setInterval(function(){try{if(S.config)S.push()}catch(e){}},30000);
 try{document.addEventListener('visibilitychange',function(){if(document.hidden&&S.config){try{S.pull();S.push()}catch(e){}}})}catch(e){}
 setTimeout(function(){try{if(S.config)S.pull()}catch(e){}},5000);
-/* مؤشر الحالة في لوحة الحفظ */
+/* مؤشر الحالة في لوحة الحفظ — عنصر واحد بس */
 setInterval(function(){
   try{
     var m=document.getElementById('saveMsg');
     if(!m)return;
     var i=S.info();
-    var base=m.textContent||'';
-    if(base.indexOf('الحالة:')<0){
-      var d=document.createElement('div');
+    var d=document.getElementById('saveStatus');
+    if(!d){
+      d=document.createElement('div');
       d.id='saveStatus';
       d.style.cssText='color:#9fb0d8;font-size:10px;margin-top:4px';
-      d.textContent='الحالة: '+i.status+(i.configured?'':' (كل البيانات على الجهاز — انسخ الكود واحفظه)');
-      m.parentNode.appendChild(d);
-    }else{
-      var s=document.getElementById('saveStatus');
-      if(s)s.textContent='الحالة: '+i.status;
+      m.appendChild(d);
     }
+    d.textContent='الحالة: '+i.status+(i.configured?'':' (كل البيانات على الجهاز — انسخ الكود واحفظه)');
   }catch(e){}
 },1500);
 })();
@@ -23198,8 +23297,7 @@ setInterval(function(){
 (function(){
 if(window.__v233ft)return;window.__v233ft=1;
 var KEYV='awalem_visited',COST=60;
-var CSS='#mapCanvas{width:min(92vw,600px)!important;height:auto!important;max-height:74vh!important}'+
-'#awFT{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:min(88vw,360px);max-height:32vh;overflow:auto;'+
+var CSS='#awFT{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:min(88vw,360px);max-height:32vh;overflow:auto;'+
 'background:rgba(10,16,26,.94);border:1px solid rgba(214,171,74,.5);border-radius:14px;padding:10px;direction:rtl;'+
 'font-family:Tahoma,Arial,sans-serif;z-index:5;display:none}'+
 '#awFT h4{margin:0 0 8px;color:#f0c862;font-size:13px;font-weight:800;text-align:center;position:relative}'+
@@ -23257,17 +23355,6 @@ function refresh(){
     window.__awFTwas=vis;
     var el=buildPanel();if(!el)return;
     if(!vis){el.style.display='none';return}
-    /* زر الإغلاق: صغير وجوه إطار الخريطة */
-    try{
-      var cm=document.getElementById('closeMap');
-      var cvv=document.getElementById('mapCanvas');
-      if(cm&&cvv){
-        var r=cvv.getBoundingClientRect();
-        cm.style.width='34px';cm.style.height='34px';cm.style.fontSize='17px';cm.style.right='auto';
-        cm.style.top=Math.round(r.top+8)+'px';cm.style.left=Math.round(r.right-42)+'px';
-        cm.setAttribute('data-awCMfit','1');
-      }
-    }catch(e){}
     var ci=curCity();
     if(ci>=0)markVisited(ci);
     var list=visited(),gold=(window.P&&typeof window.P.gold==='number')?window.P.gold:0;
@@ -23361,7 +23448,7 @@ if(window.__v235dm)return;window.__v235dm=1;
 var KCP='awalem_dunCP',CPEVERY=10;
 var CSS=''+
 '#awDunMap{position:fixed;right:8px;top:96px;width:118px;height:150px;z-index:118;display:none;'+
-'background:rgba(14,10,22,.9);border:2px solid #a78bfa;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.5)}'+
+'background:rgba(15,19,27,.9);border:2px solid #d6ab4a;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.5)}'+
 '#awDunMap canvas{width:100%;height:100%;border-radius:10px}'+
 '#awCP{position:fixed;right:8px;top:252px;z-index:118;display:none;direction:rtl;font:800 11px Tahoma,Arial;'+
 'padding:7px 10px;border-radius:10px;border:1px solid #f3d27a;background:linear-gradient(180deg,#f3d27a,#d6ab4a);color:#20180a;box-shadow:0 3px 10px rgba(0,0,0,.45)}';
@@ -23372,7 +23459,7 @@ function toast(t){
   try{
     var d=document.getElementById('awDunToast');
     if(!d){d=document.createElement('div');d.id='awDunToast';
-      d.style.cssText='position:fixed;left:50%;top:120px;transform:translateX(-50%);z-index:300;background:rgba(24,14,34,.95);color:#f4ead7;border:1px solid #a78bfa;border-radius:12px;padding:8px 14px;font:700 12px Tahoma;direction:rtl;transition:opacity .4s';
+      d.style.cssText='position:fixed;left:50%;top:120px;transform:translateX(-50%);z-index:300;background:rgba(12,18,28,.95);color:#f4ead7;border:1px solid #d6ab4a;border-radius:12px;padding:8px 14px;font:700 12px Tahoma;direction:rtl;transition:opacity .4s';
       document.body.appendChild(d)}
     d.textContent=t;d.style.opacity='1';
     clearTimeout(window.__awDunT);window.__awDunT=setTimeout(function(){try{d.style.opacity='0'}catch(e){}},2400);
@@ -23426,7 +23513,7 @@ function drawMap(){
   /* الدور */
   ctx.fillStyle='#e8eef8';ctx.font='700 20px Tahoma';ctx.textAlign='center';
   ctx.fillText('الدور '+(D.floor||1),W/2,30);
-  ctx.font='700 18px Tahoma';ctx.fillStyle='#a78bfa';
+  ctx.font='700 18px Tahoma';ctx.fillStyle='#d6ab4a';
   var cps=cpGet(),best=cps[D.city]||0;
   ctx.fillText(best>1?('تقدمك: '+best):' ',W/2,H-10);
 }
@@ -23461,6 +23548,171 @@ setInterval(function(){
     drawMap();cpButton();
   }catch(e){window.__dunMapErr=String(e&&e.message||e)}
 },350);
+})();
+
+/* ===== p88: شاشة الخريطة الكاملة — إطار من عندنا، مقاس محسوب، ورسم مضمون ===== */
+(function(){
+if(window.__v236map)return;window.__v236map=1;
+var CSS=''+
+'#fullMap{background:radial-gradient(120% 90% at 50% 0%,#16203a 0%,#0b1018 65%,#070a10 100%)!important;align-items:center;justify-content:center}'+
+'#awMapFrame{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;direction:rtl;font-family:Tahoma,Arial,sans-serif}'+
+'#awMapHead{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:0 3px}'+
+'#awMapHead b{color:#f0c862;font-size:15px;font-weight:800}'+
+'#awMapHead span{color:#8fa2c0;font-size:10.5px;flex:1;text-align:center}'+
+'#fullMap #mapCanvas{width:auto!important;height:auto!important;max-width:92vw!important;max-height:64vh!important;'+
+'background:transparent!important;border:2px solid #d6ab4a!important;border-radius:14px!important;'+
+'box-shadow:0 10px 28px rgba(0,0,0,.55)!important;display:block!important}'+
+'#fullMap #closeMap{position:static!important;width:34px!important;height:34px!important;font-size:17px!important;'+
+'border-radius:9px!important;background:#16202e!important;color:#f0c862!important;border:1px solid #d6ab4a!important;'+
+'box-shadow:none!important;cursor:pointer!important;line-height:1!important;padding:0!important;flex:0 0 auto!important}';
+try{var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st)}catch(e){}
+
+function cities(){try{if(typeof CITIES!=='undefined'&&CITIES&&CITIES.length)return CITIES}catch(e){}return []}
+function pos(){
+  try{if(typeof player!=='undefined'&&player&&player.position)return player.position}catch(e){}
+  var c=cities();return c.length?{x:c[0].x,z:c[0].z}:{x:0,z:0};
+}
+function nearest(){
+  var p=pos(),c=cities(),bi=-1,bd=1e9;
+  for(var i=0;i<c.length;i++){var d=Math.hypot(c[i].x-p.x,c[i].z-p.z);if(d<bd){bd=d;bi=i}}
+  return bi>=0?{i:bi,c:c[bi],d:bd}:null;
+}
+function frame(){
+  var fm=document.getElementById('fullMap');if(!fm)return null;
+  var f=document.getElementById('awMapFrame');
+  if(!f){
+    f=document.createElement('div');f.id='awMapFrame';
+    var h=document.createElement('div');h.id='awMapHead';
+    h.innerHTML='<b>الخريطة</b><span id="awMapSub"></span>';
+    f.appendChild(h);fm.appendChild(f);
+  }
+  var cv=document.getElementById('mapCanvas');
+  if(!cv){cv=document.createElement('canvas');cv.id='mapCanvas'}
+  if(cv.parentNode!==f)f.appendChild(cv);
+  var head=document.getElementById('awMapHead');
+  var cm=document.getElementById('closeMap');
+  if(cm&&head&&cm.parentNode!==head)head.appendChild(cm);
+  return f;
+}
+function fail(msg){
+  try{
+    var c=document.getElementById('mapCanvas');if(!c)return;
+    var ctx=c.getContext('2d');if(!ctx)return;
+    ctx.fillStyle='#0d1526';ctx.fillRect(0,0,c.width,c.height);
+    ctx.fillStyle='#f0c862';ctx.font='700 15px Tahoma';ctx.textAlign='center';
+    ctx.fillText('الخريطة مش قادرة ترسم',c.width/2,c.height/2-10);
+    ctx.fillStyle='#8fa2c0';ctx.font='12px Tahoma';
+    ctx.fillText(msg||'اقفلها وافتحها تاني',c.width/2,c.height/2+16);
+  }catch(e){}
+}
+function draw(){
+  var c=document.getElementById('mapCanvas');if(!c)return;
+  var S=Math.round(Math.min(window.innerWidth*0.92,window.innerHeight*0.62,560));
+  if(!S||S<240)S=320;
+  try{
+    if(c.width!==S||c.height!==S){c.width=S;c.height=S}
+    c.style.width=S+'px';c.style.height=S+'px';
+    var ctx=c.getContext('2d');if(!ctx)throw new Error('no ctx');
+    var p=pos(),cs=cities();
+    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,S,S);
+    ctx.fillStyle='#0d1526';ctx.fillRect(0,0,S,S);
+    var step=S/8;ctx.strokeStyle='rgba(120,160,220,.09)';ctx.lineWidth=1;
+    for(var g=step;g<S-1;g+=step){ctx.beginPath();ctx.moveTo(g,0);ctx.lineTo(g,S);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(0,g);ctx.lineTo(S,g);ctx.stroke()}
+    if(!cs.length)throw new Error('no cities');
+    var px=p.x,pz=p.z,maxD=1,i;
+    for(i=0;i<cs.length;i++){var d0=Math.hypot(cs[i].x-px,cs[i].z-pz);if(d0>maxD)maxD=d0}
+    var sc=Math.min(0.62,(S/2-30)/maxD);
+    /* مسافة حوالين كل مدينة + نقاط */
+    for(i=0;i<cs.length;i++){
+      var ci=cs[i],x=(ci.x-px)*sc+S/2,z=(ci.z-pz)*sc+S/2,dd=Math.hypot(ci.x-px,ci.z-pz);
+      var rr=dd<200?Math.max(5,S*0.016):(dd<600?Math.max(4,S*0.012):Math.max(3,S*0.009));
+      ctx.beginPath();ctx.arc(x,z,rr,0,Math.PI*2);
+      ctx.fillStyle=dd<300?'#ffd166':'#c9a44a';ctx.fill();
+      ctx.lineWidth=Math.max(1,S*0.004);ctx.strokeStyle='rgba(10,16,26,.9)';ctx.stroke();
+    }
+    /* الأسماء: الأقرب الأول، وأي اسم هيتزاحم يتشال */
+    var boxes=[],labs=[];
+    cs.map(function(ci){return {ci:ci,dd:Math.hypot(ci.x-px,ci.z-pz)}})
+      .sort(function(a,b){return a.dd-b.dd})
+      .forEach(function(o){
+        var ci=o.ci,dd=o.dd,x=(ci.x-px)*sc+S/2,z=(ci.z-pz)*sc+S/2;
+        var fs=Math.max(11,Math.round(S*0.042-S*0.022*(dd/maxD)));
+        ctx.textAlign='center';ctx.font='700 '+fs+'px Tahoma';
+        var w=ctx.measureText(ci.n).width,h=fs+2,ly=(dd<90)?(z-fs-16):(z+fs+7);
+        var bx=x-w/2-3,by=ly-h,bw=w+6,bh=h+4;
+        if(bx<S*0.03||bx+bw>S*0.97||by<S*0.03||by+bh>S*0.97)return;
+        for(var li=0;li<labs.length;li++){if(Math.hypot(x-labs[li].x,z-labs[li].y)<(S*0.075+fs*1.5))return}
+        labs.push({x:x,y:z});
+        for(var bi=0;bi<boxes.length;bi++){var b=boxes[bi],m=S*0.014;
+          if(!(bx+bw<b.x-m||bx>b.x+b.w+m||by+bh<b.y-m||by>b.y+b.h+m))return}
+        boxes.push({x:bx,y:by,w:bw,h:bh});
+        ctx.lineWidth=Math.max(2,S*0.006);ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText(ci.n,x,ly);
+        ctx.fillStyle=dd<300?'#ffffff':'#b9c6dd';ctx.fillText(ci.n,x,ly);
+      });
+    /* علامة إنت */
+    var cx=S/2,cz=S/2,pr=Math.max(5,S*0.017);
+    ctx.beginPath();ctx.arc(cx,cz,pr,0,Math.PI*2);ctx.fillStyle='#4dabf7';ctx.fill();
+    ctx.lineWidth=Math.max(2,S*0.006);ctx.strokeStyle='#fff';ctx.stroke();
+    ctx.textAlign='right';ctx.font='700 '+Math.max(12,Math.round(S*0.038))+'px Tahoma';
+    ctx.lineWidth=Math.max(3,S*0.007);ctx.strokeStyle='rgba(0,0,0,.8)';
+    ctx.strokeText('أنت',cx-pr-5,cz+5);ctx.fillStyle='#9ecbff';ctx.fillText('أنت',cx-pr-5,cz+5);
+    ctx.strokeStyle='#3a4a7a';ctx.lineWidth=1.5;ctx.strokeRect(1.5,1.5,S-3,S-3);
+    try{var hd=document.getElementById('awMapHead');if(hd)hd.style.width=S+'px'}catch(e){}
+    try{var cb=document.getElementById('v280cb');if(cb)cb.style.display='none'}catch(e){}
+    window.__mapDrawn=(window.__mapDrawn||0)+1;window.__mapErr=null;
+    try{
+      var nb=nearest(),sub=document.getElementById('awMapSub');
+      if(sub)sub.textContent=nb?('إنت في: '+nb.c.n+'  •  '+cs.length+' مدينة'):(cs.length+' مدينة');
+    }catch(e){}
+  }catch(e){
+    window.__mapErr=String(e&&e.message||e);
+    fail(window.__mapErr);
+  }
+}
+function openMap(){
+  var fm=document.getElementById('fullMap');if(!fm)return;
+  fm.style.display='flex';
+  try{frame()}catch(e){window.__mapFrameErr=String(e&&e.message||e)}
+  try{draw()}catch(e){window.__mapErr=String(e&&e.message||e)}
+  setTimeout(function(){try{draw()}catch(e){}},80);
+  setTimeout(function(){try{draw()}catch(e){}},450);
+}
+function tick(){
+  try{
+    var fm=document.getElementById('fullMap');if(!fm)return;
+    var vis=(fm.style.display==='flex');
+    if(!vis){window.__mapWasVis=false;return}
+    try{frame()}catch(e){window.__mapFrameErr=String(e&&e.message||e)}
+    if(!window.__mapWasVis){window.__mapWasVis=true;setTimeout(function(){try{draw()}catch(e){}},30);return}
+    var p=pos();
+    var sig=Math.round(p.x)+'_'+Math.round(p.z)+'_'+window.innerWidth+'x'+window.innerHeight;
+    if(sig!==window.__mapSig){window.__mapSig=sig;draw()}
+  }catch(e){}
+}
+setInterval(tick,500);
+/* نضمن الفتح والقفل بنفسنا — قبل ما يشتغل الهاندلر القديم */
+document.addEventListener('click',function(ev){
+  try{
+    var t=ev.target;if(!t||!t.closest)return;
+    if(t.closest('#mapBtn')||t.closest('#topLeftBtn')||t.closest('#v280map')){
+      ev.preventDefault();ev.stopPropagation();openMap();return;
+    }
+    if(t.closest('#closeMap')){
+      ev.preventDefault();ev.stopPropagation();
+      var fm=document.getElementById('fullMap');if(fm)fm.style.display='none';
+      try{var cb=document.getElementById('v280cb');if(cb)cb.style.display=''}catch(e){}
+      return;
+    }
+  }catch(e){}
+},true);
+window.__mapInfo=function(){
+  var c=document.getElementById('mapCanvas');
+  return {drawn:window.__mapDrawn||0,err:window.__mapErr||null,frameErr:window.__mapFrameErr||null,
+    canvas:c?[c.width,c.height,c.clientWidth,c.clientHeight]:null,
+    visible:!!(document.getElementById('fullMap')||{}).style&&document.getElementById('fullMap').style.display};
+};
+window.__mapOpen=openMap;window.__mapDraw=draw;
 })();
 
 </script>
