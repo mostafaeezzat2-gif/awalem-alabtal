@@ -22251,6 +22251,15 @@ window.__mb.auto=true;
     if(n===last&&n===last2&&n>500){
       same++;
       if(same>=3){
+        /* ما ندمجش قبل ما اللاعب يبدأ يتحرك فعلاً — التحميل ميتأثرش */
+        var moved=false;
+        try{
+          if(typeof player!=='undefined'&&player&&player.position){
+            if(!window.__mbP0)window.__mbP0={x:player.position.x,z:player.position.z};
+            moved=Math.hypot(player.position.x-window.__mbP0.x,player.position.z-window.__mbP0.z)>2;
+          }
+        }catch(e){}
+        if(!moved&&t<25)return;
         clearInterval(iv);
         window.__mb.phase='ready';
         var fire=function(){try{run()}catch(e){}};
