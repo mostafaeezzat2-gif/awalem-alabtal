@@ -1598,7 +1598,7 @@ function drawFullMap(){
   const boxes=[];const labs=[];
   CITIES.map(ci=>({ci:ci,dd:Math.hypot(ci.x-px,ci.z-pz)})).sort((a,b)=>a.dd-b.dd).forEach(function(o){
     const ci=o.ci,dd=o.dd,x=(ci.x-px)*sc+s/2,z=(ci.z-pz)*sc+s/2;
-    const fs=Math.max(14,Math.round(30-16*(dd/maxD)));
+    const fs=Math.max(13,Math.round(24-12*(dd/maxD)));
     ctx.textAlign='center';ctx.font='700 '+fs+'px Tahoma';
     const w=ctx.measureText(ci.n).width,h=fs+2,ly=(dd<90)?(z-11):(z+fs+6);
     const bx=x-w/2-2,by=ly-h,bw=w+4,bh=h+3;
@@ -23257,6 +23257,17 @@ function refresh(){
     window.__awFTwas=vis;
     var el=buildPanel();if(!el)return;
     if(!vis){el.style.display='none';return}
+    /* زر الإغلاق: صغير وجوه إطار الخريطة */
+    try{
+      var cm=document.getElementById('closeMap');
+      var cvv=document.getElementById('mapCanvas');
+      if(cm&&cvv){
+        var r=cvv.getBoundingClientRect();
+        cm.style.width='34px';cm.style.height='34px';cm.style.fontSize='17px';cm.style.right='auto';
+        cm.style.top=Math.round(r.top+8)+'px';cm.style.left=Math.round(r.right-42)+'px';
+        cm.setAttribute('data-awCMfit','1');
+      }
+    }catch(e){}
     var ci=curCity();
     if(ci>=0)markVisited(ci);
     var list=visited(),gold=(window.P&&typeof window.P.gold==='number')?window.P.gold:0;
@@ -23342,6 +23353,114 @@ function tick(ts){
 setInterval(build,1200);
 function loop(ts){try{tick(ts)}catch(e){}requestAnimationFrame(loop)}
 try{requestAnimationFrame(loop)}catch(e){}
+})();
+
+/* ===== p87: خريطة الدور في المغارة + نقطة تقدم كل ١٠ أدوار ===== */
+(function(){
+if(window.__v235dm)return;window.__v235dm=1;
+var KCP='awalem_dunCP',CPEVERY=10;
+var CSS=''+
+'#awDunMap{position:fixed;right:8px;top:96px;width:118px;height:150px;z-index:118;display:none;'+
+'background:rgba(14,10,22,.9);border:2px solid #a78bfa;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.5)}'+
+'#awDunMap canvas{width:100%;height:100%;border-radius:10px}'+
+'#awCP{position:fixed;right:8px;top:252px;z-index:118;display:none;direction:rtl;font:800 11px Tahoma,Arial;'+
+'padding:7px 10px;border-radius:10px;border:1px solid #f3d27a;background:linear-gradient(180deg,#f3d27a,#d6ab4a);color:#20180a;box-shadow:0 3px 10px rgba(0,0,0,.45)}';
+var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+function cpGet(){try{var o=JSON.parse(localStorage.getItem(KCP)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
+function cpSet(city,floor){var o=cpGet();if(!o[city]||o[city]<floor){o[city]=floor;try{localStorage.setItem(KCP,JSON.stringify(o))}catch(e){}}}
+function toast(t){
+  try{
+    var d=document.getElementById('awDunToast');
+    if(!d){d=document.createElement('div');d.id='awDunToast';
+      d.style.cssText='position:fixed;left:50%;top:120px;transform:translateX(-50%);z-index:300;background:rgba(24,14,34,.95);color:#f4ead7;border:1px solid #a78bfa;border-radius:12px;padding:8px 14px;font:700 12px Tahoma;direction:rtl;transition:opacity .4s';
+      document.body.appendChild(d)}
+    d.textContent=t;d.style.opacity='1';
+    clearTimeout(window.__awDunT);window.__awDunT=setTimeout(function(){try{d.style.opacity='0'}catch(e){}},2400);
+  }catch(e){}
+}
+var box=null,cv=null,ctx=null;
+function mkMap(){
+  if(box)return;
+  box=document.createElement('div');box.id='awDunMap';
+  cv=document.createElement('canvas');cv.width=236;cv.height=300;box.appendChild(cv);
+  document.body.appendChild(box);ctx=cv.getContext('2d');
+}
+function drawMap(){
+  var D=window.DUN||{},p=window.player;
+  if(!D.active||!p){if(box)box.style.display='none';return}
+  mkMap();box.style.display='block';
+  var W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#120e1c';ctx.fillRect(0,0,W,H);
+  /* اتجاه البوابة = فوق */
+  var gp=D.gatePos||(D.gateMesh&&D.gateMesh.position)||null;
+  var fx=0,fz=-1;
+  if(gp){var dx=gp.x-p.position.x,dz=gp.z-p.position.z,d=Math.hypot(dx,dz)||1;fx=dx/d;fz=dz/d}
+  var rx=fz,rz=-fx;
+  var span=46; /* متر من اللاعب لأعلى الخريطة */
+  function proj(x,z){
+    var dx=x-p.position.x,dz=z-p.position.z;
+    var f=dx*fx+dz*fz,r=dx*rx+dz*rz;
+    return [W/2+r*(W*0.42/span),H-H*0.14-f*(H*0.72/span)];
+  }
+  /* خط المسار */
+  ctx.strokeStyle='rgba(167,139,250,.35)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(W/2,H-H*0.14);ctx.lineTo(W/2,H*0.14);ctx.stroke();
+  /* البوابة */
+  ctx.fillStyle='#f0c862';ctx.beginPath();
+  var g=proj(p.position.x+fx*28,p.position.z+fz*28);
+  ctx.moveTo(g[0],g[1]-11);ctx.lineTo(g[0]+9,g[1]+7);ctx.lineTo(g[0]-9,g[1]+7);ctx.closePath();ctx.fill();
+  /* الوحوش */
+  var ms=window.monsters||[];
+  for(var i=0;i<ms.length;i++){
+    var m=ms[i];if(!m||!m.position||!m.userData||!m.userData.dungeon)continue;
+    if(m.userData.dying>0)continue;
+    var q=proj(m.position.x,m.position.z);
+    if(q[0]<4||q[0]>W-4||q[1]<4||q[1]>H-4)continue;
+    var boss=!!m.userData.boss;
+    ctx.fillStyle=boss?'#ff6b6b':'#ff9f68';
+    ctx.beginPath();ctx.arc(q[0],q[1],boss?6:4,0,Math.PI*2);ctx.fill();
+  }
+  /* اللاعب */
+  ctx.fillStyle='#4dabf7';ctx.beginPath();ctx.arc(W/2,H-H*0.14,7,0,Math.PI*2);ctx.fill();
+  /* الدور */
+  ctx.fillStyle='#e8eef8';ctx.font='700 20px Tahoma';ctx.textAlign='center';
+  ctx.fillText('الدور '+(D.floor||1),W/2,30);
+  ctx.font='700 18px Tahoma';ctx.fillStyle='#a78bfa';
+  var cps=cpGet(),best=cps[D.city]||0;
+  ctx.fillText(best>1?('تقدمك: '+best):' ',W/2,H-10);
+}
+function cpButton(){
+  var D=window.DUN||{};
+  var el=document.getElementById('awCP');
+  if(!D.active||!window.player){if(el)el.style.display='none';return}
+  var best=cpGet()[D.city]||0;
+  if(best<CPEVERY||D.floor>=best){if(el)el.style.display='none';return}
+  if(!el){el=document.createElement('button');el.id='awCP';document.body.appendChild(el)}
+  el.style.display='block';
+  el.textContent='ابدأ من الدور '+best;
+  el.onclick=function(){
+    try{
+      if(typeof spawnDungeonFloor==='function'){window.DUN.floor=best;spawnDungeonFloor();toast('بدأت من الدور '+best);el.style.display='none'}
+    }catch(e){}
+  };
+}
+var lastFloor=-1,wasActive=false;
+setInterval(function(){
+  try{
+    var D=window.DUN||{};
+    if(D.active&&!wasActive){ /* دخل المغارة */ }
+    wasActive=!!D.active;
+    if(D.active&&D.floor){
+      if(D.floor!==lastFloor){
+        lastFloor=D.floor;
+        if(D.floor%CPEVERY===0){cpSet(D.city,D.floor);toast('نقطة تقدم — الدور '+D.floor)}
+        else if(D.floor>1){cpSet(D.city,D.floor-(D.floor%CPEVERY))}
+      }
+    }else{lastFloor=-1}
+    drawMap();cpButton();
+  }catch(e){window.__dunMapErr=String(e&&e.message||e)}
+},350);
 })();
 
 </script>
