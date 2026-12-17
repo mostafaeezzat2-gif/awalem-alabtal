@@ -22271,7 +22271,10 @@ function run(){
       if(p.material){if(d.useM[p.material.uuid]===1){p.material.dispose();window.__mb.disposedM++}else window.__mb.skipSharedM++}
     }catch(e){}
   }
-  window.__mb.batches=made;window.__mb.parts=parts;window.__mb.passes=1;
+  window.__mb.batches=made;window.__mb.parts=parts;
+  window.__mbTotals=window.__mbTotals||{parts:0,batches:0,removed:0};
+  window.__mbTotals.parts+=parts;window.__mbTotals.batches+=made;window.__mbTotals.removed+=window.__mb.removed;
+  window.__mb.partsTotal=window.__mbTotals.parts;window.__mb.batchesTotal=window.__mbTotals.batches;
   window.__mb.t1=Math.round(performance.now());
   window.__mb.phase='done';
   log('merge done picked='+window.__mb.picked+' removed='+window.__mb.removed+' batches='+made+
@@ -22325,8 +22328,10 @@ window.__perfNow=function(){
   try{var R=(typeof renderer!=='undefined')?renderer:window.renderer;
     if(R&&R.info&&R.info.render){o.dc=R.info.render.calls;o.tri=R.info.render.triangles}}catch(e){}
   try{var n=0;scene.traverse(function(m){if(m.isMesh)n++});o.meshes=n}catch(e){}
-  try{o.mb={passes:window.__mb.passes||0,phase:window.__mb.phase,parts:window.__mb.parts,
-    removed:window.__mb.removed,batches:window.__mb.batches,err:window.__mb.err}}catch(e){}
+  try{o.mb={passes:window.__mb.passes||0,phase:window.__mb.phase,
+    partsLast:window.__mb.parts,batchesLast:window.__mb.batches,
+    parts:window.__mb.partsTotal||window.__mb.parts||0,batches:window.__mb.batchesTotal||window.__mb.batches||0,
+    removed:window.__mb.removed,err:window.__mb.err}}catch(e){}
   try{o.npcs=(typeof npcs!=='undefined'&&npcs)?npcs.length:-1}catch(e){}
   try{o.monsters=(typeof monsters!=='undefined'&&monsters)?monsters.length:-1}catch(e){}
   return o;
@@ -23562,6 +23567,8 @@ var CSS=''+
 '#fullMap #mapCanvas{width:auto!important;height:auto!important;max-width:92vw!important;max-height:64vh!important;'+
 'background:transparent!important;border:2px solid #d6ab4a!important;border-radius:14px!important;'+
 'box-shadow:0 10px 28px rgba(0,0,0,.55)!important;display:block!important}'+
+'#v230hide{display:none!important}'+
+'#awMapMsg{color:#f0c862;font:700 13px Tahoma;text-align:center;padding:10px;display:none}'+
 '#fullMap #closeMap{position:static!important;width:34px!important;height:34px!important;font-size:17px!important;'+
 'border-radius:9px!important;background:#16202e!important;color:#f0c862!important;border:1px solid #d6ab4a!important;'+
 'box-shadow:none!important;cursor:pointer!important;line-height:1!important;padding:0!important;flex:0 0 auto!important}';
@@ -23585,19 +23592,28 @@ function frame(){
     var h=document.createElement('div');h.id='awMapHead';
     h.innerHTML='<b>الخريطة</b><span id="awMapSub"></span>';
     f.appendChild(h);fm.appendChild(f);
+    var msg=document.createElement('div');msg.id='awMapMsg';f.appendChild(msg);
   }
-  var cv=document.getElementById('mapCanvas');
-  if(!cv){cv=document.createElement('canvas');cv.id='mapCanvas'}
+  var cv=window.__mapCanvasEl;
+  if(!cv||!cv.parentNode){
+    cv=document.getElementById('mapCanvas');
+    if(!cv){cv=document.createElement('canvas');cv.id='mapCanvas';f.appendChild(cv)}
+    window.__mapCanvasEl=cv;
+  }
   if(cv.parentNode!==f)f.appendChild(cv);
   var head=document.getElementById('awMapHead');
   var cm=document.getElementById('closeMap');
   if(cm&&head&&cm.parentNode!==head)head.appendChild(cm);
   return f;
 }
+function showMsg(t){
+  try{var d=document.getElementById('awMapMsg');if(!d)return;
+    if(t){d.textContent=t;d.style.display='block'}else{d.textContent='';d.style.display='none'}}catch(e){}
+}
 function fail(msg){
   try{
-    var c=document.getElementById('mapCanvas');if(!c)return;
-    var ctx=c.getContext('2d');if(!ctx)return;
+    var c=window.__mapCanvasEl||document.getElementById('mapCanvas');if(!c)return;
+    var ctx=c.getContext('2d');if(!ctx){showMsg(msg||'الخريطة مش قادرة ترسم هنا');return}
     ctx.fillStyle='#0d1526';ctx.fillRect(0,0,c.width,c.height);
     ctx.fillStyle='#f0c862';ctx.font='700 15px Tahoma';ctx.textAlign='center';
     ctx.fillText('الخريطة مش قادرة ترسم',c.width/2,c.height/2-10);
@@ -23606,13 +23622,15 @@ function fail(msg){
   }catch(e){}
 }
 function draw(){
-  var c=document.getElementById('mapCanvas');if(!c)return;
+  var c=window.__mapCanvasEl||document.getElementById('mapCanvas');if(!c)return;
   var S=Math.round(Math.min(window.innerWidth*0.92,window.innerHeight*0.62,560));
   if(!S||S<240)S=320;
   try{
     if(c.width!==S||c.height!==S){c.width=S;c.height=S}
     c.style.width=S+'px';c.style.height=S+'px';
-    var ctx=c.getContext('2d');if(!ctx)throw new Error('no ctx');
+    var ctx=c.getContext('2d');
+    if(!ctx){window.__mapErr='no2d';showMsg('الخريطة مش قادرة ترسم هنا — اقفلها وافتحها تاني');return}
+    showMsg('');
     var p=pos(),cs=cities();
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,S,S);
     ctx.fillStyle='#0d1526';ctx.fillRect(0,0,S,S);
@@ -23637,9 +23655,9 @@ function draw(){
       .sort(function(a,b){return a.dd-b.dd})
       .forEach(function(o){
         var ci=o.ci,dd=o.dd,x=(ci.x-px)*sc+S/2,z=(ci.z-pz)*sc+S/2;
-        var fs=Math.max(11,Math.round(S*0.042-S*0.022*(dd/maxD)));
+        var fs=Math.max(11,Math.round(S*0.036-S*0.019*(dd/maxD)));
         ctx.textAlign='center';ctx.font='700 '+fs+'px Tahoma';
-        var w=ctx.measureText(ci.n).width,h=fs+2,ly=(dd<90)?(z-fs-16):(z+fs+7);
+        var w=ctx.measureText(ci.n).width,h=fs+2,ly=(dd<90)?(z+fs+20):(z+fs+7);
         var bx=x-w/2-3,by=ly-h,bw=w+6,bh=h+4;
         if(bx<S*0.03||bx+bw>S*0.97||by<S*0.03||by+bh>S*0.97)return;
         for(var li=0;li<labs.length;li++){if(Math.hypot(x-labs[li].x,z-labs[li].y)<(S*0.075+fs*1.5))return}
@@ -23670,10 +23688,40 @@ function draw(){
     fail(window.__mapErr);
   }
 }
+function freshCanvas(f){
+  try{
+    var old=document.getElementById('mapCanvas');
+    var cv=document.createElement('canvas');cv.id='mapCanvas';
+    if(old){old.id='mapCanvasOld';if(old.parentNode)old.parentNode.replaceChild(cv,old);else f.appendChild(cv)}
+    else f.appendChild(cv);
+    window.__mapCanvasEl=cv;
+    return cv;
+  }catch(e){window.__mapErr='fresh: '+String(e&&e.message||e);return null}
+}
+function hideClosers(){
+  try{
+    window.__awHid=[];
+    var kids=document.body.children;
+    for(var i=0;i<kids.length;i++){
+      var e=kids[i];if(!e||e.id==='fullMap'||e.id==='awMapFrame')continue;
+      var t=(e.textContent||'').trim();
+      if(t!=='إغلاق'&&t!=='اقفل'&&t!=='اغلاق'&&t!=='×'&&t!=='✕')continue;
+      try{if(getComputedStyle(e).position!=='fixed')continue}catch(_){continue}
+      e.style.display='none';window.__awHid.push(e);
+    }
+  }catch(e){}
+}
+function showClosers(){
+  try{(window.__awHid||[]).forEach(function(e){try{e.style.display=''}catch(_){}})}catch(e){}
+  window.__awHid=[];
+}
 function openMap(){
   var fm=document.getElementById('fullMap');if(!fm)return;
   fm.style.display='flex';
-  try{frame()}catch(e){window.__mapFrameErr=String(e&&e.message||e)}
+  hideClosers();
+  var _f=null;
+  try{_f=frame()}catch(e){window.__mapFrameErr=String(e&&e.message||e)}
+  if(_f)freshCanvas(_f);
   try{draw()}catch(e){window.__mapErr=String(e&&e.message||e)}
   setTimeout(function(){try{draw()}catch(e){}},80);
   setTimeout(function(){try{draw()}catch(e){}},450);
@@ -23701,8 +23749,7 @@ document.addEventListener('click',function(ev){
     if(t.closest('#closeMap')){
       ev.preventDefault();ev.stopPropagation();
       var fm=document.getElementById('fullMap');if(fm)fm.style.display='none';
-      try{var cb=document.getElementById('v280cb');if(cb)cb.style.display=''}catch(e){}
-      return;
+      showClosers();return;
     }
   }catch(e){}
 },true);
@@ -23713,6 +23760,116 @@ window.__mapInfo=function(){
     visible:!!(document.getElementById('fullMap')||{}).style&&document.getElementById('fullMap').style.display};
 };
 window.__mapOpen=openMap;window.__mapDraw=draw;
+})();
+
+/* ===== p89: دمج جسم كل NPC في مجسمات قليلة — مع الحفاظ على حركة الأطراف ===== */
+(function(){
+if(window.__v237npc)return;window.__v237npc=1;
+var MAT=null;
+function mat(){if(!MAT)MAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.05});return MAT}
+function anchorOf(m,n){var a=m;while(a&&a.parent&&a.parent!==n)a=a.parent;return (a&&a.parent===n)?a:null}
+function bake(list,anchor){
+  try{
+    var pos=[],nor=[],col=[],idx=[],off=0,V=new THREE.Vector3(),N=new THREE.Vector3(),
+        NM=new THREE.Matrix3(),M=new THREE.Matrix4(),INV=new THREE.Matrix4();
+    INV.copy(anchor.matrixWorld).invert();
+    var ok=0,i,j;
+    for(i=0;i<list.length;i++){
+      var o=list[i],g=o.geometry;
+      if(!g||!g.attributes||!g.attributes.position)continue;
+      M.copy(INV).multiply(o.matrixWorld);NM.getNormalMatrix(M);
+      var p=g.attributes.position,nn=g.attributes.normal,
+          c=(o.material&&o.material.color)?o.material.color:{r:.72,g:.72,b:.72};
+      for(j=0;j<p.count;j++){V.fromBufferAttribute(p,j).applyMatrix4(M);pos.push(V.x,V.y,V.z);col.push(c.r,c.g,c.b)}
+      if(nn){for(j=0;j<nn.count;j++){N.fromBufferAttribute(nn,j).applyMatrix3(NM).normalize();nor.push(N.x,N.y,N.z)}}
+      else{for(j=0;j<p.count;j++)nor.push(0,1,0)}
+      if(g.index){for(j=0;j<g.index.count;j++)idx.push(g.index.getX(j)+off)}
+      else{for(j=0;j<p.count;j++)idx.push(j+off)}
+      off+=p.count;ok++;
+    }
+    if(ok<2)return null;
+    var out=new THREE.BufferGeometry();
+    out.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    out.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+    out.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+    out.setIndex(idx);out.computeBoundingSphere();
+    return out;
+  }catch(e){window.__npcErr='bake: '+String(e&&e.message||e);return null}
+}
+function doNpc(n){
+  try{
+    if(!n||n.userData.__npcBaked||n.userData.__noMerge)return 0;
+    var bad=false;
+    n.traverse(function(c){if(c!==n&&c.userData&&c.userData.__noMerge)bad=true});
+    if(bad){n.userData.__npcBaked=1;return 0}
+    n.updateMatrixWorld(true);
+    var buckets=[],map=new Map();
+    n.traverse(function(o){
+      if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||o.isSprite||o.isPoints||o.isLine)return;
+      if(Array.isArray(o.material))return;
+      var m=o.material;
+      if(!m||!m.color||m.transparent||m.map||m.alphaMap)return;
+      if(!o.geometry||!o.geometry.attributes||!o.geometry.attributes.position)return;
+      var a=anchorOf(o,n);if(!a)return;
+      if(!map.has(a)){map.set(a,[]);buckets.push(a)}
+      map.get(a).push(o);
+    });
+    var made=0,removed=0;
+    buckets.forEach(function(a){
+      var list=map.get(a);
+      if(!list||list.length<2)return;
+      var geo=bake(list,a);
+      if(!geo)return;
+      var mesh=new THREE.Mesh(geo,mat());
+      mesh.userData.__npcBaked=1;mesh.castShadow=false;mesh.receiveShadow=false;
+      a.add(mesh);made++;
+      for(var i=0;i<list.length;i++){try{if(list[i].parent)list[i].parent.remove(list[i]);removed++}catch(e){}}
+    });
+    n.userData.__npcBaked=1;
+    window.__npcMade=(window.__npcMade||0)+made;
+    return removed;
+  }catch(e){window.__npcErr=String(e&&e.message||e);return 0}
+}
+var qi=0,timer=null,QUEUE=null;
+function start(){
+  if(timer)return;
+  qi=0;window.__npcStart=Date.now();
+  /* الأقرب للاعب الأول — اللي بيتشاف فعلًا */
+  try{
+    var arr0=(typeof npcs!=='undefined'&&npcs)?npcs:[];
+    var px=(typeof player!=='undefined'&&player)?player.position.x:0;
+    var pz=(typeof player!=='undefined'&&player)?player.position.z:0;
+    QUEUE=arr0.slice().sort(function(a,b){
+      var da=Math.hypot(a.position.x-px,a.position.z-pz),db=Math.hypot(b.position.x-px,b.position.z-pz);
+      return da-db;
+    });
+  }catch(e){QUEUE=null}
+  var step=function(){
+    try{
+      var arr=QUEUE||((typeof npcs!=='undefined'&&npcs)?npcs:[]);
+      if(qi>=arr.length){clearInterval(timer);timer=null;window.__npcBakeDone=Date.now();return}
+      var end=Math.min(arr.length,qi+40),removed=0;
+      for(;qi<end;qi++)removed+=doNpc(arr[qi]);
+      window.__npcRemoved=(window.__npcRemoved||0)+removed;
+      window.__npcBakeInfo={done:qi,total:arr.length,removed:window.__npcRemoved,made:window.__npcMade||0};
+    }catch(e){window.__npcErr=String(e&&e.message||e);try{clearInterval(timer)}catch(_){}timer=null}
+  };
+  timer=setInterval(step,120);step();
+}
+var t0=Date.now();
+var w=setInterval(function(){
+  try{
+    if(typeof npcs!=='undefined'&&npcs&&npcs.length>50&&typeof player!=='undefined'&&player){
+      clearInterval(w);setTimeout(start,1200);return;
+    }
+    if(Date.now()-t0>90000)clearInterval(w);
+  }catch(e){clearInterval(w)}
+},1000);
+window.__npcBakeNow=function(){start();return 'started'};
+window.__npcBakeStats=function(){
+  var m=0;try{scene.traverse(function(o){if(o.isMesh)m++})}catch(e){}
+  return {meshes:m,info:window.__npcBakeInfo||null,err:window.__npcErr||null,done:!!window.__npcBakeDone};
+};
 })();
 
 </script>
