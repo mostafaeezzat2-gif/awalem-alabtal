@@ -22702,11 +22702,13 @@ var CSS=''+
 '#ldr.aw-fade{opacity:0;pointer-events:none}'+
 '#ldr .aw-title{display:flex;align-items:center;gap:10px;color:#f0c862;font-weight:800;font-size:26px;text-shadow:0 2px 10px rgba(0,0,0,.6)}'+
 '#ldr .aw-title svg{width:30px;height:30px;stroke:#f0c862;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}'+
-'#ldr .aw-bar{width:min(78vw,340px);height:14px;border-radius:9px;background:#131a26;border:1px solid #2b3a52;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}'+
-'#ldr .aw-bar i{display:block;height:100%;width:0%;border-radius:8px;background:linear-gradient(90deg,#8a6a1f,#f0c862 60%,#fff0b8);'+
-'transition:width .35s ease;box-shadow:0 0 12px rgba(240,200,98,.55)}'+
+'#ldr .aw-bar{flex:1;min-width:0;height:16px;border-radius:9px;background:#131a26;border:1px solid #2b3a52;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}'+
+'#ldr .aw-bar i{display:block;height:100%;width:0%;min-width:2px;border-radius:8px;'+
+'background:linear-gradient(180deg,#fff0b8,#f0c862 55%,#c79a2e);'+
+'transition:width .35s ease;box-shadow:0 0 10px rgba(240,200,98,.75)}'+
+'#ldr .aw-brow{display:flex;align-items:center;gap:10px;width:min(86vw,360px)}'+
 '#ldr .aw-row{display:flex;align-items:center;justify-content:space-between;width:min(78vw,340px);color:#9fb0d8;font-size:12px}'+
-'#ldr .aw-pct{color:#f4ead7;font-weight:800;font-size:14px;letter-spacing:.5px}'+
+'#ldr .aw-pct{color:#f4ead7;font-weight:800;font-size:15px;letter-spacing:.5px;min-width:44px;text-align:left;direction:ltr}'+
 '#ldr .aw-tip{color:#6f80a2;font-size:11px;max-width:min(78vw,340px);text-align:center;line-height:1.7;margin-top:4px}';
 var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
 function build(){
@@ -22715,8 +22717,8 @@ function build(){
   o.setAttribute('data-aw','1');
   o.innerHTML=
     '<div class="aw-title"><svg viewBox="0 0 24 24"><path d="M14 4l6 6-9.5 3.5L7 10z"/><path d="M4 20l6.5-6.5"/></svg><span>عوالم الأبطال</span></div>'+
-    '<div class="aw-bar"><i id="awBar"></i></div>'+
-    '<div class="aw-row"><span id="awStep">جارٍ التحميل…</span><span class="aw-pct" id="awPct">0%</span></div>'+
+    '<div class="aw-brow"><div class="aw-bar"><i id="awBar"></i></div><span class="aw-pct" id="awPct">0%</span></div>'+
+    '<div class="aw-row"><span id="awStep">جارٍ التحميل…</span></div>'+
     '<div class="aw-tip">أول مرة بس هي اللي بتاخد وقت — بعد كده اللعبة بتفتح أسرع.</div>';
   return true;
 }
@@ -22762,6 +22764,96 @@ setInterval(function(){
   }catch(e){}
 },400);
 setTimeout(build,50);setTimeout(build,600);
+})();
+
+/* ===== p78: شاشة إعدادات — بس اللي متوصل بمفاتيح حقيقية ===== */
+(function(){
+if(window.__v232set)return;window.__v232set=1;
+function get(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
+function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var CSS=''+
+'#awSet{position:fixed;inset:0;z-index:9999;background:rgba(8,10,16,.94);display:flex;align-items:center;justify-content:center;direction:rtl;font-family:Tahoma,Arial,sans-serif}'+
+'#awSet .card{width:min(92vw,360px);background:#111a26;border:1px solid #2a3a55;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}'+
+'#awSet h3{margin:0 0 2px;color:#f0c862;font-size:16px;text-align:center}'+
+'#awSet .row{display:flex;align-items:center;justify-content:space-between;background:#0d141d;border:1px solid #22304a;border-radius:10px;padding:9px 11px}'+
+'#awSet .row span{color:#dfe7f5;font-size:12px;font-weight:700}'+
+'#awSet .sw{width:46px;height:24px;border-radius:14px;background:#2a3a52;position:relative;transition:background .2s;cursor:pointer;flex:0 0 auto}'+
+'#awSet .sw i{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#8fa2c0;transition:transform .2s,background .2s}'+
+'#awSet .sw.on{background:#1f6f4a}'+
+'#awSet .sw.on i{transform:translateX(-22px);background:#bff0d0}'+
+'#awSet .seg{display:flex;gap:6px}'+
+'#awSet .seg button{background:#1d2b40;color:#c9d3e6;border:1px solid #2a3a55;border-radius:8px;padding:6px 10px;font:700 11px Tahoma}'+
+'#awSet .seg button.on{background:#2b4a6f;color:#fff;border-color:#6aa8d6}'+
+'#awSet .close{background:#2a1d1d;color:#f4ead7;border:1px solid #a05a5a;border-radius:10px;padding:9px;font:800 12px Tahoma;margin-top:2px}';
+var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+var BTNSCALE_KEY='awalem_btnscale';
+function applyBtnScale(v){
+  try{
+    var s=v==='s'?0.86:(v==='l'?1.18:1);
+    var anchor=document.getElementById('menuBtn');
+    if(!anchor||!anchor.parentNode)return;
+    anchor.parentNode.style.transformOrigin='top left';
+    anchor.parentNode.style.transform='scale('+s+')';
+  }catch(e){}
+}
+function sw(on){return '<div class="sw'+(on?' on':'')+'"><i></i></div>'}
+function open(){
+  var old=document.getElementById('awSet');if(old&&old.parentNode)old.parentNode.removeChild(old);
+  var music=get('aw3d_music','1')!=='0';
+  var gyro=get('aw3d_gyro','0')==='1';
+  var scale=get(BTNSCALE_KEY,'m');
+  var d=document.createElement('div');d.id='awSet';
+  d.innerHTML='<div class="card"><h3>الإعدادات</h3>'+
+    '<div class="row" data-k="music"><span>الموسيقى</span>'+sw(music)+'</div>'+
+    '<div class="row" data-k="gyro"><span>التحكم بالجيروسكوب</span>'+sw(gyro)+'</div>'+
+    '<div class="row"><span>حجم أزرار التحكم</span><div class="seg">'+
+      '<button data-s="s"'+(scale==='s'?' class="on"':'')+'>صغير</button>'+
+      '<button data-s="m"'+(scale==='m'?' class="on"':'')+'>عادي</button>'+
+      '<button data-s="l"'+(scale==='l'?' class="on"':'')+'>كبير</button></div></div>'+
+    '<div style="color:#7f90ad;font-size:10px;line-height:1.6">الصوت والموسيقى بيتحفظوا مع اللعبة، وحجم الأزرار بيتطبق على عمود التحكم على طول.</div>'+
+    '<button class="close">إغلاق</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('[data-k="music"]').onclick=function(){
+    var on=!this.querySelector('.sw').classList.contains('on');
+    this.querySelector('.sw').classList.toggle('on',on);
+    set('aw3d_music',on?'1':'0');
+    try{if(typeof window.__setMusic==='function')window.__setMusic(on)}catch(e){}
+  };
+  d.querySelector('[data-k="gyro"]').onclick=function(){
+    var on=!this.querySelector('.sw').classList.contains('on');
+    this.querySelector('.sw').classList.toggle('on',on);
+    set('aw3d_gyro',on?'1':'0');
+  };
+  Array.prototype.forEach.call(d.querySelectorAll('.seg button'),function(b){
+    b.onclick=function(){
+      Array.prototype.forEach.call(d.querySelectorAll('.seg button'),function(x){x.classList.remove('on')});
+      b.classList.add('on');
+      var v=b.getAttribute('data-s');
+      set(BTNSCALE_KEY,v);applyBtnScale(v);
+    };
+  });
+  d.querySelector('.close').onclick=function(){d.parentNode.removeChild(d)};
+}
+window.__openSettings=open;
+function mkBtn(){
+  try{
+    if(document.getElementById('awSetBtn'))return;
+    var sib=document.getElementById('menuBtn')||document.getElementById('mapBtn');
+    if(!sib||!sib.parentNode)return;
+    var b=document.createElement('button');
+    b.id='awSetBtn';b.className=sib.className||'';
+    b.innerHTML='<span style="display:inline-flex;align-items:center;font-size:13px;line-height:1">'+
+      '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#f2cf7a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+
+      '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></span>'+
+      '<b style="font-size:7.5px;line-height:1.1;font-weight:700;color:#f4ead7;margin-top:1px;white-space:nowrap">إعدادات</b>';
+    b.style.display='flex';b.style.flexDirection='column';b.style.alignItems='center';b.style.justifyContent='center';b.style.lineHeight='1';
+    b.title='الإعدادات';
+    b.onclick=function(ev){ev.preventDefault();ev.stopPropagation();open()};
+    sib.parentNode.appendChild(b);
+  }catch(e){}
+}
+setInterval(mkBtn,1500);setTimeout(mkBtn,900);
+setTimeout(function(){applyBtnScale(get(BTNSCALE_KEY,'m'))},3000);
 })();
 
 </script>
