@@ -1,5 +1,5 @@
 /* عوالم الأبطال — Service Worker: شبكة أولًا لطلب الصفحة، كاش أولًا لبقية الملفات */
-var CACHE='awalem-v7';
+var CACHE='awalem-v8';
 var ASSETS=['./','./index.html'];
 self.addEventListener('install',function(e){
   self.skipWaiting();

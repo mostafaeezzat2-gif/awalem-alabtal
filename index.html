@@ -11443,9 +11443,9 @@ function buildRoom(floor){
   D.lights=[];
   var g=new THREE.Group();
   var col=themeColor(floor);
-  var stone=mat(0x77778a,.9,0),dark=mat(0x4e4e5c,.95,0),warm=mat(0x7d6a56,.9,0);
-  var amb=new THREE.AmbientLight(0xb2a6c8,2.1);g.add(amb);
-  var fill=new THREE.PointLight(0xd8e4ff,90,240,1.1);fill.position.set(0,WALLH-2,0);g.add(fill);D.lights.push(fill);
+  var stone=mat(0x9a9ab2,.88,0),dark=mat(0x6d6d80,.93,0),warm=mat(0x9c8870,.88,0);
+  var amb=new THREE.AmbientLight(0xcfc4e2,3.2);g.add(amb);
+  var fill=new THREE.PointLight(0xe6eeff,150,260,1.0);fill.position.set(0,WALLH-2,0);g.add(fill);D.lights.push(fill);
   /* أرضية القاعة */
   var floorMesh=new THREE.Mesh(new THREE.BoxGeometry(ROOM+26,.4,ROOM+26),dark);
   floorMesh.position.y=.15;floorMesh.receiveShadow=true;g.add(floorMesh);
@@ -11739,11 +11739,11 @@ try{
     var r=_ue.apply(this,arguments);
     try{
       if(window.DUN&&window.DUN.active){
-        scene.fog.near=75;scene.fog.far=400;scene.fog.color.setHex(0x2b2440);
-        if(scene.background&&scene.background.setHex)scene.background.setHex(0x2b2440);
-        if(window.SUN)window.SUN.intensity=.55;
-        if(window.HEMI)window.HEMI.intensity=1.0;
-        renderer.setClearColor(0x1a1428);
+        scene.fog.near=95;scene.fog.far=460;scene.fog.color.setHex(0x3a3352);
+        if(scene.background&&scene.background.setHex)scene.background.setHex(0x3a3352);
+        if(window.SUN)window.SUN.intensity=.75;
+        if(window.HEMI)window.HEMI.intensity=1.25;
+        renderer.setClearColor(0x2a2340);
       }
     }catch(e){}
     return r;
@@ -23913,8 +23913,9 @@ setInterval(function(){
 (function(){
 if(window.__v240fx)return;window.__v240fx=1;
 var CSS=''+
-'#v230hint{position:fixed!important;left:8px!important;right:auto!important;top:auto!important;bottom:118px!important;'+
-'max-width:min(300px,76vw)!important;z-index:26!important;font-size:12px!important;line-height:1.6!important}'+
+'#v230hint{position:fixed!important;left:8px!important;right:auto!important;top:212px!important;bottom:auto!important;'+
+'transform:none!important;width:min(206px,54vw)!important;max-width:none!important;z-index:26!important;'+
+'font-size:10.5px!important;line-height:1.5!important;padding:6px 8px!important;opacity:.94}'+
 '#v200say,#v201prompt,#v202prompt,#v230hint{pointer-events:none}';
 try{var st=document.createElement('style');st.id='v240fxcss';st.textContent=CSS;document.head.appendChild(st)}catch(e){}
 
