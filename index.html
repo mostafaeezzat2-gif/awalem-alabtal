@@ -22199,7 +22199,12 @@ function collect(zone){
 function run(){
   if(window.__mb.phase!=='wait')return;
   window.__mb.phase='run';window.__mb.t0=Math.round(performance.now());
-  var d=collect(window.__mb.zone||null);
+  var d=null;
+  try{d=collect(window.__mb.zone||null)}
+  catch(e){window.__mb.err='collect: '+String(e&&e.message||e);try{console.log('[p73] collect error '+window.__mb.err)}catch(_){}window.__mb.phase='failed';window.__mb.tries=(window.__mb.tries||0)+1;
+    if(window.__mb.tries<3){setTimeout(function(){window.__mb.phase='wait';run()},3000)}
+    else{window.__mb.phase='done'}
+    return}
   window.__mb.picked=d.pick.length;
   var made=0,parts=0;
   for(var k in d.buckets){
@@ -22277,6 +22282,224 @@ window.__mbDry=function(zx,zz,zr){
   try{console.log('[p73-dry] '+JSON.stringify(out))}catch(e){}
   return out;
 };
+})();
+
+/* ===== p74: ملامح الـNPCs — تكسترات وجوه على الراس + إعادة كتابة UV (من غير repeat) ===== */
+(function(){
+if(window.__v228faces)return;window.__v228faces=1;
+/* يولّد 12 وش على canvas — 256×256 */
+function faceCanvas(v){
+  const cv=document.createElement('canvas');cv.width=256;cv.height=256;
+  const c=cv.getContext('2d');
+  const V=v||{};
+  const skin=V.skin||'#c98d5e', skinD=V.skinD||'#a97048', skinL=V.skinL||'#e0a878';
+  c.fillStyle=skin;c.fillRect(0,0,256,256);
+  /* تظليل خفيف على الجوانب */
+  const g=c.createRadialGradient(128,110,40,128,128,150);
+  g.addColorStop(0,skinL);g.addColorStop(.55,skin);g.addColorStop(1,skinD);
+  c.fillStyle=g;c.fillRect(0,0,256,256);
+  c.save();c.translate(128,0);c.scale(1.34,1);c.translate(-128,0);
+  /* حواجب */
+  c.strokeStyle=V.brow||'#3a2418';c.lineWidth=V.thickBrow?11:7;c.lineCap='round';
+  [-1,1].forEach(s=>{c.beginPath();c.moveTo(128+s*58,104);c.quadraticCurveTo(128+s*38,92,128+s*18,100);c.stroke()});
+  /* عيون */
+  [-1,1].forEach(s=>{
+    const ex=128+s*38, ey=128;
+    /* تجويف العين */
+    c.fillStyle='rgba(110,70,50,.22)';c.beginPath();c.ellipse(ex,ey,22,13,0,0,7);c.fill();
+    c.fillStyle='#f6f1ea';c.beginPath();c.ellipse(ex,ey,17,9,0,0,7);c.fill();
+    c.fillStyle=V.eye||'#4a3a2a';c.beginPath();c.arc(ex,ey,7,0,7);c.fill();
+    c.fillStyle='#0a0a0a';c.beginPath();c.arc(ex,ey,3.6,0,7);c.fill();
+    c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.arc(ex-2,ey-2,1.5,0,7);c.fill();
+    /* جفن أعلى ثقيل */
+    c.fillStyle=skin;c.beginPath();c.ellipse(ex,ey-11,20,10,0,0,Math.PI);c.fill();
+    c.strokeStyle='rgba(70,45,30,.55)';c.lineWidth=2.5;c.beginPath();c.ellipse(ex,ey,17,9,0,Math.PI*1.02,Math.PI*1.98);c.stroke();
+    c.strokeStyle='rgba(70,45,30,.35)';c.lineWidth=2;c.beginPath();c.ellipse(ex,ey+2,15,8,0,Math.PI*.15,Math.PI*.85);c.stroke();
+  });
+  /* أنف: ظل رفيع + فتحتين */
+  const ng=c.createLinearGradient(112,120,144,175);
+  ng.addColorStop(0,'rgba(95,60,40,0)');ng.addColorStop(.5,'rgba(95,60,40,.30)');ng.addColorStop(1,'rgba(95,60,40,0)');
+  c.fillStyle=ng;c.beginPath();c.moveTo(124,122);c.lineTo(118,170);c.lineTo(138,170);c.lineTo(132,122);c.closePath();c.fill();
+  c.fillStyle='rgba(55,32,20,.45)';
+  c.beginPath();c.ellipse(120,174,5,3.2,0,0,7);c.fill();
+  c.beginPath();c.ellipse(136,174,5,3.2,0,0,7);c.fill();
+  c.strokeStyle='rgba(60,35,22,.30)';c.lineWidth=3;c.beginPath();c.moveTo(116,178);c.quadraticCurveTo(128,184,140,178);c.stroke();
+  /* فم */
+  c.strokeStyle=V.lip||'#8a3f3a';c.lineWidth=6;
+  c.beginPath();c.moveTo(104,196);c.quadraticCurveTo(128,V.smile?188:202,152,196);c.stroke();
+  /* لحية / شنب */
+  if(V.beard==='full'){
+    /* لحية على خط الفك: قوسين يمين وشمال تحت الخد */
+    c.fillStyle=V.hair||'#2a1a10';
+    [-1,1].forEach(s=>{
+      c.beginPath();
+      c.moveTo(128+s*58,140);
+      c.quadraticCurveTo(128+s*74,196,128+s*40,232);
+      c.quadraticCurveTo(128+s*16,240,128+s*8,214);
+      c.quadraticCurveTo(128+s*40,196,128+s*30,146);
+      c.closePath();c.fill();
+    });
+    /* شنب + ذقن */
+    c.beginPath();c.moveTo(96,186);c.quadraticCurveTo(128,176,160,186);
+    c.quadraticCurveTo(150,204,128,206);c.quadraticCurveTo(106,204,96,186);c.fill();
+    c.beginPath();c.ellipse(128,226,26,18,0,0,7);c.fill();
+    /* الفم فوق الذقن */
+    c.fillStyle='#7a3a34';c.beginPath();c.ellipse(128,198,22,9,0,0,7);c.fill();
+    c.strokeStyle='rgba(255,255,255,.25)';c.lineWidth=2;c.beginPath();c.moveTo(112,196);c.lineTo(144,196);c.stroke();
+  }else if(V.beard==='stache'){
+    c.fillStyle=V.hair||'#2a1a10';c.beginPath();c.moveTo(100,182);c.quadraticCurveTo(128,170,156,182);
+    c.quadraticCurveTo(128,196,100,182);c.fill();
+  }else if(V.beard==='stubble'){
+    c.fillStyle='rgba(40,30,25,.28)';
+    for(let i=0;i<380;i++){const a=Math.random()*6.28,r=Math.random()*54;
+      const x=128+Math.cos(a)*r*1.15,y=200+Math.sin(a)*r*.55;c.fillRect(x,y,2,2)}
+  }
+  /* تجاعيد لكبير السن */
+  if(V.old){c.strokeStyle='rgba(90,60,40,.35)';c.lineWidth=3;
+    [[92,86,112,80],[164,80,144,86]].forEach(l=>{c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);c.stroke()});
+    c.beginPath();c.moveTo(96,150);c.quadraticCurveTo(104,160,96,170);c.stroke();
+    c.beginPath();c.moveTo(160,150);c.quadraticCurveTo(152,160,160,170);c.stroke()}
+  c.restore();
+  /* حجاب/شعر للستات */
+  if(V.female){c.fillStyle=V.hair||'#2a1a10';
+    /* إطار شعر حوالين الوش مش طاسة */
+    c.beginPath();c.moveTo(0,0);c.lineTo(256,0);c.lineTo(256,70);
+    c.quadraticCurveTo(210,26,128,26);c.quadraticCurveTo(46,26,0,70);c.closePath();c.fill();
+    [-1,1].forEach(s=>{c.beginPath();c.moveTo(128+s*104,40);
+      c.quadraticCurveTo(128+s*126,130,128+s*96,210);
+      c.quadraticCurveTo(128+s*80,130,128+s*86,52);c.closePath();c.fill();});}
+  /* عمود جلد سادة في آخر التكسشرة (للدوران الكامل) */
+  c.fillStyle=skin;c.fillRect(248,0,8,256);
+  return cv;
+}
+window.FACE_VARIANTS=[
+  {n:'تاجر كبير',skin:'#c98d5e',beard:'full',hair:'#3a2418',brow:'#3a2418'},
+  {n:'تاجر شاب',skin:'#d6a97f',beard:'stache',hair:'#1d1410',brow:'#241a12'},
+  {n:'حارس',skin:'#b57a4e',beard:'stubble',hair:'#1a1210',brow:'#1a1210',thickBrow:1,eye:'#2b3a28'},
+  {n:'حارس كبير',skin:'#a86a42',beard:'full',hair:'#2a1a10',old:1},
+  {n:'فلاح',skin:'#a97048',beard:'stubble',hair:'#241a12'},
+  {n:'شيخ',skin:'#c08658',beard:'full',hair:'#d8d8d8',brow:'#cfcfcf',old:1},
+  {n:'شاب',skin:'#e0a878',beard:'none',hair:'#2a1a10',smile:1},
+  {n:'ست',skin:'#e8c39e',female:1,beard:'none',hair:'#2a1a10',lip:'#a34a48'},
+  {n:'ست كبيرة',skin:'#d9b48f',female:1,beard:'none',hair:'#8a8a8a',old:1,lip:'#a34a48'},
+  {n:'صبّي',skin:'#e6b98f',beard:'none',hair:'#1d1410',eye:'#4a6a4a'},
+  {n:'بدوي',skin:'#a86438',beard:'full',hair:'#201410',eye:'#2b3a28'},
+  {n:'غريب',skin:'#8a5a3a',beard:'stache',hair:'#101010',eye:'#6a4a2a'}
+];
+var MATS=[],TEXS=[];
+function tex(v){
+  var i=FACE_VARIANTS.indexOf(v);
+  if(TEXS[i])return TEXS[i];
+  var t=new THREE.CanvasTexture(faceCanvas(v));
+  try{t.colorSpace=THREE.SRGBColorSpace}catch(e){}
+  t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;
+  t.anisotropy=2;
+  TEXS[i]=t;return t;
+}
+function hex2rgb(h){return [(h>>16)&255,(h>>8)&255,h&255]}
+var SKINS=null;
+function skinsOf(){
+  if(SKINS)return SKINS;
+  SKINS=FACE_VARIANTS.map(function(v){
+    var h=parseInt(String(v.skin).replace('#',''),16);return hex2rgb(h);
+  });
+  return SKINS;
+}
+function pickVariant(skinHex,seed){
+  try{
+    var c=hex2rgb(skinHex&0xffffff),S=skinsOf(),best=-1,bd=1e9,second=-1,bd2=1e9;
+    for(var i=0;i<S.length;i++){
+      var d=Math.abs(S[i][0]-c[0])+Math.abs(S[i][1]-c[1])+Math.abs(S[i][2]-c[2]);
+      if(d<bd){bd2=bd;second=best;bd=d;best=i}
+      else if(d<bd2){bd2=d;second=i}
+    }
+    if(second>=0&&(seed%3===0))return second;
+    return best<0?(seed%FACE_VARIANTS.length):best;
+  }catch(e){return seed%FACE_VARIANTS.length}
+}
+function matFor(idx){
+  if(MATS[idx])return MATS[idx];
+  MATS[idx]=new THREE.MeshStandardMaterial({map:tex(FACE_VARIANTS[idx]),roughness:.62,metalness:0});
+  return MATS[idx];
+}
+/* إعادة كتابة UV: الوش مرة واحدة على المقدمة (+Z)، والباقي عمود جلد سادة */
+function rewriteUV(geo){
+  try{
+    if(!geo||!geo.attributes||!geo.attributes.position||!geo.attributes.uv)return 0;
+    if(geo.userData&&geo.userData.__uvF)return 1;
+    var pos=geo.attributes.position,uv=geo.attributes.uv;
+    for(var i=0;i<pos.count;i++){
+      var x=pos.getX(i),z=pos.getZ(i);
+      var a=Math.atan2(x,z);                 /* 0 عند +Z */
+      var u;
+      if(Math.abs(a)<=Math.PI/4)u=0.5+a/(Math.PI/2);   /* -45°..45° → 0..1 */
+      else u=0.985;
+      uv.setXY(i,u,uv.getY(i));
+    }
+    uv.needsUpdate=true;geo.userData.__uvF=1;
+    return 1;
+  }catch(e){window.__faces.err='uv:'+String(e&&e.message||e);return 0}
+}
+window.__faceCfg=function(){return {mode:'uv-rewrite',note:'الوش بيتمدد على ±45 درجة، مفيش repeat'}};
+window.__faces={applied:0,skipped:0,uvs:0,err:null};
+function applyTo(g,seed){
+  try{
+    if(!g||!g.traverse)return 0;
+    if(g.userData&&g.userData.__face)return 0;
+    g.userData.__face=1;
+    var bb=new THREE.Box3().setFromObject(g);
+    var top=bb.max.y,bot=bb.min.y,H=Math.max(.01,top-bot),headMin=bot+H*0.80;
+    var spheres=[],eyes=[];
+    var ew=buildHuman.__ew,ed=buildHuman.__ed,ep=buildHuman.__ep;
+    g.traverse(function(o){
+      if(!o.isMesh||!o.geometry)return;
+      var wp=new THREE.Vector3();o.getWorldPosition(wp);
+      if(wp.y<headMin)return;
+      if(o.material===ew||o.material===ed||o.material===ep){eyes.push(o);return}
+      if(o.material&&o.material.color&&o.material.color.getHex()===0x8a3f3a){eyes.push(o);return}
+      if(o.geometry.type==='SphereGeometry'){
+        var r=(o.geometry.parameters&&o.geometry.parameters.radius)||0;
+        if(r>0.05&&o.material&&o.material.color)spheres.push({o:o,r:r});
+      }
+    });
+    for(var i=0;i<eyes.length;i++){try{eyes[i].visible=false}catch(e){}}
+    if(!spheres.length){window.__faces.skipped++;return 0}
+    spheres.sort(function(a,b){return b.r-a.r});
+    var skinHex=0xffffff;
+    try{var sk=spheres[0].o.material;if(sk&&sk.color)skinHex=sk.color.getHex()}catch(e){}
+    var m=matFor(pickVariant(skinHex,seed)),done=0;
+    for(var k=0;k<Math.min(2,spheres.length);k++){
+      try{
+        var mesh=spheres[k].o;
+        if(mesh.material&&mesh.material.map)continue;
+        rewriteUV(mesh.geometry);
+        mesh.material=m;done++;
+      }catch(e){}
+    }
+    if(done){window.__faces.applied++;window.__faces.uvs++}
+    return done;
+  }catch(e){window.__faces.err=String(e&&e.message||e);return 0}
+}
+window.__applyFaces=applyTo;
+try{
+  var _bh=(typeof buildHuman==='function')?buildHuman:null;
+  if(_bh&&!_bh.__faceWrap){
+    var _wrap=function(){
+      var g=_bh.apply(this,arguments);
+      try{applyTo(g,(window.__faces.applied+window.__faces.skipped))}catch(e){}
+      return g;
+    };
+    _wrap.__faceWrap=1;buildHuman=_wrap;
+  }
+}catch(e){window.__faces.err='hook:'+e}
+[1500,4000,8000].forEach(function(ms){
+  setTimeout(function(){
+    try{
+      if(typeof npcs==='undefined'||!npcs)return;
+      for(var i=0;i<npcs.length;i++){if(npcs[i]&&!npcs[i].userData.__face)applyTo(npcs[i],i)}
+    }catch(e){}
+  },ms);
+});
 })();
 
 </script>
