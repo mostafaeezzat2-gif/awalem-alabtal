@@ -11443,9 +11443,9 @@ function buildRoom(floor){
   D.lights=[];
   var g=new THREE.Group();
   var col=themeColor(floor);
-  var stone=mat(0x5a5a68,.92,0),dark=mat(0x3a3a44,.96,0),warm=mat(0x6a5a4a,.92,0);
-  var amb=new THREE.AmbientLight(0x8a7a9a,1.15);g.add(amb);
-  var fill=new THREE.PointLight(0xbfd0ff,30,150,1.2);fill.position.set(0,WALLH-2,0);g.add(fill);D.lights.push(fill);
+  var stone=mat(0x77778a,.9,0),dark=mat(0x4e4e5c,.95,0),warm=mat(0x7d6a56,.9,0);
+  var amb=new THREE.AmbientLight(0xb2a6c8,2.1);g.add(amb);
+  var fill=new THREE.PointLight(0xd8e4ff,90,240,1.1);fill.position.set(0,WALLH-2,0);g.add(fill);D.lights.push(fill);
   /* أرضية القاعة */
   var floorMesh=new THREE.Mesh(new THREE.BoxGeometry(ROOM+26,.4,ROOM+26),dark);
   floorMesh.position.y=.15;floorMesh.receiveShadow=true;g.add(floorMesh);
@@ -11739,11 +11739,11 @@ try{
     var r=_ue.apply(this,arguments);
     try{
       if(window.DUN&&window.DUN.active){
-        scene.fog.near=30;scene.fog.far=210;scene.fog.color.setHex(0x0b0712);
-        if(scene.background&&scene.background.setHex)scene.background.setHex(0x0b0712);
-        if(window.SUN)window.SUN.intensity=.18;
-        if(window.HEMI)window.HEMI.intensity=.55;
-        renderer.setClearColor(0x0b0712);
+        scene.fog.near=75;scene.fog.far=400;scene.fog.color.setHex(0x2b2440);
+        if(scene.background&&scene.background.setHex)scene.background.setHex(0x2b2440);
+        if(window.SUN)window.SUN.intensity=.55;
+        if(window.HEMI)window.HEMI.intensity=1.0;
+        renderer.setClearColor(0x1a1428);
       }
     }catch(e){}
     return r;
@@ -22214,7 +22214,10 @@ function collect(zone){
     if(!o.geometry||!o.material){window.__mb.sk.noMat++;window.__mb.skipOther++;return}
     if(Array.isArray(o.material)){window.__mb.sk.matsArray++;window.__mb.skipOther++;return}
     if(o.userData&&(o.userData.__mb||o.userData.__mgB||o.userData.__mgN||o.userData.__noMerge)){window.__mb.sk.userData++;window.__mb.skipOther++;return}
-    var q=o;while(q){if(dyn.has(q)){window.__mb.sk.dynamic++;window.__mb.skipOther++;return}q=q.parent}
+    var q=o;while(q){if(dyn.has(q)){window.__mb.sk.dynamic++;window.__mb.skipOther++;return}
+      if(q.userData&&(q.userData.dungeonRoom||q.userData.noChunk===2)){window.__mb.sk.zone++;window.__mb.skipOther++;return}
+      if(window.DUNX&&q===window.DUNX.room){window.__mb.sk.zone++;window.__mb.skipOther++;return}
+      q=q.parent}
     if(!o.geometry.attributes||!o.geometry.attributes.position){window.__mb.sk.noPos++;window.__mb.skipOther++;return}
     var m=o.material;
     if(m.transparent){window.__mb.sk.transparent++;window.__mb.skipOther++;return}
@@ -22238,6 +22241,8 @@ function collect(zone){
 }
 function run(){
   if(window.__mb.phase!=='wait')return;
+  /* ممنوع ندمج وإحنا جوه مغارة — قاعة المغارة بتتبني وتتشال بالتبديل */
+  if(window.DUN&&window.DUN.active){window.__mb.phase='wait';return}
   window.__mb.phase='run';window.__mb.t0=Math.round(performance.now());
   window.__mb.passes=(window.__mb.passes||0)+1;
   var d=null;
@@ -23560,13 +23565,14 @@ setInterval(function(){
 if(window.__v236map)return;window.__v236map=1;
 var CSS=''+
 '#fullMap{background:radial-gradient(120% 90% at 50% 0%,#16203a 0%,#0b1018 65%,#070a10 100%)!important;align-items:center;justify-content:center}'+
-'#awMapFrame{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;direction:rtl;font-family:Tahoma,Arial,sans-serif}'+
+'#awMapFrame{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;direction:rtl;font-family:Tahoma,Arial,sans-serif;'+
+'border:2px solid #d6ab4a;border-radius:16px;padding:8px;background:rgba(13,21,38,.94);box-shadow:0 10px 28px rgba(0,0,0,.55)}'+
 '#awMapHead{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:0 3px}'+
 '#awMapHead b{color:#f0c862;font-size:15px;font-weight:800}'+
 '#awMapHead span{color:#8fa2c0;font-size:10.5px;flex:1;text-align:center}'+
 '#fullMap #mapCanvas{width:auto!important;height:auto!important;max-width:92vw!important;max-height:64vh!important;'+
-'background:transparent!important;border:2px solid #d6ab4a!important;border-radius:14px!important;'+
-'box-shadow:0 10px 28px rgba(0,0,0,.55)!important;display:block!important}'+
+'background:transparent!important;border:none!important;border-radius:10px!important;'+
+'box-shadow:none!important;display:block!important}'+
 '#v230hide{display:none!important}'+
 '#awMapMsg{color:#f0c862;font:700 13px Tahoma;text-align:center;padding:10px;display:none}'+
 '#fullMap #closeMap{position:static!important;width:34px!important;height:34px!important;font-size:17px!important;'+
