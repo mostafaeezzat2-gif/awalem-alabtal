@@ -22511,6 +22511,259 @@ try{
 });
 })();
 
+/* ===== p75: كود حفظ/استرجاع لكل بيانات اللعبة + حفظ عند الخروج + إصدار حفظ ===== */
+(function(){
+if(window.__v229save)return;window.__v229save=1;
+var VER='3';
+var VERKEY='awalem_save_ver';
+function allData(){
+  var o={};
+  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k===VERKEY)continue;o[k]=localStorage.getItem(k)}}catch(e){}
+  return o;
+}
+function checksum(s){var h=0;for(var i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))>>>0}return h.toString(36)}
+function enc(o){
+  var j=JSON.stringify(o);
+  var b=btoa(unescape(encodeURIComponent(j)));
+  return 'AW3-'+VER+'-'+checksum(j)+'-'+b;
+}
+function dec(code){
+  try{
+    code=(code||'').trim().replace(/\s+/g,'');
+    var m=code.split('-');
+    if(m[0]!=='AW3')return {err:'الكود مش من اللعبة'};
+    if(m[1]!==VER)return {err:'الكود من إصدار قديم ('+m[1]+') — محتاج تحويل'};
+    var b=m.slice(3).join('-');
+    var j=decodeURIComponent(escape(atob(b)));
+    if(checksum(j)!==m[2])return {err:'الكود ناقص أو متغيّر — انسخه كامل'};
+    return {data:JSON.parse(j)};
+  }catch(e){return {err:'الكود مش مقروء'}}
+}
+window.__saveCode=function(){
+  try{localStorage.setItem(VERKEY,VER)}catch(e){}
+  return enc(allData());
+};
+window.__loadCode=function(code){
+  var r=dec(code);
+  if(r.err)return r;
+  var n=0;
+  try{
+    localStorage.clear();
+    for(var k in r.data){localStorage.setItem(k,r.data[k]);n++}
+    localStorage.setItem(VERKEY,VER);
+  }catch(e){return {err:'مش قادر يكتب على الجهاز'}}
+  return {ok:true,keys:n};
+};
+/* واجهة: زرار في آخر عمود الأزرار */
+function mkBtn(){
+  try{
+    if(document.getElementById('saveCodeBtn'))return;
+    var sib=document.getElementById('menuBtn')||document.getElementById('mapBtn');
+    if(!sib||!sib.parentNode)return;
+    var b=document.createElement('button');
+    b.id='saveCodeBtn';
+    b.className=sib.className||'';
+    b.style.cssText=(sib.getAttribute('style')||'');
+    b.innerHTML='<span style="display:inline-flex;align-items:center;font-size:13px;line-height:1">'+
+      '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#f2cf7a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+
+      '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4M8 20v-5h8v5"/></svg></span>'+
+      '<b style="font-size:7.5px;line-height:1.1;font-weight:700;color:#f4ead7;margin-top:1px;white-space:nowrap">حفظ</b>';
+    b.style.display='flex';b.style.flexDirection='column';b.style.alignItems='center';b.style.justifyContent='center';b.style.lineHeight='1';
+    b.title='كود الحفظ';
+    b.onclick=function(ev){ev.preventDefault();ev.stopPropagation();openPanel()};
+    sib.parentNode.appendChild(b);
+  }catch(e){}
+}
+function openPanel(){
+  var old=document.getElementById('savePanel');if(old&&old.parentNode)old.parentNode.removeChild(old);
+  var p=document.createElement('div');p.id='savePanel';
+  p.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(8,10,16,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;direction:rtl;font-family:Tahoma,sans-serif';
+  p.innerHTML='<div style="color:#f0c862;font-weight:800;font-size:16px">كود الحفظ</div>'+
+    '<div style="color:#c9d3e6;font-size:11px;text-align:center;max-width:320px">انسخ الكود ده واحفظه في مكان آمن. بترجّع بيه كل حاجة: اللاعب، المزرعة، الفندق، النقابات، المخزون، المهام واليوم.</div>'+
+    '<textarea id="saveTxt" readonly style="width:92%;max-width:340px;height:110px;background:#111722;color:#dfe7f5;border:1px solid #2a3a55;border-radius:8px;padding:8px;font:11px monospace;direction:ltr"></textarea>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'+
+    '<button id="saveCopy" style="background:#1d2b40;color:#f4ead7;border:1px solid #d6ab4a;border-radius:8px;padding:8px 12px;font:700 12px Tahoma">نسخ الكود</button>'+
+    '<button id="savePaste" style="background:#1d2b40;color:#f4ead7;border:1px solid #6aa8d6;border-radius:8px;padding:8px 12px;font:700 12px Tahoma">رجّع من كود</button>'+
+    '<button id="saveClose" style="background:#2a1d1d;color:#f4ead7;border:1px solid #a05a5a;border-radius:8px;padding:8px 12px;font:700 12px Tahoma">إغلاق</button></div>'+
+    '<div id="saveMsg" style="color:#9fe6a0;font-size:11px;min-height:16px"></div>';
+  document.body.appendChild(p);
+  var ta=p.querySelector('#saveTxt');
+  ta.value=window.__saveCode();
+  p.querySelector('#saveCopy').onclick=function(){
+    ta.select();
+    try{document.execCommand('copy');p.querySelector('#saveMsg').textContent='اتنسخ ✓'}catch(e){p.querySelector('#saveMsg').textContent='انسخه بإيدك'}
+    try{if(navigator.clipboard)navigator.clipboard.writeText(ta.value)}catch(e){}
+  };
+  p.querySelector('#savePaste').onclick=function(){
+    var code=prompt('الصق كود الحفظ هنا:');
+    if(!code)return;
+    var r=window.__loadCode(code);
+    var m=p.querySelector('#saveMsg');
+    if(r.err){m.style.color='#ff9a9a';m.textContent=r.err;return}
+    m.style.color='#9fe6a0';m.textContent='تم — '+r.keys+' مفتاح. جاري إعادة التحميل…';
+    setTimeout(function(){location.reload()},900);
+  };
+  p.querySelector('#saveClose').onclick=function(){p.parentNode.removeChild(p)};
+}
+setInterval(mkBtn,1500);setTimeout(mkBtn,800);
+/* حفظ عند الخروج/الإخفاء */
+try{
+  window.addEventListener('beforeunload',function(){try{if(typeof save==='function')save()}catch(e){}});
+  document.addEventListener('visibilitychange',function(){if(document.hidden){try{if(typeof save==='function')save()}catch(e){}}});
+}catch(e){}
+try{localStorage.setItem(VERKEY,VER)}catch(e){}
+})();
+
+/* ===== p76: طبقة مزامنة سحابية معزولة — بتشتغل لما الكونفيج يتحط، وبتفضل محلية لو مفيش ===== */
+(function(){
+if(window.__v230sync)return;window.__v230sync=1;
+var TSKEY='awalem_sync_ts';
+function allData(){
+  var o={};
+  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k===TSKEY||k==='awalem_save_ver')continue;o[k]=localStorage.getItem(k)}}catch(e){}
+  return o;
+}
+function applyData(d){
+  var n=0;
+  try{for(var k in d){localStorage.setItem(k,d[k]);n++}}catch(e){}
+  return n;
+}
+var S={
+  config:null,
+  status:'محلي',
+  lastError:null,
+  configure:function(cfg){
+    /* cfg = {url:'https://xxx.firebaseio.com', key:'saves/<uid>'} */
+    try{
+      if(!cfg||!cfg.url||!cfg.key){S.config=null;S.status='محلي';return S.status}
+      S.config={url:String(cfg.url).replace(/\/+$/,''),key:String(cfg.key).replace(/^\/+/,'')};
+      S.status='متصل';
+      return S.status;
+    }catch(e){S.config=null;S.status='محلي';return S.status}
+  },
+  push:function(){
+    if(!S.config)return Promise.resolve(false);
+    var body=JSON.stringify({ts:Date.now(),ver:'3',data:allData()});
+    return fetch(S.config.url+'/'+S.config.key+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:body})
+      .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);S.status='متزامن';S.lastError=null;return true})
+      .catch(function(e){S.status='مش متصل';S.lastError=String(e&&e.message||e);return false});
+  },
+  pull:function(){
+    if(!S.config)return Promise.resolve(false);
+    return fetch(S.config.url+'/'+S.config.key+'.json')
+      .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+      .then(function(remote){
+        if(!remote||!remote.data)return false;
+        var localTs=parseInt(localStorage.getItem(TSKEY)||'0',10)||0;
+        var rts=remote.ts||0;
+        if(rts<=localTs)return false;                 /* الأحدث هو اللي بيفوز */
+        applyData(remote.data);
+        localStorage.setItem(TSKEY,String(rts));
+        S.status='متزامن';
+        return true;
+      })
+      .catch(function(e){S.status='مش متصل';S.lastError=String(e&&e.message||e);return false});
+  },
+  info:function(){return {configured:!!S.config,status:S.status,err:S.lastError}}
+};
+window.AWALEM_SYNC=S;
+/* تشغيل دوري هادي: كل ٣٠ ثانية لو فيه كونفيج */
+setInterval(function(){try{if(S.config)S.push()}catch(e){}},30000);
+try{document.addEventListener('visibilitychange',function(){if(document.hidden&&S.config){try{S.pull();S.push()}catch(e){}}})}catch(e){}
+setTimeout(function(){try{if(S.config)S.pull()}catch(e){}},5000);
+/* مؤشر الحالة في لوحة الحفظ */
+setInterval(function(){
+  try{
+    var m=document.getElementById('saveMsg');
+    if(!m)return;
+    var i=S.info();
+    var base=m.textContent||'';
+    if(base.indexOf('الحالة:')<0){
+      var d=document.createElement('div');
+      d.id='saveStatus';
+      d.style.cssText='color:#9fb0d8;font-size:10px;margin-top:4px';
+      d.textContent='الحالة: '+i.status+(i.configured?'':' (كل البيانات على الجهاز — انسخ الكود واحفظه)');
+      m.parentNode.appendChild(d);
+    }else{
+      var s=document.getElementById('saveStatus');
+      if(s)s.textContent='الحالة: '+i.status;
+    }
+  }catch(e){}
+},1500);
+})();
+
+/* ===== p77: شاشة تحميل حقيقية بنسبة مئوية وخطوات ===== */
+(function(){
+if(window.__v231ldr)return;window.__v231ldr=1;
+var CSS=''+
+'#ldr{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;'+
+'background:radial-gradient(120% 90% at 50% 0%,#1b2740 0%,#0b1018 60%,#070a10 100%);direction:rtl;font-family:Tahoma,Arial,sans-serif;'+
+'transition:opacity .45s ease}'+
+'#ldr.aw-fade{opacity:0;pointer-events:none}'+
+'#ldr .aw-title{display:flex;align-items:center;gap:10px;color:#f0c862;font-weight:800;font-size:26px;text-shadow:0 2px 10px rgba(0,0,0,.6)}'+
+'#ldr .aw-title svg{width:30px;height:30px;stroke:#f0c862;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}'+
+'#ldr .aw-bar{width:min(78vw,340px);height:14px;border-radius:9px;background:#131a26;border:1px solid #2b3a52;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}'+
+'#ldr .aw-bar i{display:block;height:100%;width:0%;border-radius:8px;background:linear-gradient(90deg,#8a6a1f,#f0c862 60%,#fff0b8);'+
+'transition:width .35s ease;box-shadow:0 0 12px rgba(240,200,98,.55)}'+
+'#ldr .aw-row{display:flex;align-items:center;justify-content:space-between;width:min(78vw,340px);color:#9fb0d8;font-size:12px}'+
+'#ldr .aw-pct{color:#f4ead7;font-weight:800;font-size:14px;letter-spacing:.5px}'+
+'#ldr .aw-tip{color:#6f80a2;font-size:11px;max-width:min(78vw,340px);text-align:center;line-height:1.7;margin-top:4px}';
+var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+function build(){
+  var o=document.getElementById('ldr');if(!o)return false;
+  if(o.getAttribute('data-aw')==='1')return true;
+  o.setAttribute('data-aw','1');
+  o.innerHTML=
+    '<div class="aw-title"><svg viewBox="0 0 24 24"><path d="M14 4l6 6-9.5 3.5L7 10z"/><path d="M4 20l6.5-6.5"/></svg><span>عوالم الأبطال</span></div>'+
+    '<div class="aw-bar"><i id="awBar"></i></div>'+
+    '<div class="aw-row"><span id="awStep">جارٍ التحميل…</span><span class="aw-pct" id="awPct">0%</span></div>'+
+    '<div class="aw-tip">أول مرة بس هي اللي بتاخد وقت — بعد كده اللعبة بتفتح أسرع.</div>';
+  return true;
+}
+var cur=0,shown=0;
+function paint(p,txt){
+  var bar=document.getElementById('awBar'),pct=document.getElementById('awPct'),step=document.getElementById('awStep');
+  if(bar)bar.style.width=Math.max(0,Math.min(100,p))+'%';
+  if(pct)pct.textContent=Math.round(p)+'%';
+  if(txt&&step)step.textContent=txt;
+}
+function setP(p,txt){
+  if(typeof p==='number'&&p>cur)cur=p;
+  if(txt)curTxt=txt;
+  paint(cur,curTxt);
+}
+var curTxt='جارٍ التحميل…';
+/* نلف الدالة الأصلية بدل ما نلغيها */
+try{
+  var orig=window.__ld;
+  window.__ld=function(p,t){
+    try{
+      build();
+      if(typeof p==='number'){cur=Math.max(cur,p);if(t)curTxt=t;paint(cur,curTxt)}
+      if(p>=100){
+        var o=document.getElementById('ldr');
+        if(o){paint(100,'جاهز');o.classList.add('aw-fade');setTimeout(function(){try{o.style.display='none'}catch(e){}},480)}
+        return;
+      }
+    }catch(e){}
+    try{if(orig)orig(p,t)}catch(e){}
+  };
+}catch(e){}
+/* خطوات إضافية بين قيم اللعبة (35 → 70) بحسب عدد الـNPCs */
+setInterval(function(){
+  try{
+    build();
+    if(cur>=100)return;
+    var n=(typeof npcs!=='undefined'&&npcs)?npcs.length:0;
+    if(n>0&&cur<45)setP(45,'تجهيز المدينة…');
+    if(n>200&&cur<58)setP(58,'بناء البيوت والأسواق…');
+    if(n>500&&cur<66)setP(66,'توزيع الناس والباعة…');
+    if(window.__threeReady&&cur<20)setP(20,'تحميل المحرك…');
+  }catch(e){}
+},400);
+setTimeout(build,50);setTimeout(build,600);
+})();
+
 </script>
 
 <script>
