@@ -22109,10 +22109,174 @@ function mergeWorld(budget){
     return added;
   }catch(e){window.__mgErr=String(e&&e.message||e);return -1}
 }
-function runAll(){try{mergeNPCs(100000)}catch(e){}}   /* دمج المدينة موقوف: بيسقّط الصفحة */
-setTimeout(runAll,8500);
+function runAll(){try{mergeNPCs(100000)}catch(e){}}
+(function waitCity(){
+  var t=0,iv=setInterval(function(){
+    t++;
+    try{if(typeof npcs!=='undefined'&&npcs&&npcs.length>500){clearInterval(iv);runAll()}}catch(e){}
+    if(t>120)clearInterval(iv);
+  },500);
+})();
 /* مسح متكرر متوقف: بيضاعف الذاكرة */
 window.__mgTick=runAll;
+})();
+
+/* ===== p73b: دمج هندسة المدينة — مرة واحدة بعد ما العالم يخلص بناء، على دفعات، مع عدّادات ===== */
+(function(){
+if(window.__v226mb)return;window.__v226mb=1;
+window.__mb={phase:'wait',passes:0,batches:0,parts:0,picked:0,removed:0,disposedG:0,disposedM:0,
+  skipSharedG:0,skipSharedM:0,skipOther:0,err:null,t0:0,t1:0,
+  sk:{notMesh:0,hidden:0,matsArray:0,noMat:0,userData:0,dynamic:0,noPos:0,transparent:0,mapTransparent:0,plane:0,nearPlayer:0,sig:0,zone:0,hasMap:0}};
+function log(s){try{console.log('[p73] '+s)}catch(e){}}
+function sig(m){
+  try{
+    var c=m.color?m.color.getHex():-1;
+    if(c>=0){var r=(c>>16&255)>>4,g=(c>>8&255)>>4,b=(c&255)>>4;c=(r<<8)|(g<<4)|b}
+    return [m.type,c,m.map?(m.map.uuid||m.map.id):'-',m.side||0,
+      Math.round((m.opacity==null?1:m.opacity)*50),m.emissive?m.emissive.getHex():'-',
+      m.vertexColors?1:0,m.flatShading?1:0].join('|');
+  }catch(e){return null}
+}
+function bake(list){
+  var pos=[],nor=[],uv=[],idx=[],off=0,V=new THREE.Vector3(),N=new THREE.Vector3(),M=new THREE.Matrix4();
+  var hasUv=true,i,j;
+  for(i=0;i<list.length;i++){if(!list[i].g.attributes.uv)hasUv=false}
+  for(i=0;i<list.length;i++){
+    var it=list[i],g=it.g,p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;
+    M.copy(it.m);
+    for(j=0;j<p.count;j++){V.fromBufferAttribute(p,j).applyMatrix4(M);pos.push(V.x,V.y,V.z)}
+    if(n){for(j=0;j<n.count;j++){N.fromBufferAttribute(n,j).transformDirection(M);nor.push(N.x,N.y,N.z)}}
+    else{for(j=0;j<p.count;j++)nor.push(0,1,0)}
+    if(hasUv){if(u){for(j=0;j<u.count;j++)uv.push(u.getX(j),u.getY(j))}else{for(j=0;j<p.count;j++)uv.push(0,0)}}
+    if(g.index){for(j=0;j<g.index.count;j++)idx.push(g.index.getX(j)+off)}else{for(j=0;j<p.count;j++)idx.push(j+off)}
+    off+=p.count;
+  }
+  var out=new THREE.BufferGeometry();
+  out.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  out.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+  if(hasUv)out.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  out.setIndex(idx);out.computeBoundingSphere();
+  return out;
+}
+function dynSet(){
+  var s=new Set();
+  try{if(typeof player!=='undefined'&&player)s.add(player)}catch(e){}
+  try{if(typeof npcs!=='undefined'&&npcs)npcs.forEach(function(o){s.add(o)})}catch(e){}
+  try{if(typeof monsters!=='undefined'&&monsters)monsters.forEach(function(o){s.add(o)})}catch(e){}
+  return s;
+}
+function collect(zone){
+  var dyn=dynSet(),buckets={},useG={},useM={},pick=[];
+  scene.updateMatrixWorld(true);
+  scene.traverse(function(o){
+    if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||o.isSprite||o.isPoints||o.isLine)return;
+    if(!o.visible){window.__mb.sk.hidden++;window.__mb.skipOther++;return}
+    if(!o.geometry||!o.material){window.__mb.sk.noMat++;window.__mb.skipOther++;return}
+    if(Array.isArray(o.material)){window.__mb.sk.matsArray++;window.__mb.skipOther++;return}
+    if(o.userData&&(o.userData.__mb||o.userData.__mgB||o.userData.__mgN||o.userData.__noMerge)){window.__mb.sk.userData++;window.__mb.skipOther++;return}
+    var q=o;while(q){if(dyn.has(q)){window.__mb.sk.dynamic++;window.__mb.skipOther++;return}q=q.parent}
+    if(!o.geometry.attributes||!o.geometry.attributes.position){window.__mb.sk.noPos++;window.__mb.skipOther++;return}
+    var m=o.material;
+    if(m.transparent){window.__mb.sk.transparent++;window.__mb.skipOther++;return}
+    if(m.map&&m.map.transparent){window.__mb.sk.mapTransparent++;window.__mb.skipOther++;return}
+    /* أي مادة معتمدة على تكسشر تتخطى الدمج — الدمج بيضيّع الـmap والنتيجة لون مسطح */
+    if(m.map||m.normalMap||m.roughnessMap||m.metalnessMap||m.emissiveMap||m.aoMap||m.alphaMap||m.bumpMap||m.displacementMap){
+      window.__mb.sk.hasMap++;window.__mb.skipOther++;return}
+    if(o.geometry.type==='PlaneGeometry'){window.__mb.sk.plane++;window.__mb.skipOther++;return}
+    if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
+    var c=o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);
+    if(typeof player!=='undefined'&&player){if(Math.hypot(c.x-player.position.x,c.z-player.position.z)<6){window.__mb.sk.nearPlayer++;window.__mb.skipOther++;return}}
+    if(zone&&Math.hypot(c.x-zone.x,c.z-zone.z)>zone.r){window.__mb.sk.zone++;window.__mb.skipOther++;return}
+    var k=sig(m);if(!k){window.__mb.sk.sig++;window.__mb.skipOther++;return}
+    k=k+(o.geometry.attributes.uv?'|uv':'|nouv')+'@'+Math.floor(c.x/40)+'_'+Math.floor(c.z/40);
+    (buckets[k]=buckets[k]||{m:m,list:[]}).list.push({g:o.geometry,m:o.matrixWorld.clone()});
+    useG[o.geometry.uuid]=(useG[o.geometry.uuid]||0)+1;
+    useM[m.uuid]=(useM[m.uuid]||0)+1;
+    pick.push(o);
+  });
+  return {buckets:buckets,useG:useG,useM:useM,pick:pick};
+}
+function run(){
+  if(window.__mb.phase!=='wait')return;
+  window.__mb.phase='run';window.__mb.t0=Math.round(performance.now());
+  var d=collect(window.__mb.zone||null);
+  window.__mb.picked=d.pick.length;
+  var made=0,parts=0;
+  for(var k in d.buckets){
+    var b=d.buckets[k];
+    if(b.list.length<2)continue;
+    try{
+      var geo=bake(b.list);
+      var mesh=new THREE.Mesh(geo,b.m);
+      mesh.userData.__mb=1;mesh.castShadow=false;mesh.receiveShadow=false;mesh.name='mbBatch';
+      scene.add(mesh);made++;parts+=b.list.length;
+    }catch(e){window.__mb.err=String(e&&e.message||e)}
+  }
+  /* شيل الأصل من الشجرة دايماً — ده اللي بيقلل عدد الـ mesh */
+  for(var i=0;i<d.pick.length;i++){
+    var o=d.pick[i];
+    try{if(o.parent){o.parent.remove(o);window.__mb.removed++}}catch(e){}
+  }
+  /* dispose لو مش مستخدم في مكان تاني */
+  for(var j=0;j<d.pick.length;j++){
+    var p=d.pick[j];
+    try{
+      if(p.geometry){if(d.useG[p.geometry.uuid]===1){p.geometry.dispose();window.__mb.disposedG++}else window.__mb.skipSharedG++}
+      if(p.material){if(d.useM[p.material.uuid]===1){p.material.dispose();window.__mb.disposedM++}else window.__mb.skipSharedM++}
+    }catch(e){}
+  }
+  window.__mb.batches=made;window.__mb.parts=parts;window.__mb.passes=1;
+  window.__mb.t1=Math.round(performance.now());
+  window.__mb.phase='done';
+  log('merge done picked='+window.__mb.picked+' removed='+window.__mb.removed+' batches='+made+
+      ' disposedG='+window.__mb.disposedG+' skippedSharedG='+window.__mb.skipSharedG+
+      ' disposedM='+window.__mb.disposedM+' skippedSharedM='+window.__mb.skipSharedM+
+      ' other='+window.__mb.skipOther+' ms='+(window.__mb.t1-window.__mb.t0)+' err='+window.__mb.err);
+}
+/* ننتظر لحد ما العالم يخلص فعلاً: NPCs كتير + مفيش شاشة تحميل */
+/* تشغيل تلقائي مرة واحدة فقط، بعد ما عدد الـmesh يثبت ٣ قراءات متتالية */
+window.__mb.auto=true;
+(function watchStable(){
+  var last=-1,last2=-1,same=0,t=0;
+  var iv=setInterval(function(){
+    t++;
+    if(window.__mb.phase==='done'||window.__mb.phase==='run'){clearInterval(iv);return}
+    var n=0;
+    try{scene.traverse(function(o){if(o.isMesh)n++})}catch(e){return}
+    if(n===last&&n===last2&&n>500){
+      same++;
+      if(same>=3){
+        clearInterval(iv);
+        window.__mb.phase='ready';
+        var fire=function(){try{run()}catch(e){}};
+        if(window.requestIdleCallback){requestIdleCallback(fire,{timeout:1500})}else{setTimeout(fire,200)}
+      }
+    }else{same=0}
+    last2=last;last=n;
+    if(t>240){clearInterval(iv);window.__mb.err='world never stabilised'}
+  },1000);
+})();
+window.__mbInfo=function(){return window.__mb};
+/* شبكة أمان: لو العدد ما استقرش، ادمج مرة واحدة بعد ٦٠ ثانية من بدء اللعب */
+setTimeout(function(){try{if(window.__mb.phase==='wait'||window.__mb.phase==='ready'){window.__mb.phase='wait';run()}}catch(e){}},60000);
+/* تشغيل يدوي: window.__mbRun()  |  قياس جاف: window.__mbDry() */
+window.__mbRun=function(zx,zz,zr){window.__mb.zone=(typeof zx==='number'&&typeof zz==='number')?{x:zx,z:zz,r:(zr||80)}:null;window.__mb.phase='wait';run()};
+window.__mbDry=function(zx,zz,zr){
+  var zone=(typeof zx==='number'&&typeof zz==='number')?{x:zx,z:zz,r:(zr||80)}:null;
+  var d=collect(zone);
+  var sharedG=0,sharedM=0,single=0,multi=0,tris=0;
+  for(var j=0;j<d.pick.length;j++){
+    var p=d.pick[j];
+    if(p.geometry){if(d.useG[p.geometry.uuid]===1)single++;else sharedG++;
+      var pa=p.geometry.attributes&&p.geometry.attributes.position;if(pa)tris+=(p.geometry.index?p.geometry.index.count:pa.count)/3}
+    if(p.material){if(d.useM[p.material.uuid]!==1)sharedM++}
+  }
+  var nb=0;for(var k in d.buckets){if(d.buckets[k].list.length>1)nb++}
+  var out={zone:zone?[zone.x,zone.z,zone.r]:'all',picked:d.pick.length,batchesWould:nb,sharedGeom:sharedG,uniqueGeom:single,
+    sharedMat:sharedM,trisInBatches:Math.round(tris),skipOther:window.__mb.skipOther,sk:window.__mb.sk};
+  try{console.log('[p73-dry] '+JSON.stringify(out))}catch(e){}
+  return out;
+};
 })();
 
 </script>
