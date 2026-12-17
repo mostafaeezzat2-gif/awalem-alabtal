@@ -23809,28 +23809,33 @@ function doNpc(n){
     n.traverse(function(c){if(c!==n&&c.userData&&c.userData.__noMerge)bad=true});
     if(bad){n.userData.__npcBaked=1;return 0}
     n.updateMatrixWorld(true);
-    var buckets=[],map=new Map();
+    var armR=(n.limbs&&n.limbs.aR)?n.limbs.aR:null;
+    var body=[],arm=[];
     n.traverse(function(o){
       if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||o.isSprite||o.isPoints||o.isLine)return;
       if(Array.isArray(o.material))return;
       var m=o.material;
       if(!m||!m.color||m.transparent||m.map||m.alphaMap)return;
       if(!o.geometry||!o.geometry.attributes||!o.geometry.attributes.position)return;
-      var a=anchorOf(o,n);if(!a)return;
-      if(!map.has(a)){map.set(a,[]);buckets.push(a)}
-      map.get(a).push(o);
+      if(armR){
+        var q=o,inArm=false;
+        while(q&&q!==n){if(q===armR){inArm=true;break}q=q.parent}
+        if(inArm){arm.push(o);return}
+      }
+      body.push(o);
     });
     var made=0,removed=0;
-    buckets.forEach(function(a){
-      var list=map.get(a);
+    function put(list,anchor){
       if(!list||list.length<2)return;
-      var geo=bake(list,a);
+      var geo=bake(list,anchor);
       if(!geo)return;
       var mesh=new THREE.Mesh(geo,mat());
       mesh.userData.__npcBaked=1;mesh.castShadow=false;mesh.receiveShadow=false;
-      a.add(mesh);made++;
+      anchor.add(mesh);made++;
       for(var i=0;i<list.length;i++){try{if(list[i].parent)list[i].parent.remove(list[i]);removed++}catch(e){}}
-    });
+    }
+    put(body,n);
+    if(armR)put(arm,armR);
     n.userData.__npcBaked=1;
     window.__npcMade=(window.__npcMade||0)+made;
     return removed;
@@ -23871,6 +23876,8 @@ var w=setInterval(function(){
     if(Date.now()-t0>90000)clearInterval(w);
   }catch(e){clearInterval(w)}
 },1000);
+/* شبكة أمان: لو الشرط التلقائي ما اشتغلش لأي سبب، نبدأ بعد ٢٥ ثانية */
+setTimeout(function(){try{if(!window.__npcStart)start()}catch(e){}},25000);
 window.__npcBakeNow=function(){start();return 'started'};
 window.__npcBakeStats=function(){
   var m=0;try{scene.traverse(function(o){if(o.isMesh)m++})}catch(e){}
@@ -23900,6 +23907,61 @@ setInterval(function(){
     if(b&&b.style.display!=='none')b.style.display='none';
   }catch(e){}
 },1200);
+})();
+
+/* ===== p91: تلطيف تأثير الضرب + تنظيم صناديق التعليمات ===== */
+(function(){
+if(window.__v240fx)return;window.__v240fx=1;
+var CSS=''+
+'#v230hint{position:fixed!important;left:8px!important;right:auto!important;top:auto!important;bottom:118px!important;'+
+'max-width:min(300px,76vw)!important;z-index:26!important;font-size:12px!important;line-height:1.6!important}'+
+'#v200say,#v201prompt,#v202prompt,#v230hint{pointer-events:none}';
+try{var st=document.createElement('style');st.id='v240fxcss';st.textContent=CSS;document.head.appendChild(st)}catch(e){}
+
+/* تأثير الضرب: أهدى شوية بدل ما يغطي الشاشة */
+try{
+  var _ph=window.playerHurt;
+  if(typeof _ph==='function'&&!_ph.__soft){
+    var soft=function(){
+      var r=_ph.apply(this,arguments);
+      try{
+        var h=document.getElementById('hurt');
+        if(h)h.style.boxShadow='inset 0 0 105px rgba(200,0,0,.42)';
+      }catch(e){}
+      return r;
+    };
+    soft.__soft=1;window.playerHurt=soft;
+  }
+}catch(e){}
+
+/* صندوق تعليمات واحد بس في المرة، ويقفل لوحده */
+var HINTS=['v230hint','v200say','v201prompt','v202prompt'];
+var since={};
+setInterval(function(){
+  try{
+    var shownNow=[];
+    for(var i=0;i<HINTS.length;i++){
+      var id=HINTS[i],e=document.getElementById(id);
+      if(!e)continue;
+      var vis=e.style.display&&e.style.display!=='none'&&getComputedStyle(e).display!=='none';
+      if(!vis){delete since[id];continue}
+      if(!since[id])since[id]=Date.now();
+      var age=Date.now()-since[id];
+      /* أي صندوق عدّى ٧ ثواني يتقفل */
+      if(age>7000){e.style.display='none';delete since[id];continue}
+      shownNow.push({id:id,age:age});
+    }
+    /* لو أكتر من واحد ظاهر، سيب الأحدث بس */
+    if(shownNow.length>1){
+      shownNow.sort(function(a,b){return a.age-b.age});
+      for(var j=1;j<shownNow.length;j++){
+        var e2=document.getElementById(shownNow[j].id);
+        if(e2)e2.style.display='none';
+        delete since[shownNow[j].id];
+      }
+    }
+  }catch(e){}
+},900);
 })();
 
 </script>
