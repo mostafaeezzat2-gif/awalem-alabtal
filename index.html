@@ -22856,6 +22856,77 @@ setInterval(mkBtn,1500);setTimeout(mkBtn,900);
 setTimeout(function(){applyBtnScale(get(BTNSCALE_KEY,'m'))},3000);
 })();
 
+/* ===== p79: قائمة رئيسية بدل شاشة الدخول (كمّل / بطل جديد / إعدادات) ===== */
+(function(){
+if(window.__v233menu)return;window.__v233menu=1;
+var CSS=''+
+'#awMenu{position:fixed;inset:0;z-index:250;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;'+
+'background:radial-gradient(120% 90% at 50% 0%,#1b2740 0%,#0b1018 60%,#070a10 100%);direction:rtl;font-family:Tahoma,Arial,sans-serif}'+
+'#awMenu .t{display:flex;align-items:center;gap:10px;color:#f0c862;font-weight:800;font-size:30px;text-shadow:0 3px 12px rgba(0,0,0,.65);margin-bottom:2px}'+
+'#awMenu .t svg{width:34px;height:34px;stroke:#f0c862;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}'+
+'#awMenu .sub{color:#8fa2c0;font-size:12px;margin-bottom:12px}'+
+'#awMenu button{width:min(78vw,300px);padding:14px;border-radius:12px;border:1px solid #2a3a55;background:#16202e;color:#e8eef8;font:800 15px Tahoma;'+
+'box-shadow:0 4px 14px rgba(0,0,0,.45);transition:transform .12s ease,background .15s}'+
+'#awMenu button:active{transform:scale(.97)}'+
+'#awMenu button.main{background:linear-gradient(180deg,#f3d27a,#d6ab4a);color:#20180a;border-color:#f3d27a}'+
+'#awMenu button[disabled]{opacity:.45}'+
+'#awMenu .foot{color:#5f7091;font-size:10px;margin-top:16px}';
+var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+function hasSave(){try{return !!localStorage.getItem('animeWorld3Dv30')}catch(e){return false}}
+function hideLogin(){
+  try{
+    var u=document.getElementById('user');
+    if(u){var c=u.closest('.card');if(c)c.style.display='none'}
+  }catch(e){}
+}
+function show(){
+  if(document.getElementById('awMenu'))return;
+  var d=document.createElement('div');d.id='awMenu';
+  d.innerHTML='<div class="t"><svg viewBox="0 0 24 24"><path d="M14 4l6 6-9.5 3.5L7 10z"/><path d="M4 20l6.5-6.5"/></svg><span>عوالم الأبطال</span></div>'+
+    '<div class="sub">'+(hasSave()?'عندك تقدم محفوظ على الجهاز':'مرحبًا بك — ابدأ أول بطل')+'</div>'+
+    '<button class="main" id="awCont"'+(hasSave()?'':' disabled')+'>كمّل</button>'+
+    '<button id="awNew">بطل جديد</button>'+
+    '<button id="awSet2">إعدادات</button>'+
+    '<div class="foot">اللعبة بتحفظ تلقائيًا على الجهاز — وكود الحفظ في زرار «حفظ» جوه اللعبة.</div>';
+  document.body.appendChild(d);
+  hideLogin();
+  d.querySelector('#awCont').onclick=function(){
+    if(hasSave()){ start(false) }else{ this.disabled=true }
+  };
+  d.querySelector('#awNew').onclick=function(){ start(true) };
+  d.querySelector('#awSet2').onclick=function(){ try{window.__openSettings&&window.__openSettings()}catch(e){} };
+}
+function start(newHero){
+  try{
+    hideLogin();
+    var u=document.getElementById('user'),p=document.getElementById('pass');
+    if(u&&!u.value)u.value='لاعب';
+    if(p&&!p.value)p.value='';
+    if(typeof window.__doGuest==='function')window.__doGuest();
+    var m=document.getElementById('awMenu');if(m)m.parentNode.removeChild(m);
+    if(!newHero){
+      setTimeout(function(){
+        try{
+          var q=document.getElementById('quickStartBtn');if(q){q.click();return}
+          var s=document.getElementById('startBtn');if(s)s.click();
+        }catch(e){}
+      },700);
+    }
+  }catch(e){window.__menuErr=String(e&&e.message||e)}
+}
+window.__openMenu=show;
+/* تظهر بعد اختفاء شاشة التحميل */
+setInterval(function(){
+  try{
+    var l=document.getElementById('ldr');
+    var loading=false;
+    try{loading=!!(l&&getComputedStyle(l).display!=='none'&&getComputedStyle(l).opacity!=='0')}catch(e){}
+    if(loading)return;
+    if(!document.getElementById('awMenu')&&!window.__menuDone)show();
+  }catch(e){}
+},500);
+})();
+
 </script>
 
 <script>
