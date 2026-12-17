@@ -23872,6 +23872,30 @@ window.__npcBakeStats=function(){
 };
 })();
 
+/* ===== p90: تكبير بلوك الحالة فوق شمال + إزالة زرار الإخفاء العايم ===== */
+(function(){
+if(window.__v238hud)return;window.__v238hud=1;
+var CSS=''+
+'#hud{width:min(252px,64vw)!important;font-size:12px!important;line-height:1.55!important;'+
+'padding:8px 10px!important;top:8px!important;left:8px!important;border-radius:12px!important;'+
+'max-height:38vh!important;overflow:auto!important}'+
+'#hud div,#hud span,#hud small,#hud b,#hud strong,#hud p,#hud li{font-size:12px!important;line-height:1.55!important}'+
+'#hud b,#hud strong{font-size:13px!important}'+
+'#hud .bar{height:9px!important;margin:4px 0 6px!important}'+
+'#hud br{line-height:2!important}'+
+'#hud hr{margin:6px 0!important;opacity:.28}'+
+'/* الزرار العايم اللي كان بيلمس إطار الخريطة */'+
+'#v230hide{display:none!important}';
+try{var st=document.createElement('style');st.id='v238hudcss';st.textContent=CSS;document.head.appendChild(st)}catch(e){}
+/* لو أي كود حاول يرجّعه، نخفيه */
+setInterval(function(){
+  try{
+    var b=document.getElementById('v230hide');
+    if(b&&b.style.display!=='none')b.style.display='none';
+  }catch(e){}
+},1200);
+})();
+
 </script>
 
 <script>
