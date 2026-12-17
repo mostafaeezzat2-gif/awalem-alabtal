@@ -1522,7 +1522,7 @@ function gyroOrientHandler(e){
   const da=((e.alpha||0)-gyroBase.alpha)*Math.PI/180;
   const db=((e.beta||0)-gyroBase.beta)*Math.PI/180;
   // حساسية معتدلة
-  camYaw-=da*0.35;
+  camYaw-=da*(window.__camSens||0.35);
   camPitch=Math.max(-1.3,Math.min(1.3,camPitch-db*0.25));
   gyroBase={alpha:e.alpha||0,beta:e.beta||0,gamma:e.gamma||0};
 }
@@ -5034,6 +5034,7 @@ renderer.render(scene,camera3)}catch(e){try{renderer.render(scene,camera3)}catch
     try{
       AC=new (window.AudioContext||window.webkitAudioContext)();
       musGain=AC.createGain(); musGain.gain.value=musOn?0.05:0; musGain.connect(AC.destination);
+      window.__musSet=function(v){try{musOn=(v>0);if(musGain)musGain.gain.value=Math.max(0,Math.min(1,v))}catch(e){}};window.__musGet=function(){try{return musGain?musGain.gain.value:0}catch(e){return 0}};
       var scale=[0,2,4,7,9,12,14,16], step=0;
       musTimer=setInterval(function(){
         if(!musOn||!AC||AC.state!=='running')return;
@@ -22869,7 +22870,7 @@ var CSS=''+
 'box-shadow:0 4px 14px rgba(0,0,0,.45);transition:transform .12s ease,background .15s}'+
 '#awMenu button:active{transform:scale(.97)}'+
 '#awMenu button.main{background:linear-gradient(180deg,#f3d27a,#d6ab4a);color:#20180a;border-color:#f3d27a}'+
-'#awMenu button[disabled]{opacity:.45}'+
+'#awMenu button[disabled]{opacity:.35;filter:grayscale(.85);box-shadow:none;border-color:#2a3a55;background:#141c28;color:#7f90ad}'+
 '#awMenu .foot{color:#5f7091;font-size:10px;margin-top:16px}';
 var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
 function hasSave(){try{return !!localStorage.getItem('animeWorld3Dv30')}catch(e){return false}}
@@ -22898,6 +22899,7 @@ function show(){
 }
 function start(newHero){
   try{
+    if(!newHero&&!hasSave()){newHero=true}
     hideLogin();
     var u=document.getElementById('user'),p=document.getElementById('pass');
     if(u&&!u.value)u.value='لاعب';
@@ -22925,6 +22927,72 @@ setInterval(function(){
     if(!document.getElementById('awMenu')&&!window.__menuDone)show();
   }catch(e){}
 },500);
+})();
+
+/* ===== p80: هوكس الإعدادات الحقيقية — صوت الموسيقى، صوت المؤثرات، حساسية الكاميرا، الجودة ===== */
+(function(){
+if(window.__v234set2)return;window.__v234set2=1;
+var K_MUS='awalem_musvol',K_SFX='awalem_sfxvol',K_SENS='awalem_camsens',K_QUAL='awalem_quality';
+function g(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
+function s(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+/* صوت المؤثرات: نلف دالة الصوت الأصلية ونضرب في مستوى المؤثرات */
+function wrapSfx(){
+  try{
+    if(typeof window.sfx==='function'&&!window.sfx.__w){
+      var o=window.sfx;
+      window.sfx=function(f,d,t,v){var m=parseFloat(g(K_SFX,'1'));return o(f,d,t,(v==null?0.15:v)*m)};
+      window.sfx.__w=1;
+    }
+    if(typeof window.noiseBurst==='function'&&!window.noiseBurst.__w){
+      var o2=window.noiseBurst;
+      window.noiseBurst=function(d,v){var m=parseFloat(g(K_SFX,'1'));return o2(d,(v==null?0.25:v)*m)};
+      window.noiseBurst.__w=1;
+    }
+  }catch(e){}
+}
+/* حساسية الكاميرا: الكود الأساسي بيقرا window.__camSens */
+function applySens(){try{window.__camSens=parseFloat(g(K_SENS,'0.35'))||0.35}catch(e){}}
+function applyMusic(){try{if(typeof window.__musSet==='function')window.__musSet(parseFloat(g(K_MUS,'0.05'))||0)}catch(e){}}
+setInterval(function(){wrapSfx();applySens()},2000);
+setTimeout(function(){wrapSfx();applySens();applyMusic()},2500);
+window.__awSettings={
+  music:function(v){s(K_MUS,String(v));applyMusic()},
+  sfx:function(v){s(K_SFX,String(v))},
+  sens:function(v){s(K_SENS,String(v));applySens()},
+  quality:function(v){s(K_QUAL,String(v));return 'هيتطبق بعد إعادة التحميل'},
+  get:function(){return {music:g(K_MUS,'0.05'),sfx:g(K_SFX,'1'),sens:g(K_SENS,'0.35'),quality:g(K_QUAL,'')}}
+};
+/* نضيف الصفوف الجديدة للوحة الإعدادات بعد ما تفتح */
+var CSS=''+
+'#awSet .rng{display:flex;align-items:center;gap:8px}'+
+'#awSet .rng input[type=range]{width:104px;accent-color:#d6ab4a}'+
+'#awSet .rng b{color:#9fb0d8;font-size:10px;min-width:26px;text-align:left;direction:ltr}';
+var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+setInterval(function(){
+  try{
+    var card=document.querySelector('#awSet .card');
+    if(!card||card.getAttribute('data-aw2')==='1')return;
+    card.setAttribute('data-aw2','1');
+    var cur=window.__awSettings.get();
+    var host=document.createElement('div');
+    host.innerHTML=
+      '<div class="row"><span>مستوى الموسيقى</span><div class="rng"><input id="awMus" type="range" min="0" max="1" step="0.05" value="'+cur.music+'"><b id="awMusV"></b></div></div>'+
+      '<div class="row"><span>مستوى المؤثرات</span><div class="rng"><input id="awSfx" type="range" min="0" max="1" step="0.05" value="'+cur.sfx+'"><b id="awSfxV"></b></div></div>'+
+      '<div class="row"><span>حساسية الكاميرا</span><div class="rng"><input id="awSens" type="range" min="0.1" max="1" step="0.05" value="'+cur.sens+'"><b id="awSensV"></b></div></div>';
+    var close=card.querySelector('.close');
+    var rows=host.children;
+    while(rows.length){card.insertBefore(rows[0],close)}
+    function sync(){
+      document.getElementById('awMusV').textContent=Math.round(document.getElementById('awMus').value*100)+'%';
+      document.getElementById('awSfxV').textContent=Math.round(document.getElementById('awSfx').value*100)+'%';
+      document.getElementById('awSensV').textContent=Number(document.getElementById('awSens').value).toFixed(2);
+    }
+    sync();
+    document.getElementById('awMus').oninput=function(){window.__awSettings.music(this.value);sync()};
+    document.getElementById('awSfx').oninput=function(){window.__awSettings.sfx(this.value);sync()};
+    document.getElementById('awSens').oninput=function(){window.__awSettings.sens(this.value);sync()};
+  }catch(e){}
+},700);
 })();
 
 </script>
